@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otomasi Laporan TIF-4 | InfraNexia</title>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico') }}" type="image/x-icon">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo-container">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="InfraNexia Logo" class="sidebar-logo">
+            </div>
+            
+            <nav class="sidebar-nav">
+                <ul class="sidebar-menu">
+                    <li class="menu-item active" id="menu-dashboard">
+                        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        <span>Dashboard</span>
+                    </li>
+                    <li class="menu-item" id="menu-history">
+                        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span>History Laporan</span>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-content-wrapper">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button class="menu-toggle-btn" id="menu-toggle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="top-bar-right">
+                    <div class="notification-bell">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                    </div>
+                    <div class="user-profile">
+                        <span class="user-name">FAISAL SURYA SAPUTRA</span>
+                        <div class="avatar-circle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Body -->
+            <main class="dashboard-body">
+                <!-- Dashboard View -->
+                <div id="view-dashboard">
+                    <div class="page-title-section">
+                        <h2 class="page-title">Otomasi Laporan TIF-4</h2>
+                        <p class="page-subtitle">Unggah file mentah Excel untuk dikonversi menjadi laporan rekapitulasi secara otomatis</p>
+                    </div>
+
+                    <div class="card-container" style="margin-top: 1.5rem;">
+                        <!-- Main Card -->
+                        <div class="clean-card main-card">
+                            <div class="drop-zone" id="drop-zone">
+                                <div class="drop-zone-content" id="dz-default">
+                                    <div class="upload-icon-wrapper">
+                                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <polyline points="17 8 12 3 7 8"></polyline>
+                                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                                        </svg>
+                                    </div>
+                                    <h3 class="dz-title">Tarik & Lepaskan File Excel Di Sini</h3>
+                                    <p class="dz-subtitle">atau klik untuk menelusuri dari komputer</p>
+                                    <span class="file-limits">Format yang didukung: .xlsx, .xls (Maks. 16MB)</span>
+                                    <input type="file" id="file-input" class="file-input" accept=".xlsx, .xls">
+                                </div>
+                                
+                                <div class="drop-zone-content hidden" id="dz-selected">
+                                    <div class="file-icon-wrapper">
+                                        <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14 2 14 8 20 8"></polyline>
+                                        </svg>
+                                    </div>
+                                    <h3 class="file-name" id="selected-file-name">filename.xlsx</h3>
+                                    <p class="file-size" id="selected-file-size">0 KB</p>
+                                    <button type="button" class="btn-remove" id="btn-remove">Ganti File</button>
+                                </div>
+                            </div>
+
+                            <div class="action-area">
+                                <button type="button" class="btn-primary disabled" id="btn-submit" disabled>
+                                    <span>Mulai Pengolahan</span>
+                                    <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        <polyline points="12 5 19 12 12 19"></polyline>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Loading Card -->
+                        <div class="clean-card loading-card hidden" id="loading-card">
+                            <div class="spinner-wrapper">
+                                <div class="spinner"></div>
+                            </div>
+                            <h3 class="loading-title">Sedang Mengolah Data Excel...</h3>
+                            <p class="loading-subtitle">Server sedang menyusun kategori OLO, menghitung subtotal, dan menerapkan formula rekapitulasi.</p>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill"></div>
+                            </div>
+                        </div>
+
+                        <!-- Success Card -->
+                        <div class="clean-card success-card hidden" id="success-card">
+                            <div class="success-icon-wrapper">
+                                <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <h3 class="success-title">Konversi Berhasil!</h3>
+                            <p class="success-subtitle" id="success-message">Laporan rekapitulasi TIF-4 Anda sudah siap diunduh.</p>
+                            
+                            <div class="meta-box">
+                                <div class="meta-item">
+                                    <span class="meta-label">Nama File Laporan</span>
+                                    <span class="meta-value" id="out-file-name">Hasil_TIF4_Processed.xlsx</span>
+                                </div>
+                            </div>
+
+                            <div class="success-actions">
+                                <a href="#" class="btn-success" id="btn-download">
+                                    <svg class="download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    <span>Unduh Laporan Excel</span>
+                                </a>
+                                <button type="button" class="btn-secondary" id="btn-reset">
+                                    <span>Proses File Baru</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Error Banner -->
+                        <div class="error-banner hidden" id="error-banner">
+                            <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <span class="error-message" id="error-message-text">Gagal memproses file.</span>
+                            <button type="button" class="btn-close-error" id="btn-close-error">&times;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History View -->
+                <div id="view-history" class="hidden">
+                    <div class="page-title-section">
+                        <h2 class="page-title">History Hasil Pengolahan</h2>
+                        <p class="page-subtitle">Daftar laporan TIF-4 yang telah berhasil diproses sebelumnya</p>
+                    </div>
+
+                    <div class="card-container" style="margin-top: 1.5rem;">
+                        <div class="clean-card history-card">
+                            <div class="table-responsive">
+                                <table class="history-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 60px;">No</th>
+                                            <th>Nama File Laporan</th>
+                                            <th>Tanggal Dibuat</th>
+                                            <th>Ukuran</th>
+                                            <th style="width: 160px; text-align: center;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="history-table-body">
+                                        <!-- Dynamic rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div id="history-empty-state" class="empty-state hidden">
+                                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                                <p>Belum ada riwayat laporan yang diproses.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Footer -->
+            <footer class="app-footer">
+                <p>&copy; 2026 PT Telekomunikasi Infrastruktur Indonesia. Hak Cipta Dilindungi.</p>
+                <p class="footer-sub">Divisi Wholesale Service - Sales Support Kalimantan Area 4</p>
+            </footer>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
