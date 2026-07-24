@@ -44,44 +44,107 @@ def upload_file():
         
         file.save(temp_input)
         
-        # Process the excel file
-        process_excel(temp_input, temp_output)
-        
-        # Clean up temp files after sending the response
-        @after_this_request
-        def cleanup(response):
-            try:
-                if temp_input and os.path.exists(temp_input):
-                    os.remove(temp_input)
-                if temp_output and os.path.exists(temp_output):
-                    os.remove(temp_output)
-            except Exception as e:
-                app.logger.error(f"Gagal menghapus file temp: {e}")
-            return response
-            
         # Determine output filename based on original filename (e.g. TIF-4 Maret 2026 - Mentah.xlsx -> Hasil_TIF4_Maret_2026.xlsx)
         orig_name = file.filename
         match = re.search(r'(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4}', orig_name, re.IGNORECASE)
+        
+        out_filename = "Hasil_TIF4_Olah.zip"
+        history_path = None
+        period_label = ""
+        
         if match:
-            # Capitalize first letter of month
             period_part = match.group(0)
             parts = period_part.split()
             parts[0] = parts[0].capitalize()
             period_part = "_".join(parts)
-            out_filename = f"Hasil_TIF4_{period_part}.xlsx"
-        else:
-            out_filename = "Hasil_TIF4_Olah.xlsx"
+            out_filename = f"Hasil_TIF4_{period_part}.zip"
+            
+            # Determine previous month (N-1) for history checking
+            months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+            curr_month_str = parts[0]
+            curr_year = int(parts[1])
+            try:
+                curr_month_idx = months.index(curr_month_str)
+                if curr_month_idx == 0:
+                    prev_month_str = "Desember"
+                    prev_year = curr_year - 1
+                else:
+                    prev_month_str = months[curr_month_idx - 1]
+                    prev_year = curr_year
+                
+                expected_history_file = f"Hasil_TIF4_{prev_month_str}_{prev_year}.zip"
+                candidate_path = os.path.join(app.static_folder, 'history', expected_history_file)
+                if os.path.exists(candidate_path):
+                    # We might need to read the excel file inside the zip, but since we are just passing path,
+                    # let's modify history reading logic in kode.py if needed, or pass the expected .zip path.
+                    history_path = candidate_path
+                    
+                # Determine billing month (N+1) for period_label
+                if curr_month_idx == 11: # Desember
+                    bill_month_str = "Januari"
+                    bill_year = curr_year + 1
+                else:
+                    bill_month_str = months[curr_month_idx + 1]
+                    bill_year = curr_year
+                    
+                period_label = f"PERIODE PENAGIHAN {bill_month_str.upper()} {bill_year} USAGE {curr_month_str.upper()} {curr_year}"
+            except ValueError:
+                pass
+                
+        # Process the excel file, passing history_path if available
+        summary = process_excel(temp_input, temp_output, history_path=history_path, period_label=period_label)
             
         # Save a copy to static history
         history_dir = os.path.join(app.static_folder, 'history')
         if not os.path.exists(history_dir):
             os.makedirs(history_dir)
         dest_path = os.path.join(history_dir, out_filename)
-        shutil.copy(temp_output, dest_path)
+        
+        # The output from process_excel is now a zip file with the same base name
+        temp_output_zip = temp_output.replace('.xlsx', '.zip')
+        if os.path.exists(temp_output_zip):
+            shutil.copy(temp_output_zip, dest_path)
+        else:
+            shutil.copy(temp_output, dest_path)
+        
+        # Save summary JSON
+        summary_json_path = os.path.join(history_dir, out_filename.replace('.zip', '.json'))
+        with open(summary_json_path, 'w') as f:
+            import json
+            json.dump(summary, f)
+        
+        # Clean up temp files
+        if os.path.exists(temp_input):
+            os.remove(temp_input)
+        if os.path.exists(temp_output):
+            os.remove(temp_output)
+        if os.path.exists(temp_output_zip):
+            os.remove(temp_output_zip)
             
-        return send_file(temp_output, as_attachment=True, download_name=out_filename, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        # Enforce max 5 history items
+        history_files = []
+        for name in os.listdir(history_dir):
+            if name.endswith('.zip') and name.startswith('Hasil_TIF4_'):
+                history_files.append(os.path.join(history_dir, name))
+        history_files.sort(key=lambda x: os.stat(x).st_mtime, reverse=True)
+        if len(history_files) > 5:
+            for old_file in history_files[5:]:
+                try: os.remove(old_file)
+                except: pass
+                old_json = old_file.replace('.zip', '.json')
+                try: os.remove(old_json)
+                except: pass
+                
+        return jsonify({
+            'success': True,
+            'download_url': f'/api/download/{out_filename}',
+            'filename': out_filename,
+            'summary': summary
+        })
         
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         # Cleanup immediately if error occurs
         if temp_input and os.path.exists(temp_input):
             try: os.remove(temp_input)
@@ -89,7 +152,32 @@ def upload_file():
         if temp_output and os.path.exists(temp_output):
             try: os.remove(temp_output)
             except: pass
+        if temp_output and os.path.exists(temp_output.replace('.xlsx', '.zip')):
+            try: os.remove(temp_output.replace('.xlsx', '.zip'))
+            except: pass
         return jsonify({'error': f"Gagal memproses file: {str(e)}"}), 500
+
+@app.route('/api/download/<name>', methods=['GET'])
+def download_file(name):
+    # Security check to prevent directory traversal
+    name = os.path.basename(name)
+    path_static = os.path.join(app.static_folder, 'history', name)
+    if os.path.exists(path_static):
+        mimetype = 'application/zip' if name.endswith('.zip') else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        return send_file(path_static, as_attachment=True, download_name=name, mimetype=mimetype)
+    return jsonify({'error': 'File tidak ditemukan'}), 404
+
+@app.route('/api/history/summary/<name>', methods=['GET'])
+def get_history_summary(name):
+    name = os.path.basename(name)
+    json_name = name.replace('.xlsx', '.json').replace('.xls', '.json').replace('.zip', '.json')
+    json_path = os.path.join(app.static_folder, 'history', json_name)
+    if os.path.exists(json_path):
+        import json
+        with open(json_path, 'r') as f:
+            summary = json.load(f)
+        return jsonify(summary)
+    return jsonify({'error': 'Summary not found'}), 404
 
 @app.route('/api/history', methods=['GET'])
 def get_history():
@@ -97,39 +185,23 @@ def get_history():
     if not os.path.exists(history_dir):
         os.makedirs(history_dir)
         
-    seen_filenames = set()
     files = []
     
     # 1. Scan static/history
     for name in os.listdir(history_dir):
-        if name.endswith('.xlsx') and not name.startswith('~$') and name.startswith('Hasil_TIF4_'):
+        if name.endswith('.zip') and not name.startswith('~$') and name.startswith('Hasil_TIF4_'):
             path = os.path.join(history_dir, name)
             stat = os.stat(path)
-            seen_filenames.add(name)
+            json_name = name.replace('.zip', '.json')
+            has_summary = os.path.exists(os.path.join(history_dir, json_name))
             files.append({
                 'filename': name,
                 'size': stat.st_size,
                 'timestamp': stat.st_mtime,
-                'url': f'/static/history/{name}'
+                'url': f'/static/history/{name}',
+                'has_summary': has_summary
             })
             
-    # 2. Scan project root directory for Hasil_TIF4_*.xlsx
-    root_dir = os.path.dirname(os.path.abspath(__file__))
-    for name in os.listdir(root_dir):
-        if name.endswith('.xlsx') and not name.startswith('~$') and name.startswith('Hasil_TIF4_'):
-            if name not in seen_filenames:
-                path = os.path.join(root_dir, name)
-                stat = os.stat(path)
-                seen_filenames.add(name)
-                # Copy to static/history so it can be served/downloaded via URL
-                shutil.copy(path, os.path.join(history_dir, name))
-                files.append({
-                    'filename': name,
-                    'size': stat.st_size,
-                    'timestamp': stat.st_mtime,
-                    'url': f'/static/history/{name}'
-                })
-                
     # Sort by timestamp descending (newest first)
     files.sort(key=lambda x: x['timestamp'], reverse=True)
     return jsonify(files)
@@ -138,12 +210,17 @@ def get_history():
 def delete_history(name):
     # Security check to prevent directory traversal
     name = os.path.basename(name)
-    deleted = False
     
     # Delete from static/history
     path_static = os.path.join(app.static_folder, 'history', name)
+    json_static = os.path.join(app.static_folder, 'history', name.replace('.xlsx', '.json').replace('.xls', '.json'))
+    
+    deleted = False
     if os.path.exists(path_static):
         os.remove(path_static)
+        deleted = True
+    if os.path.exists(json_static):
+        os.remove(json_static)
         deleted = True
         
     # Delete from project root

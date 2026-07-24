@@ -117,29 +117,49 @@ document.addEventListener('DOMContentLoaded', () => {
             body: formData
         })
         .then(async (response) => {
-            if (!response.ok) {
-                const errData = await response.json().catch(() => ({}));
-                throw new Error(errData.error || 'Terjadi kesalahan sistem saat memproses file.');
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Terjadi kesalahan sistem saat memproses file.');
             }
             
-            // Get content disposition header for output filename
-            let filename = 'Hasil_TIF4_Processed.xlsx';
-            const disposition = response.headers.get('Content-Disposition');
-            if (disposition && disposition.indexOf('attachment') !== -1) {
-                const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
-                const matches = filenameRegex.exec(disposition);
-                if (matches != null && matches[1]) { 
-                    filename = matches[1].replace(/['"]/g, '');
-                }
-            }
-            
-            const blob = await response.blob();
-            const downloadUrl = window.URL.createObjectURL(blob);
+            const filename = data.filename;
+            const downloadUrl = data.download_url;
+            const summary = data.summary;
             
             // Setup download link
             btnDownload.href = downloadUrl;
             btnDownload.setAttribute('download', filename);
             outFileName.textContent = filename;
+            
+            // Populate summary UI
+            const formatRupiah = (number) => {
+                return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
+            };
+            
+            document.getElementById('summary-mentah').textContent = formatRupiah(summary.total_mentah || 0);
+            document.getElementById('summary-dedup').textContent = formatRupiah(summary.total_setelah_dedup || 0);
+            document.getElementById('summary-hasil').textContent = formatRupiah(summary.total_hasil || 0);
+            
+            const tbody = document.getElementById('preview-table-body');
+            tbody.innerHTML = '';
+            
+            if (summary.per_olo && summary.per_olo.length > 0) {
+                summary.per_olo.forEach(olo => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-weight: 500; color: var(--text-title);">${olo.olo}</td>
+                        <td style="text-align: center;"><span class="badge-count success">${olo.record_existing} baris</span></td>
+                        <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(59, 130, 246, 0.1); color: #3b82f6;">${olo.upgrade || 0}</span></td>
+                        <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(245, 158, 11, 0.1); color: #f59e0b;">${olo.downgrade || 0}</span></td>
+                        <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">${olo.deactivate || 0}</span></td>
+                        <td style="text-align: center;"><span class="badge-count warning">${olo.record_ao} baris</span></td>
+                        <td style="text-align: center;"><span class="badge-count danger">${olo.dropped || 0} duplikat</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1rem;">Tidak ada data OLO ditemukan.</td></tr>';
+            }
             
             // Show Success
             loadingCard.classList.add('hidden');
@@ -288,6 +308,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>${formatBytes(file.size)}</td>
                         <td>
                             <div class="history-actions">
+                                ${file.has_summary ? `<button type="button" class="btn-table-view" title="Lihat Ringkasan" data-filename="${file.filename}" style="background: none; border: none; color: var(--primary-color); cursor: pointer; padding: 0.25rem;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </button>` : ''}
                                 <a href="${file.url}" class="btn-table-download" title="Unduh File" download="${file.filename}">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -318,6 +344,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     });
                 });
+
+                // Attach View Event Listeners
+                document.querySelectorAll('.btn-table-view').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const filename = button.getAttribute('data-filename');
+                        viewHistorySummary(filename);
+                    });
+                });
             })
             .catch(err => {
                 console.error(err);
@@ -339,5 +373,58 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(err => {
                 alert(`Error: ${err.message}`);
             });
+    }
+
+    function viewHistorySummary(filename) {
+        fetch(`/api/history/summary/${encodeURIComponent(filename)}`)
+            .then(res => {
+                if (!res.ok) throw new Error('Gagal memuat ringkasan.');
+                return res.json();
+            })
+            .then(summary => {
+                const formatRupiah = (number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
+                
+                document.getElementById('modal-filename').textContent = filename;
+                document.getElementById('modal-summary-mentah').textContent = formatRupiah(summary.total_mentah || 0);
+                document.getElementById('modal-summary-dedup').textContent = formatRupiah(summary.total_setelah_dedup || 0);
+                document.getElementById('modal-summary-hasil').textContent = formatRupiah(summary.total_hasil || 0);
+                
+                const tbody = document.getElementById('modal-preview-table-body');
+                tbody.innerHTML = '';
+                
+                if (summary.per_olo && summary.per_olo.length > 0) {
+                    summary.per_olo.forEach(olo => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td style="font-weight: 500; color: var(--text-title);">${olo.olo}</td>
+                            <td style="text-align: center;"><span class="badge-count success">${olo.record_existing} baris</span></td>
+                            <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(59, 130, 246, 0.1); color: #3b82f6;">${olo.upgrade || 0}</span></td>
+                            <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(245, 158, 11, 0.1); color: #f59e0b;">${olo.downgrade || 0}</span></td>
+                            <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">${olo.deactivate || 0}</span></td>
+                            <td style="text-align: center;"><span class="badge-count warning">${olo.record_ao} baris</span></td>
+                            <td style="text-align: center;"><span class="badge-count danger">${olo.dropped || 0} duplikat</span></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+                
+                document.getElementById('summary-modal').style.display = 'flex';
+            })
+            .catch(err => {
+                alert(`Error: ${err.message}`);
+            });
+    }
+
+    // Modal close logic
+    const modal = document.getElementById('summary-modal');
+    if (modal) {
+        document.getElementById('modal-close-btn').addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+        window.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
     }
 });

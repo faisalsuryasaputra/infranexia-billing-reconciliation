@@ -207,7 +207,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 2rem;
-    max-width: 850px;
+    max-width: 1200px;
     width: 100%;
     margin: 0 auto;
 }
@@ -850,4 +850,104 @@ body {
 .empty-state p {
     font-size: 0.95rem;
     font-weight: 500;
+}
+
+/* Preview Section Styles */
+.preview-section {
+    margin: 1.5rem 0;
+    padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+.preview-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 1.25rem;
+}
+
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.summary-card {
+    background: white;
+    padding: 1.25rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.summary-card.highlight {
+    background: linear-gradient(135deg, rgba(230, 240, 255, 0.5) 0%, rgba(240, 245, 255, 1) 100%);
+    border-color: rgba(37, 99, 235, 0.2);
+}
+
+.sc-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.sc-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-main);
+    font-family: 'Outfit', sans-serif;
+}
+
+.summary-card.highlight .sc-value {
+    color: var(--primary-color);
+}
+
+.preview-table {
+    margin-bottom: 0;
+}
+
+.preview-table th {
+    background: rgba(249, 250, 251, 0.8);
+    font-size: 0.8125rem;
+}
+
+.preview-table td {
+    font-size: 0.875rem;
+}
+
+.badge-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+.badge-count.success {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--success-color);
+}
+
+.badge-count.warning {
+    background: rgba(245, 158, 11, 0.1);
+    color: #d97706;
+}
+
+.badge-count.danger {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger-color);
 }

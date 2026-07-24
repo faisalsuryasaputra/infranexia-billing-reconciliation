@@ -132,8 +132,8 @@
                             <div class="spinner-wrapper">
                                 <div class="spinner"></div>
                             </div>
-                            <h3 class="loading-title">Sedang Mengolah Data Excel...</h3>
-                            <p class="loading-subtitle">Server sedang menyusun kategori OLO, menghitung subtotal, dan menerapkan formula rekapitulasi.</p>
+                            <h3 class="loading-title">Sedang Mengolah Data & Dokumen...</h3>
+                            <p class="loading-subtitle">Server sedang menyusun kategori OLO, menggenerate dokumen tagihan (DOCX & PDF), dan menerapkan rekapitulasi.</p>
                             <div class="progress-bar-container">
                                 <div class="progress-bar-fill"></div>
                             </div>
@@ -149,6 +149,45 @@
                             <h3 class="success-title">Konversi Berhasil!</h3>
                             <p class="success-subtitle" id="success-message">Laporan rekapitulasi TIF-4 Anda sudah siap diunduh.</p>
                             
+                            <!-- Preview Section -->
+                            <div class="preview-section" id="preview-section">
+                                <h4 class="preview-title">Ringkasan Pemrosesan</h4>
+                                
+                                <div class="summary-cards">
+                                    <div class="summary-card">
+                                        <span class="sc-label">Total Mentah</span>
+                                        <span class="sc-value" id="summary-mentah">Rp 0</span>
+                                    </div>
+                                    <div class="summary-card">
+                                        <span class="sc-label">Setelah Deduplikasi</span>
+                                        <span class="sc-value" id="summary-dedup">Rp 0</span>
+                                    </div>
+                                    <div class="summary-card highlight">
+                                        <span class="sc-label">Total Hasil Akhir</span>
+                                        <span class="sc-value" id="summary-hasil">Rp 0</span>
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="history-table preview-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Nama OLO</th>
+                                                <th style="text-align: center;">Tabel A (Existing)</th>
+                                                <th style="text-align: center;">Upgrade</th>
+                                                <th style="text-align: center;">Downgrade</th>
+                                                <th style="text-align: center;">Deactivate</th>
+                                                <th style="text-align: center;">Tabel B (Baru)</th>
+                                                <th style="text-align: center;">Dibuang (Duplikat)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="preview-table-body">
+                                            <!-- Dynamic rows -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
                             <div class="meta-box">
                                 <div class="meta-item">
                                     <span class="meta-label">Nama File Laporan</span>
@@ -163,7 +202,7 @@
                                         <polyline points="7 10 12 15 17 10"></polyline>
                                         <line x1="12" y1="15" x2="12" y2="3"></line>
                                     </svg>
-                                    <span>Unduh Laporan Excel</span>
+                                    <span>Unduh Laporan (ZIP)</span>
                                 </a>
                                 <button type="button" class="btn-secondary" id="btn-reset">
                                     <span>Proses File Baru</span>
@@ -230,6 +269,50 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <!-- Summary Modal -->
+    <div id="summary-modal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+        <div class="modal-content" style="background: #ffffff; width: 90%; max-width: 800px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; max-height: 90vh;">
+            <div class="modal-header" style="padding: 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--text-title);">Ringkasan: <span id="modal-filename" style="font-weight: 500; color: var(--text-muted);"></span></h3>
+                <button id="modal-close-btn" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 1.5rem; overflow-y: auto;">
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <span class="sc-label">Total Mentah</span>
+                        <span class="sc-value" id="modal-summary-mentah">Rp 0</span>
+                    </div>
+                    <div class="summary-card">
+                        <span class="sc-label">Setelah Deduplikasi</span>
+                        <span class="sc-value" id="modal-summary-dedup">Rp 0</span>
+                    </div>
+                    <div class="summary-card highlight">
+                        <span class="sc-label">Total Hasil Akhir</span>
+                        <span class="sc-value" id="modal-summary-hasil">Rp 0</span>
+                    </div>
+                </div>
+                
+                <div class="table-responsive" style="margin-top: 1.5rem;">
+                    <table class="history-table preview-table">
+                        <thead>
+                            <tr>
+                                <th>Nama OLO</th>
+                                <th style="text-align: center;">Tabel A (Existing)</th>
+                                <th style="text-align: center;">Upgrade</th>
+                                <th style="text-align: center;">Downgrade</th>
+                                <th style="text-align: center;">Deactivate</th>
+                                <th style="text-align: center;">Tabel B (Baru)</th>
+                                <th style="text-align: center;">Dibuang (Duplikat)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-preview-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
 </body>
 </html>
