@@ -48,8 +48,33 @@ ALIGN_RIGHT = Alignment(horizontal="right", vertical="center")
 ALIGN_HEADER = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
 
+def get_excel_engine(path_or_buf):
+    try:
+        if isinstance(path_or_buf, str) and os.path.exists(path_or_buf):
+            with open(path_or_buf, 'rb') as f:
+                magic = f.read(4)
+                if magic.startswith(b'PK'):
+                    return 'openpyxl'
+                elif magic.startswith(b'\xd0\xcf\x11\xe0'):
+                    return 'calamine'
+        elif hasattr(path_or_buf, 'read'):
+            pos = path_or_buf.tell() if hasattr(path_or_buf, 'tell') else 0
+            magic = path_or_buf.read(4)
+            if hasattr(path_or_buf, 'seek'):
+                path_or_buf.seek(pos)
+            if magic.startswith(b'PK'):
+                return 'openpyxl'
+            elif magic.startswith(b'\xd0\xcf\x11\xe0'):
+                return 'calamine'
+    except Exception:
+        pass
+    if isinstance(path_or_buf, str) and str(path_or_buf).endswith('.xls'):
+        return 'calamine'
+    return 'openpyxl'
+
+
 def find_raw_sheet(xls_path):
-    xl = pd.ExcelFile(xls_path)
+    xl = pd.ExcelFile(xls_path, engine=get_excel_engine(xls_path))
     candidates = [s for s in xl.sheet_names if "Sum" not in s and "TIF-4" in s]
     if candidates:
         return candidates[0]
@@ -64,11 +89,12 @@ def find_raw_sheet(xls_path):
 
 def load_raw(xls_path):
     sheet = find_raw_sheet(xls_path)
-    df_preview = pd.read_excel(xls_path, sheet_name=sheet, nrows=2, header=None)
+    eng = get_excel_engine(xls_path)
+    df_preview = pd.read_excel(xls_path, sheet_name=sheet, nrows=2, header=None, engine=eng)
     row0 = df_preview.iloc[0].astype(str).tolist()
     is_header_row0 = any("LAYANAN" in val.upper() or "TERITORY" in val.upper() or "PAKET" in val.upper() for val in row0 if pd.notna(val))
     header_idx = 0 if is_header_row0 else 1
-    df = pd.read_excel(xls_path, sheet_name=sheet, header=header_idx)
+    df = pd.read_excel(xls_path, sheet_name=sheet, header=header_idx, engine=eng)
     df.columns = [str(c).strip() for c in df.columns]
     return df
 
@@ -112,12 +138,12 @@ OLO_INFO_MAP = {
     "TELEKOMUNIKASI NETWORK NUSANTARA": {
         "kontrak": "K.Tel.05/HK810/JIFC-0400000/III/2025",
         "account": "2-2407473980",
-        "aliases": ["TEENNET", "TNN"]
+        "aliases": ["TNN", "TEENNET"]
     },
     "TIGA PILAR BANUA": {
         "kontrak": "K.Tel.02/HK810/JIFC-04000000/III/2025",
         "account": "2-2407474045",
-        "aliases": ["TIGAPILAR", "TIGA PILAR"]
+        "aliases": ["TIGA PILAR", "TIGAPILAR"]
     },
     "UWAIS BORNEO GROUP": {
         "kontrak": "K.Tel.0722/HK810/JIFC-0400000/VII/2025",
@@ -130,7 +156,7 @@ OLO_INFO_MAP = {
 def load_alamat_lookup(path):
     if not path:
         return {}
-    lk = pd.read_excel(path) if path.endswith((".xlsx", ".xls")) else pd.read_csv(path)
+    lk = pd.read_excel(path, engine=get_excel_engine(path)) if path.endswith((".xlsx", ".xls")) else pd.read_csv(path)
     key_col = "SID" if "SID" in lk.columns else "NO_INTERNET"
     return dict(zip(lk[key_col].astype(str), lk["ALAMAT"]))
 
@@ -153,9 +179,9 @@ def read_history_data(history_path):
                 xls_files = [f for f in z.namelist() if f.endswith('.xlsx')]
                 if xls_files:
                     with z.open(xls_files[0]) as f:
-                        xl = pd.ExcelFile(io.BytesIO(f.read()))
+                        xl = pd.ExcelFile(io.BytesIO(f.read()), engine='openpyxl')
         else:
-            xl = pd.ExcelFile(history_path)
+            xl = pd.ExcelFile(history_path, engine=get_excel_engine(history_path))
             
         if not xl:
             return history_dict
@@ -761,10 +787,16 @@ def main(raw_path, out_path, history_path=None, period_label=""):
             if olo_info:
                 aliases = olo_info.get("aliases", [])
                 template_name = aliases[-1] if aliases else str(olo).upper().replace(" ", "")
-                # Templates are located in the templates/ folder next to kode.py
                 template_path = os.path.join(os.path.dirname(__file__), "templates", f"TIF4_BA-REKON_{template_name}_TEMPLATE.docx")
+                # Try all aliases to find matching template file
+                if not os.path.exists(template_path) and aliases:
+                    for alias in reversed(aliases):
+                        cand = os.path.join(os.path.dirname(__file__), "templates", f"TIF4_BA-REKON_{alias}_TEMPLATE.docx")
+                        if os.path.exists(cand):
+                            template_path = cand
+                            template_name = alias
+                            break
                 if not os.path.exists(template_path):
-                    # Fallback to static/templates just in case
                     template_path = os.path.join(os.path.dirname(__file__), "static", "templates", f"TIF4_BA-REKON_{template_name}_TEMPLATE.docx")
                 
                 if os.path.exists(template_path):
@@ -802,7 +834,8 @@ def main(raw_path, out_path, history_path=None, period_label=""):
                                 pass
                                 
                             out_dir = os.path.dirname(out_path)
-                            docx_filename = f"TIF4_BA-REKON_{template_name}{yyyymm}.docx"
+                            olo_clean_name = str(olo).upper().replace(" ", "")
+                            docx_filename = f"TIF4_BA-REKON_{olo_clean_name}{yyyymm}.docx"
                             docx_path = os.path.join(out_dir, docx_filename)
                             doc.save(docx_path)
                             

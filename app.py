@@ -39,7 +39,8 @@ def upload_file():
     try:
         # Create temp files
         temp_dir = tempfile.gettempdir()
-        temp_input = os.path.join(temp_dir, next(tempfile._get_candidate_names()) + ".xlsx")
+        ext = os.path.splitext(file.filename)[1] or ".xlsx"
+        temp_input = os.path.join(temp_dir, next(tempfile._get_candidate_names()) + ext)
         temp_output = os.path.join(temp_dir, next(tempfile._get_candidate_names()) + ".xlsx")
         
         file.save(temp_input)
@@ -120,21 +121,6 @@ def upload_file():
             os.remove(temp_output)
         if os.path.exists(temp_output_zip):
             os.remove(temp_output_zip)
-            
-        # Enforce max 5 history items
-        history_files = []
-        for name in os.listdir(history_dir):
-            if name.endswith('.zip') and name.startswith('Hasil_TIF4_'):
-                history_files.append(os.path.join(history_dir, name))
-        history_files.sort(key=lambda x: os.stat(x).st_mtime, reverse=True)
-        if len(history_files) > 5:
-            for old_file in history_files[5:]:
-                try: os.remove(old_file)
-                except: pass
-                old_json = old_file.replace('.zip', '.json')
-                try: os.remove(old_json)
-                except: pass
-                
         return jsonify({
             'success': True,
             'download_url': f'/api/download/{out_filename}',
