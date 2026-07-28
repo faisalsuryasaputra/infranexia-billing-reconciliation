@@ -3,7 +3,7 @@ import os
 import re
 import shutil
 from flask import Flask, request, render_template, send_file, jsonify, after_this_request
-from kode import main as process_excel
+from service import ReconciliationService, HistoryService
 
 app = Flask(__name__)
 # Max content length: 16MB
@@ -93,7 +93,7 @@ def upload_file():
                 pass
                 
         # Process the excel file, passing history_path if available
-        summary = process_excel(temp_input, temp_output, history_path=history_path, period_label=period_label)
+        summary = ReconciliationService.process_reconciliation(temp_input, temp_output, history_path=history_path, period_label=period_label)
             
         # Save a copy to static history
         history_dir = os.path.join(app.static_folder, 'history')
