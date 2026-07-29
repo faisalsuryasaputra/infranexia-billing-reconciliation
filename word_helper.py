@@ -1,7 +1,11 @@
 import pandas as pd
+# pyrefly: ignore [missing-import]
 from docx.enum.section import WD_SECTION, WD_ORIENT
+# pyrefly: ignore [missing-import]
 from docx.shared import Pt, Mm, RGBColor
+# pyrefly: ignore [missing-import]
 from docx.oxml import OxmlElement
+# pyrefly: ignore [missing-import]
 from docx.oxml.ns import qn
 
 def set_cell_background(cell, color):

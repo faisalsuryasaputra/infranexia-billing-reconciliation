@@ -74,3 +74,38 @@ def load_alamat_lookup(path):
     lk = pd.read_excel(path, engine=get_excel_engine(path)) if str(path).endswith((".xlsx", ".xls")) else pd.read_csv(path)
     key_col = "SID" if "SID" in lk.columns else "NO_INTERNET"
     return dict(zip(lk[key_col].astype(str), lk["ALAMAT"]))
+
+
+def merge_raw_excel_files(file_paths):
+    """
+    Membaca beberapa file Excel mentah (misal per OLO) dan menggabungkannya
+    menjadi satu DataFrame tunggal.
+    """
+    if not file_paths:
+        return pd.DataFrame()
+    if isinstance(file_paths, str):
+        return load_raw(file_paths)
+    if len(file_paths) == 1:
+        return load_raw(file_paths[0])
+    
+    dfs = []
+    for p in file_paths:
+        try:
+            df = load_raw(p)
+            dfs.append(df)
+        except Exception as e:
+            print(f"Error loading file {p}: {e}")
+            
+    if not dfs:
+        return pd.DataFrame()
+    merged = pd.concat(dfs, ignore_index=True)
+    return merged
+
+
+def load_raw_input(source):
+    """
+    Wrapper yang mendukung baik input path tunggal maupun daftar file paths (Multi-File).
+    """
+    if isinstance(source, (list, tuple)):
+        return merge_raw_excel_files(source)
+    return load_raw(source)

@@ -53,68 +53,44 @@ class ReconciliationService:
         else:
             dropped_per_olo = {}
 
+        # DETEKSI MUTASI: Bandingkan dengan N-1 (jika ada riwayat)
         if has_history:
-            def classify_row(row):
-                no_int = str(row.get("NO INTERNET", "")).strip()
-                if no_int.endswith(".0"):
-                    no_int = no_int[:-2]
-                if no_int in history_data:
-                    return "Layanan Existing"
-                return "Layanan Baru"
+            sid_col = "SID" if "SID" in df.columns else ("NO_INTERNET" if "NO_INTERNET" in df.columns else ("NO INTERNET" if "NO INTERNET" in df.columns else None))
+            if sid_col and "NILAI TAGIHAN" in df.columns:
+                tipe_layanan = []
+                ket_mutasi = []
+                for idx, row in df.iterrows():
+                    sid_val = str(row.get(sid_col, "")).strip().replace(".0", "")
+                    curr_tagihan = pd.to_numeric(row.get("NILAI TAGIHAN", 0), errors="coerce")
+                    if pd.isna(curr_tagihan):
+                        curr_tagihan = 0.0
 
-            df["TIPE LAYANAN"] = df.apply(classify_row, axis=1)
-
-            override_cols = ["EXTERNAL ID", "PAKET", "BIAYA AKTIVASI", "BIAYA BERLANGGANAN", "BILL OTC", "BILL MRC/PRORATED", "NILAI TAGIHAN", "SID"]
-            for c in override_cols:
-                if c in df.columns:
-                    df[c] = df[c].astype(object)
-
-            for idx, row in df.iterrows():
-                if row.get("TIPE LAYANAN") == "Layanan Existing":
-                    bill_otc = pd.to_numeric(row.get("BILL OTC", 0), errors="coerce")
-                    if pd.notna(bill_otc) and bill_otc > 0:
-                        df.at[idx, "BILL OTC"] = 0
-                        current_tagihan = pd.to_numeric(row.get("NILAI TAGIHAN", 0), errors="coerce")
-                        if pd.notna(current_tagihan):
-                            df.at[idx, "NILAI TAGIHAN"] = current_tagihan - bill_otc
-
-                    no_int = str(row.get("NO INTERNET", "")).strip()
-                    if no_int.endswith(".0"):
-                        no_int = no_int[:-2]
-
-                    tagihan = pd.to_numeric(df.at[idx, "NILAI TAGIHAN"] if pd.notna(df.at[idx, "NILAI TAGIHAN"]) else 0, errors="coerce")
-                    hist = history_data.get(no_int)
-
-                    mrc = pd.to_numeric(row.get("BIAYA BERLANGGANAN", 0), errors="coerce")
-                    if hist:
-                        hist_mrc = pd.to_numeric(hist.get("MRC", 0), errors="coerce")
-                        if pd.notna(hist_mrc) and hist_mrc > 0:
-                            mrc = hist_mrc
-                            df.at[idx, "BIAYA BERLANGGANAN"] = mrc
-
-                    if pd.notna(mrc):
-                        bill_mrc = pd.to_numeric(df.at[idx, "BILL MRC/PRORATED"], errors="coerce")
-                        if pd.notna(bill_mrc) and bill_mrc != mrc:
-                            diff = mrc - bill_mrc
-                            df.at[idx, "BILL MRC/PRORATED"] = mrc
-                            current_tagihan = pd.to_numeric(df.at[idx, "NILAI TAGIHAN"], errors="coerce")
-                            if pd.notna(current_tagihan):
-                                df.at[idx, "NILAI TAGIHAN"] = current_tagihan + diff
-
-                    if hist:
-                        if pd.isna(tagihan) or tagihan == 0:
-                            df.at[idx, "KETERANGAN_PERUBAHAN"] = "Cek Manual (Rp 0)"
+                    if sid_val in history_data:
+                        prev_tagihan = history_data[sid_val]
+                        tipe_layanan.append("Layanan Existing")
+                        if abs(curr_tagihan - prev_tagihan) > 100:
+                            if curr_tagihan > prev_tagihan:
+                                diff = curr_tagihan - prev_tagihan
+                                ket_mutasi.append(f"Upgrade Layanan (+Rp {diff:,.0f})".replace(",", "."))
+                            else:
+                                diff = prev_tagihan - curr_tagihan
+                                ket_mutasi.append(f"Downgrade Layanan (-Rp {diff:,.0f})".replace(",", "."))
                         else:
-                            hist_total = pd.to_numeric(hist["SUB_TOTAL"], errors="coerce")
-                            if pd.notna(hist_total):
-                                if tagihan > hist_total:
-                                    df.at[idx, "KETERANGAN_PERUBAHAN"] = "Upgrade"
-                                elif tagihan < hist_total:
-                                    df.at[idx, "KETERANGAN_PERUBAHAN"] = "Downgrade"
-                                else:
-                                    df.at[idx, "KETERANGAN_PERUBAHAN"] = ""
-                elif row.get("TIPE LAYANAN") == "Layanan Baru":
-                    df.at[idx, "KETERANGAN_PERUBAHAN"] = "Baru"
+                            ket_mutasi.append("Tetap / Sesuai")
+                    else:
+                        tipe_layanan.append("Layanan Baru")
+                        ket_mutasi.append("AO Baru (Tidak ada di N-1)")
+                df["TIPE LAYANAN"] = tipe_layanan
+                df["KETERANGAN MUTASI"] = ket_mutasi
+                df["KETERANGAN_PERUBAHAN"] = ket_mutasi
+            else:
+                df["TIPE LAYANAN"] = "Layanan Existing"
+                df["KETERANGAN MUTASI"] = "-"
+                df["KETERANGAN_PERUBAHAN"] = "-"
+        else:
+            df["TIPE LAYANAN"] = "Layanan Existing"
+            df["KETERANGAN MUTASI"] = "Data N-1 Tidak Tersedia"
+            df["KETERANGAN_PERUBAHAN"] = "-"
 
         if "OLO" in df.columns:
             valid_indices = []
@@ -151,8 +127,9 @@ class ReconciliationService:
                 summary_rows.append(info)
 
                 out_dir = os.path.dirname(out_path)
-                docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
-                files_to_zip.extend(docs)
+                if generate_ba:
+                    docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
+                    files_to_zip.extend(docs)
 
                 sub_a = pd.to_numeric(df_a.get("NILAI TAGIHAN"), errors="coerce").sum() if "NILAI TAGIHAN" in df_a.columns else 0
                 sub_b = pd.to_numeric(df_b.get("NILAI TAGIHAN"), errors="coerce").sum() if "NILAI TAGIHAN" in df_b.columns else 0
@@ -173,22 +150,25 @@ class ReconciliationService:
         except Exception:
             pass
 
-        excel_filename = f"Hasil_TIF4_Olah{yyyymm}.xlsx"
-        temp_xlsx = os.path.join(out_dir, excel_filename)
-        wb.save(temp_xlsx)
-        files_to_zip.append(temp_xlsx)
+        if not generate_ba and out_path.endswith(".xlsx"):
+            wb.save(out_path)
+        else:
+            excel_filename = f"Hasil_TIF4_Olah{yyyymm}.xlsx"
+            temp_xlsx = os.path.join(out_dir, excel_filename)
+            wb.save(temp_xlsx)
+            files_to_zip.append(temp_xlsx)
 
-        zip_out_path = out_path if out_path.endswith(".zip") else out_path.replace(".xlsx", ".zip")
-        with zipfile.ZipFile(zip_out_path, "w") as zf:
+            zip_out_path = out_path if out_path.endswith(".zip") else out_path.replace(".xlsx", ".zip")
+            with zipfile.ZipFile(zip_out_path, "w") as zf:
+                for fpath in files_to_zip:
+                    if os.path.exists(fpath):
+                        zf.write(fpath, os.path.basename(fpath))
+
             for fpath in files_to_zip:
-                if os.path.exists(fpath):
-                    zf.write(fpath, os.path.basename(fpath))
-
-        for fpath in files_to_zip:
-            try:
-                os.remove(fpath)
-            except Exception:
-                pass
+                try:
+                    os.remove(fpath)
+                except Exception:
+                    pass
 
         return {
             "total_mentah": float(total_mentah),
@@ -196,3 +176,71 @@ class ReconciliationService:
             "total_hasil": float(total_hasil),
             "per_olo": summary_rows,
         }
+
+    @staticmethod
+    def generate_ba_for_report(excel_path, selected_olos=None, period_label="", alamat_lookup_file=None, templates_dir=None, out_dir=None):
+        """
+        Tahap 2: Menerima file Excel hasil rekonsiliasi (.xlsx atau .zip) dan membuat dokumen Berita Acara (.docx & .pdf)
+        hanya untuk daftar OLO yang dipilih (selected_olos).
+        Mengembalikan path ke file .zip hasil yang berisi BA tersebut.
+        """
+        import tempfile, shutil
+        from domain.constants import OLO_INFO_MAP
+        if templates_dir is None:
+            templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
+        if out_dir is None:
+            out_dir = os.path.dirname(excel_path) or "/tmp"
+
+        target_xlsx = excel_path
+        tmp_extract_dir = None
+        if excel_path.endswith(".zip") and zipfile.is_zipfile(excel_path):
+            tmp_extract_dir = tempfile.mkdtemp()
+            with zipfile.ZipFile(excel_path, "r") as zf:
+                zf.extractall(tmp_extract_dir)
+            for fname in os.listdir(tmp_extract_dir):
+                if fname.endswith(".xlsx") and not fname.startswith("~$"):
+                    target_xlsx = os.path.join(tmp_extract_dir, fname)
+                    break
+
+        eng = "openpyxl" if str(target_xlsx).endswith(".xlsx") else "calamine"
+        xl = pd.ExcelFile(target_xlsx, engine=eng)
+        sheet_names = xl.sheet_names
+
+        all_olos = list(OLO_INFO_MAP.keys())
+        if not selected_olos:
+            target_olos = all_olos
+        else:
+            target_olos = [o.upper().strip() for o in selected_olos]
+
+        docs_generated = []
+        for olo in target_olos:
+            matching_sheet = None
+            for sname in sheet_names:
+                if sname.upper() == f"TIF-4 {olo}" or sname.upper() == olo:
+                    matching_sheet = sname
+                    break
+            
+            if matching_sheet:
+                try:
+                    df_olo = pd.read_excel(target_xlsx, sheet_name=matching_sheet, engine=eng)
+                    docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
+                    docs_generated.extend(docs)
+                except Exception as e:
+                    print(f"Gagal generate doc untuk OLO {olo}: {e}")
+
+        zip_filename = "BA_TIF4_Selected.zip"
+        zip_out_path = os.path.join(out_dir, zip_filename)
+        with zipfile.ZipFile(zip_out_path, "w") as zf:
+            for fpath in docs_generated:
+                if os.path.exists(fpath):
+                    zf.write(fpath, os.path.basename(fpath))
+
+        for fpath in docs_generated:
+            try:
+                os.remove(fpath)
+            except Exception:
+                pass
+        if tmp_extract_dir and os.path.exists(tmp_extract_dir):
+            shutil.rmtree(tmp_extract_dir, ignore_errors=True)
+
+        return zip_out_path

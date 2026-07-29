@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <div class="app-layout">
@@ -24,12 +25,27 @@
                 <ul class="sidebar-menu">
                     <li class="menu-item active" id="menu-dashboard">
                         <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="14" width="7" height="7"></rect>
-                            <rect x="3" y="14" width="7" height="7"></rect>
+                            <line x1="18" y1="20" x2="18" y2="10"></line>
+                            <line x1="12" y1="20" x2="12" y2="4"></line>
+                            <line x1="6" y1="20" x2="6" y2="14"></line>
                         </svg>
                         <span>Dashboard</span>
+                    </li>
+                    <li class="menu-item" id="menu-automation">
+                        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                        <span>Otomasi Laporan</span>
+                    </li>
+                    <li class="menu-item" id="menu-docgen">
+                        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        <span>Generator BA</span>
                     </li>
                     <li class="menu-item" id="menu-history">
                         <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -65,7 +81,7 @@
                         </svg>
                     </div>
                     <div class="user-profile">
-                        <span class="user-name">FAISAL SURYA SAPUTRA</span>
+                        <span class="user-name">Admin</span>
                         <div class="avatar-circle">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -78,8 +94,162 @@
 
             <!-- Dashboard Body -->
             <main class="dashboard-body">
-                <!-- Dashboard View -->
+                <!-- Dashboard View (Live Analytic) -->
                 <div id="view-dashboard">
+                    <div class="page-title-section" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <h2 class="page-title">Live Analytic TIF-4</h2>
+                            <p class="page-subtitle">Pantau performa pendapatan rekonsiliasi, efisiensi deduplikasi, serta statistik mutasi OLO secara real-time</p>
+                        </div>
+                        <div class="analytic-header-actions" style="display: flex; align-items: center; gap: 0.75rem;">
+                            <span class="live-indicator"><span class="pulse-dot"></span> Live Data</span>
+                            <button type="button" class="btn-refresh-analytic" id="btn-refresh-analytic">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                                    <polyline points="23 4 23 10 17 10"></polyline>
+                                    <polyline points="1 20 1 14 7 14"></polyline>
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                                </svg>
+                                <span>Refresh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Stat Cards -->
+                    <div class="analytics-kpi-grid">
+                        <div class="kpi-card glass-card">
+                            <div class="kpi-icon-wrap icon-revenue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                                </svg>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Total Hasil Rekonsiliasi</span>
+                                <h3 class="kpi-value" id="analytic-total-hasil">Rp 0</h3>
+                                <div class="kpi-badge" id="analytic-growth-badge">
+                                    <span>+0% vs bulan lalu</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card glass-card">
+                            <div class="kpi-icon-wrap icon-ssl">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                                </svg>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Total Layanan SSL (Active)</span>
+                                <h3 class="kpi-value" id="analytic-total-ssl">0 SID</h3>
+                                <div class="kpi-badge badge-info" id="analytic-ao-badge">
+                                    <span>0 Penambahan Baru (AO)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card glass-card">
+                            <div class="kpi-icon-wrap icon-dedup">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                                </svg>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Efisiensi Deduplikasi</span>
+                                <h3 class="kpi-value" id="analytic-dedup-count">0 Record</h3>
+                                <div class="kpi-badge badge-success" id="analytic-dedup-saving">
+                                    <span>Penghematan Rp 0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card glass-card">
+                            <div class="kpi-icon-wrap icon-mutation">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="16 3 21 3 21 8"></polyline>
+                                    <line x1="4" y1="20" x2="21" y2="3"></line>
+                                    <polyline points="21 16 21 21 16 21"></polyline>
+                                    <line x1="15" y1="15" x2="21" y2="21"></line>
+                                    <line x1="4" y1="4" x2="9" y2="9"></line>
+                                </svg>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Mutasi & Adjustment</span>
+                                <h3 class="kpi-value" id="analytic-mutation-count">0 Perubahan</h3>
+                                <div class="kpi-badge badge-warning" id="analytic-mutation-detail">
+                                    <span>0 Upgrade • 0 Downgrade</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="analytics-charts-grid">
+                        <div class="chart-card glass-card chart-large">
+                            <div class="chart-card-header">
+                                <h3 class="chart-title">Tren Pendapatan & Efisiensi Rekonsiliasi (Mentah vs Hasil)</h3>
+                                <span class="chart-subtitle">Dalam Rupiah (IDR) per periode laporan</span>
+                            </div>
+                            <div class="chart-container-inner">
+                                <canvas id="chartRevenue"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card glass-card chart-small">
+                            <div class="chart-card-header">
+                                <h3 class="chart-title">Komposisi SSL per OLO</h3>
+                                <span class="chart-subtitle">Distribusi layanan aktif</span>
+                            </div>
+                            <div class="chart-container-inner donut-inner">
+                                <canvas id="chartOlo"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="analytics-charts-grid single-col" style="margin-top: 1.5rem;">
+                        <div class="chart-card glass-card">
+                            <div class="chart-card-header">
+                                <h3 class="chart-title">Statistik Mutasi & Penambahan Layanan Baru (AO) Bulanan</h3>
+                                <span class="chart-subtitle">Pergerakan Existing, Penambahan Baru (AO), serta Downgrade/Upgrade</span>
+                            </div>
+                            <div class="chart-container-inner">
+                                <canvas id="chartMutation"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OLO Leaderboard Table -->
+                    <div class="card-container" style="margin-top: 1.5rem;">
+                        <div class="clean-card history-card">
+                            <div class="chart-card-header" style="padding: 1.25rem 1.5rem 0.5rem 1.5rem;">
+                                <h3 class="chart-title">Leaderboard & Rekapitulasi per Operator (OLO)</h3>
+                                <span class="chart-subtitle" id="analytic-leaderboard-subtitle">Data rekapitulasi periode terkini</span>
+                            </div>
+                            <div class="table-responsive" style="margin-top: 0.5rem;">
+                                <table class="history-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Operator (OLO)</th>
+                                            <th style="text-align: center;">Layanan Existing</th>
+                                            <th style="text-align: center;">Layanan Baru (AO)</th>
+                                            <th style="text-align: center;">Upgrade</th>
+                                            <th style="text-align: center;">Downgrade</th>
+                                            <th style="text-align: center;">Deduplikasi</th>
+                                            <th style="text-align: center;">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="analytic-olo-table-body">
+                                        <!-- Dynamic rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Automation View (Otomasi Laporan) -->
+                <div id="view-automation" class="hidden">
                     <div class="page-title-section">
                         <h2 class="page-title">Otomasi Laporan TIF-4</h2>
                         <p class="page-subtitle">Unggah file mentah Excel untuk dikonversi menjadi laporan rekapitulasi secara otomatis</p>
@@ -99,8 +269,8 @@
                                     </div>
                                     <h3 class="dz-title">Tarik & Lepaskan File Excel Di Sini</h3>
                                     <p class="dz-subtitle">atau klik untuk menelusuri dari komputer</p>
-                                    <span class="file-limits">Format yang didukung: .xlsx, .xls (Maks. 16MB)</span>
-                                    <input type="file" id="file-input" class="file-input" accept=".xlsx, .xls">
+                                    <span class="file-limits">Format yang didukung: .xlsx, .xls (Mendukung Multi-File Upload per OLO)</span>
+                                    <input type="file" id="file-input" class="file-input" accept=".xlsx, .xls" multiple>
                                 </div>
                                 
                                 <div class="drop-zone-content hidden" id="dz-selected">
@@ -223,6 +393,96 @@
                     </div>
                 </div>
 
+                <!-- DocGen View -->
+                <div id="view-docgen" class="hidden">
+                    <div class="page-title-section">
+                        <h2 class="page-title">Generator Berita Acara (DOCX & PDF)</h2>
+                        <p class="page-subtitle">Buat dokumen Berita Acara resmi berdasarkan hasil rekonsiliasi Excel untuk seluruh atau sebagian operator (OLO)</p>
+                    </div>
+
+                    <div class="card-container" style="margin-top: 1.5rem;">
+                        <div class="clean-card docgen-card">
+                            <div class="docgen-section-header">
+                                <h3>1. Pilih File Hasil Rekonsiliasi</h3>
+                                <p>Pilih file dari riwayat yang sudah diproses atau unggah file Excel hasil rekonsiliasi.</p>
+                            </div>
+
+                            <div class="docgen-source-selector">
+                                <div class="form-group">
+                                    <label for="docgen-history-select">Pilih dari Riwayat Tersedia:</label>
+                                    <select id="docgen-history-select" class="form-select">
+                                        <option value="">-- Memuat daftar riwayat... --</option>
+                                    </select>
+                                </div>
+                                <div class="docgen-divider"><span>ATAU UNGGAH MANUAL</span></div>
+                                <div class="form-group">
+                                    <label for="docgen-file-input">Unggah File Excel Hasil (.xlsx):</label>
+                                    <input type="file" id="docgen-file-input" class="file-input-inline" accept=".xlsx,.xls">
+                                </div>
+                            </div>
+
+                            <div class="docgen-section-header" style="margin-top: 2rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                                    <div>
+                                        <h3>2. Pilih Operator (OLO) Tujuan</h3>
+                                        <p>Centang operator yang ingin dibuatkan Berita Acara (Kosongkan / centang semua untuk menghasilkan seluruh OLO).</p>
+                                    </div>
+                                    <div>
+                                        <button type="button" class="btn-secondary btn-sm" id="btn-select-all-olo">Pilih Semua</button>
+                                        <button type="button" class="btn-secondary btn-sm" id="btn-deselect-all-olo">Hapus Semua</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="olo-checkbox-grid" id="olo-checkbox-grid">
+                                <!-- Dynamic checkboxes from JS -->
+                            </div>
+
+                            <div class="action-area" style="margin-top: 2.5rem;">
+                                <button type="button" class="btn-primary" id="btn-generate-ba">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="margin-right: 8px;">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    </svg>
+                                    <span>Generate Berita Acara (.DOCX & .PDF)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Loading DocGen -->
+                        <div class="clean-card loading-card hidden" id="docgen-loading-card">
+                            <div class="spinner-wrapper">
+                                <div class="spinner"></div>
+                            </div>
+                            <h3 class="loading-title">Sedang Membuat Berita Acara...</h3>
+                            <p class="loading-subtitle">Sistem sedang merakit template Microsoft Word (.docx) dan mengonversinya ke PDF untuk setiap operator yang dipilih.</p>
+                        </div>
+
+                        <!-- Success DocGen -->
+                        <div class="clean-card success-card hidden" id="docgen-success-card">
+                            <div class="success-icon-wrapper">
+                                <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <h3 class="success-title">Berita Acara Siap Diunduh!</h3>
+                            <p class="success-subtitle" id="docgen-success-message">Paket Berita Acara (ZIP) untuk OLO yang dipilih telah berhasil dibuat.</p>
+                            <div class="action-area" style="margin-top: 1.5rem;">
+                                <a href="#" class="btn-primary" id="btn-download-ba-zip" download>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="margin-right: 8px;">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    <span>Unduh File ZIP Berita Acara</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- History View -->
                 <div id="view-history" class="hidden">
                     <div class="page-title-section">
@@ -232,6 +492,37 @@
 
                     <div class="card-container" style="margin-top: 1.5rem;">
                         <div class="clean-card history-card">
+                            <!-- Search and Filter Toolbar -->
+                            <div class="history-toolbar">
+                                <div class="search-box">
+                                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    </svg>
+                                    <input type="text" id="history-search-input" class="search-input" placeholder="Cari nama file laporan...">
+                                    <button type="button" class="btn-clear-search hidden" id="btn-clear-search">&times;</button>
+                                </div>
+                                <div class="filter-controls">
+                                    <div class="filter-group">
+                                        <label for="history-filter-type">Jenis:</label>
+                                        <select id="history-filter-type" class="filter-select">
+                                            <option value="all">Semua Jenis File</option>
+                                            <option value="xlsx">Excel Rekapitulasi (.xlsx)</option>
+                                            <option value="zip">Arsip Berita Acara (.zip)</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-group">
+                                        <label for="history-sort-by">Urutkan:</label>
+                                        <select id="history-sort-by" class="filter-select">
+                                            <option value="newest">Terbaru Dibuat</option>
+                                            <option value="oldest">Terlama Dibuat</option>
+                                            <option value="name_asc">Nama File (A - Z)</option>
+                                            <option value="size_desc">Ukuran (Terbesar)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="table-responsive">
                                 <table class="history-table">
                                     <thead>
