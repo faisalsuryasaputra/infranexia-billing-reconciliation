@@ -24,32 +24,42 @@ def index():
 def favicon():
     return send_file(os.path.join(app.static_folder, 'images', 'favicon.ico'), mimetype='image/x-icon')
 
+@app.route('/api/olos', methods=['GET'])
+def get_olos():
+    from domain.constants import OLO_INFO_MAP
+    return jsonify(list(OLO_INFO_MAP.keys()))
+
 @app.route('/upload', methods=['POST'])
 def upload_file():
-    if 'file' not in request.files:
-        return jsonify({'error': 'Tidak ada bagian file di dalam request.'}), 400
-    file = request.files['file']
-    if file.filename == '':
-        return jsonify({'error': 'Tidak ada file yang dipilih.'}), 400
-    if not file.filename.endswith(('.xlsx', '.xls')):
-        return jsonify({'error': 'Tipe file tidak valid. Silakan unggah file Excel (.xlsx atau .xls).'}), 400
+    uploaded_files = request.files.getlist('files[]') or request.files.getlist('file')
+    if not uploaded_files or (len(uploaded_files) == 1 and uploaded_files[0].filename == ''):
+        if 'file' in request.files and request.files['file'].filename != '':
+            uploaded_files = [request.files['file']]
+        else:
+            return jsonify({'error': 'Tidak ada file yang dipilih.'}), 400
+
+    for f in uploaded_files:
+        if not f.filename or not f.filename.endswith(('.xlsx', '.xls')):
+            return jsonify({'error': 'Tipe file tidak valid. Silakan unggah file Excel (.xlsx atau .xls).'}), 400
         
-    temp_input = None
+    temp_inputs = []
     temp_output = None
     try:
-        # Create temp files
         temp_dir = tempfile.gettempdir()
-        ext = os.path.splitext(file.filename)[1] or ".xlsx"
-        temp_input = os.path.join(temp_dir, next(tempfile._get_candidate_names()) + ext)
         temp_output = os.path.join(temp_dir, next(tempfile._get_candidate_names()) + ".xlsx")
         
-        file.save(temp_input)
+        orig_name = ""
+        for idx, file in enumerate(uploaded_files):
+            if not orig_name:
+                orig_name = file.filename
+            ext = os.path.splitext(file.filename)[1] or ".xlsx"
+            tp = os.path.join(temp_dir, f"raw_{idx}_{next(tempfile._get_candidate_names())}{ext}")
+            file.save(tp)
+            temp_inputs.append(tp)
         
-        # Determine output filename based on original filename (e.g. TIF-4 Maret 2026 - Mentah.xlsx -> Hasil_TIF4_Maret_2026.xlsx)
-        orig_name = file.filename
         match = re.search(r'(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4}', orig_name, re.IGNORECASE)
         
-        out_filename = "Hasil_TIF4_Olah.zip"
+        out_filename = "Hasil_TIF4_Olah.xlsx"
         history_path = None
         period_label = ""
         
@@ -58,9 +68,8 @@ def upload_file():
             parts = period_part.split()
             parts[0] = parts[0].capitalize()
             period_part = "_".join(parts)
-            out_filename = f"Hasil_TIF4_{period_part}.zip"
+            out_filename = f"Hasil_TIF4_{period_part}.xlsx"
             
-            # Determine previous month (N-1) for history checking
             months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
             curr_month_str = parts[0]
             curr_year = int(parts[1])
@@ -73,15 +82,16 @@ def upload_file():
                     prev_month_str = months[curr_month_idx - 1]
                     prev_year = curr_year
                 
-                expected_history_file = f"Hasil_TIF4_{prev_month_str}_{prev_year}.zip"
-                candidate_path = os.path.join(app.static_folder, 'history', expected_history_file)
-                if os.path.exists(candidate_path):
-                    # We might need to read the excel file inside the zip, but since we are just passing path,
-                    # let's modify history reading logic in kode.py if needed, or pass the expected .zip path.
-                    history_path = candidate_path
+                expected_history_file = f"Hasil_TIF4_{prev_month_str}_{prev_year}.xlsx"
+                expected_history_zip = f"Hasil_TIF4_{prev_month_str}_{prev_year}.zip"
+                cand1 = os.path.join(app.static_folder, 'history', expected_history_file)
+                cand2 = os.path.join(app.static_folder, 'history', expected_history_zip)
+                if os.path.exists(cand1):
+                    history_path = cand1
+                elif os.path.exists(cand2):
+                    history_path = cand2
                     
-                # Determine billing month (N+1) for period_label
-                if curr_month_idx == 11: # Desember
+                if curr_month_idx == 11:
                     bill_month_str = "Januari"
                     bill_year = curr_year + 1
                 else:
@@ -92,35 +102,30 @@ def upload_file():
             except ValueError:
                 pass
                 
-        # Process the excel file, passing history_path if available
-        summary = ReconciliationService.process_reconciliation(temp_input, temp_output, history_path=history_path, period_label=period_label)
+        # Proses rekonsiliasi Excel cepat tanpa generate BA Word/PDF (generate_ba=False)
+        summary = ReconciliationService.process_reconciliation(temp_inputs, temp_output, history_path=history_path, period_label=period_label, generate_ba=False)
             
-        # Save a copy to static history
         history_dir = os.path.join(app.static_folder, 'history')
         if not os.path.exists(history_dir):
             os.makedirs(history_dir)
         dest_path = os.path.join(history_dir, out_filename)
         
-        # The output from process_excel is now a zip file with the same base name
-        temp_output_zip = temp_output.replace('.xlsx', '.zip')
-        if os.path.exists(temp_output_zip):
-            shutil.copy(temp_output_zip, dest_path)
-        else:
+        if os.path.exists(temp_output):
             shutil.copy(temp_output, dest_path)
         
-        # Save summary JSON
-        summary_json_path = os.path.join(history_dir, out_filename.replace('.zip', '.json'))
+        summary_json_path = os.path.join(history_dir, out_filename.replace('.xlsx', '.json').replace('.zip', '.json'))
         with open(summary_json_path, 'w') as f:
             import json
             json.dump(summary, f)
         
-        # Clean up temp files
-        if os.path.exists(temp_input):
-            os.remove(temp_input)
+        for tp in temp_inputs:
+            if os.path.exists(tp):
+                try: os.remove(tp)
+                except: pass
         if os.path.exists(temp_output):
-            os.remove(temp_output)
-        if os.path.exists(temp_output_zip):
-            os.remove(temp_output_zip)
+            try: os.remove(temp_output)
+            except: pass
+
         return jsonify({
             'success': True,
             'download_url': f'/api/download/{out_filename}',
@@ -131,17 +136,69 @@ def upload_file():
     except Exception as e:
         import traceback
         traceback.print_exc()
-        # Cleanup immediately if error occurs
-        if temp_input and os.path.exists(temp_input):
-            try: os.remove(temp_input)
-            except: pass
+        for tp in temp_inputs:
+            if os.path.exists(tp):
+                try: os.remove(tp)
+                except: pass
         if temp_output and os.path.exists(temp_output):
             try: os.remove(temp_output)
             except: pass
-        if temp_output and os.path.exists(temp_output.replace('.xlsx', '.zip')):
-            try: os.remove(temp_output.replace('.xlsx', '.zip'))
-            except: pass
         return jsonify({'error': f"Gagal memproses file: {str(e)}"}), 500
+
+
+@app.route('/api/generate-ba', methods=['POST'])
+def generate_ba_route():
+    try:
+        import json
+        history_dir = os.path.join(app.static_folder, 'history')
+        selected_olos = []
+        if 'selected_olos' in request.form:
+            try:
+                selected_olos = json.loads(request.form.get('selected_olos', '[]'))
+            except Exception:
+                selected_olos = request.form.getlist('selected_olos')
+        elif request.is_json and 'selected_olos' in request.json:
+            selected_olos = request.json.get('selected_olos', [])
+
+        excel_path = None
+        period_label = ""
+        tmp_custom = None
+        if 'file' in request.files and request.files['file'].filename != '':
+            f = request.files['file']
+            tmp_dir = tempfile.gettempdir()
+            tmp_custom = os.path.join(tmp_dir, f"ba_input_{next(tempfile._get_candidate_names())}.xlsx")
+            f.save(tmp_custom)
+            excel_path = tmp_custom
+        else:
+            filename = request.form.get('filename') or (request.json.get('filename') if request.is_json else None)
+            if not filename:
+                return jsonify({'error': 'Silakan pilih file dari riwayat atau unggah file Excel hasil rekonsiliasi'}), 400
+            excel_path = os.path.join(history_dir, os.path.basename(filename))
+            if not os.path.exists(excel_path):
+                return jsonify({'error': f'File {filename} tidak ditemukan di riwayat'}), 404
+
+        zip_path = ReconciliationService.generate_ba_for_report(
+            excel_path=excel_path,
+            selected_olos=selected_olos,
+            period_label=period_label,
+            out_dir=history_dir
+        )
+
+        if tmp_custom and os.path.exists(tmp_custom):
+            try: os.remove(tmp_custom)
+            except: pass
+
+        zip_filename = os.path.basename(zip_path)
+        return jsonify({
+            'success': True,
+            'filename': zip_filename,
+            'download_url': f'/api/download/{zip_filename}',
+            'message': 'Berita Acara (Word & PDF) berhasil dibuat!'
+        })
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': f'Gagal generate BA: {str(e)}'}), 500
 
 @app.route('/api/download/<name>', methods=['GET'])
 def download_file(name):
@@ -165,6 +222,72 @@ def get_history_summary(name):
         return jsonify(summary)
     return jsonify({'error': 'Summary not found'}), 404
 
+@app.route('/api/analytics', methods=['GET'])
+def get_analytics():
+    import json
+    history_dir = os.path.join(app.static_folder, 'history')
+    months_map = {"januari": 1, "februari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6, "juli": 7, "agustus": 8, "september": 9, "oktober": 10, "november": 11, "desember": 12}
+    periods = []
+
+    if os.path.exists(history_dir):
+        for name in os.listdir(history_dir):
+            if name.endswith(".json") and name.startswith("Hasil_TIF4_"):
+                path = os.path.join(history_dir, name)
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    label = name.replace("Hasil_TIF4_", "").replace(".json", "").replace("_", " ")
+                    m_num = 0
+                    y_num = 0
+                    parts = label.lower().split()
+                    for p in parts:
+                        if p in months_map:
+                            m_num = months_map[p]
+                        elif p.isdigit() and len(p) == 4:
+                            y_num = int(p)
+                    
+                    tot_ex = sum(o.get("record_existing", 0) for o in data.get("per_olo", []))
+                    tot_ao = sum(o.get("record_ao", 0) for o in data.get("per_olo", []))
+                    tot_up = sum(o.get("upgrade", 0) for o in data.get("per_olo", []))
+                    tot_dw = sum(o.get("downgrade", 0) for o in data.get("per_olo", []))
+                    tot_de = sum(o.get("deactivate", 0) for o in data.get("per_olo", []))
+                    tot_dr = sum(o.get("dropped", 0) for o in data.get("per_olo", []))
+
+                    periods.append({
+                        "filename": name,
+                        "period_label": label,
+                        "sort_key": [y_num, m_num],
+                        "total_mentah": data.get("total_mentah", 0),
+                        "total_hasil": data.get("total_hasil", 0),
+                        "total_setelah_dedup": data.get("total_setelah_dedup", 0),
+                        "total_existing": tot_ex,
+                        "total_ao": tot_ao,
+                        "total_upgrade": tot_up,
+                        "total_downgrade": tot_dw,
+                        "total_deactivate": tot_de,
+                        "total_dropped": tot_dr,
+                        "per_olo": data.get("per_olo", [])
+                    })
+                except Exception as e:
+                    print(f"Error loading analytics from {name}: {e}")
+
+    periods.sort(key=lambda x: x["sort_key"])
+
+    latest_period = periods[-1] if periods else None
+    prev_period = periods[-2] if len(periods) > 1 else None
+
+    growth_pct = 0.0
+    if latest_period and prev_period and prev_period["total_hasil"] > 0:
+        growth_pct = round(((latest_period["total_hasil"] - prev_period["total_hasil"]) / prev_period["total_hasil"]) * 100, 2)
+
+    return jsonify({
+        "success": True,
+        "periods": periods,
+        "latest": latest_period,
+        "previous": prev_period,
+        "growth_pct": growth_pct
+    })
+
 @app.route('/api/history', methods=['GET'])
 def get_history():
     history_dir = os.path.join(app.static_folder, 'history')
@@ -175,10 +298,10 @@ def get_history():
     
     # 1. Scan static/history
     for name in os.listdir(history_dir):
-        if name.endswith('.zip') and not name.startswith('~$') and name.startswith('Hasil_TIF4_'):
+        if (name.endswith('.zip') or name.endswith('.xlsx')) and not name.startswith('~$') and name.startswith('Hasil_TIF4_'):
             path = os.path.join(history_dir, name)
             stat = os.stat(path)
-            json_name = name.replace('.zip', '.json')
+            json_name = name.replace('.zip', '.json').replace('.xlsx', '.json')
             has_summary = os.path.exists(os.path.join(history_dir, json_name))
             files.append({
                 'filename': name,
