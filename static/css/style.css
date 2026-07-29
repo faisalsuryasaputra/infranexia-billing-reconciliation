@@ -43,7 +43,7 @@ body {
     font-family: var(--font-body);
     color: var(--text-body);
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -64,6 +64,10 @@ body {
     border-right: 1px solid rgba(255, 255, 255, 0.06);
     z-index: 100;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
 }
 
 .sidebar-logo-container {
