@@ -262,6 +262,15 @@ document.addEventListener('DOMContentLoaded', () => {
         btnRefreshAnalytic.addEventListener('click', loadLiveAnalytics);
     }
 
+    const analyticPeriodSelector = document.getElementById('analytic-period-selector');
+    if (analyticPeriodSelector) {
+        analyticPeriodSelector.addEventListener('change', (e) => {
+            if (window._latestAnalyticsPeriods) {
+                applySelectedPeriod(window._latestAnalyticsPeriods, e.target.value);
+            }
+        });
+    }
+
     function switchView(targetMenu, targetView) {
         [menuDashboard, menuAutomation, menuDocgen, menuHistory].forEach(m => {
             if (m) m.classList.remove('active');
@@ -315,6 +324,64 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'Rp ' + Math.round(num).toLocaleString('id-ID');
     }
 
+    function applySelectedPeriod(periods, selectedFilename) {
+        if (!periods || periods.length === 0) return;
+
+        let idx = periods.length - 1;
+        if (selectedFilename) {
+            const foundIdx = periods.findIndex(p => p.filename === selectedFilename);
+            if (foundIdx !== -1) idx = foundIdx;
+        }
+
+        const selected = periods[idx];
+        const prev = idx > 0 ? periods[idx - 1] : null;
+
+        let growth = 0;
+        if (selected && prev && prev.total_hasil > 0) {
+            growth = Math.round(((selected.total_hasil - prev.total_hasil) / prev.total_hasil) * 10000) / 100;
+        }
+
+        // 1. Update KPI Stat Cards
+        const elTotalHasil = document.getElementById('analytic-total-hasil');
+        const elGrowthBadge = document.getElementById('analytic-growth-badge');
+        const elTotalSsl = document.getElementById('analytic-total-ssl');
+        const elAoBadge = document.getElementById('analytic-ao-badge');
+        const elDedupCount = document.getElementById('analytic-dedup-count');
+        const elDedupSaving = document.getElementById('analytic-dedup-saving');
+        const elMutationCount = document.getElementById('analytic-mutation-count');
+        const elMutationDetail = document.getElementById('analytic-mutation-detail');
+
+        if (elTotalHasil) elTotalHasil.textContent = formatRupiah(selected.total_hasil);
+        if (elGrowthBadge) {
+            const isPositive = growth >= 0;
+            elGrowthBadge.className = isPositive ? 'kpi-badge badge-success' : 'kpi-badge badge-warning';
+            const prefix = isPositive ? '+' : '';
+            if (prev) {
+                elGrowthBadge.innerHTML = `<span>${prefix}${growth}% vs bulan lalu</span>`;
+            } else {
+                elGrowthBadge.innerHTML = `<span>Periode Awal</span>`;
+            }
+        }
+
+        const totalSsl = (selected.total_existing || 0) + (selected.total_ao || 0);
+        if (elTotalSsl) elTotalSsl.textContent = `${totalSsl} SID`;
+        if (elAoBadge) elAoBadge.innerHTML = `<span>+${selected.total_ao || 0} Penambahan Baru (AO)</span>`;
+
+        if (elDedupCount) elDedupCount.textContent = `${selected.total_dropped || 0} Record`;
+        if (elDedupSaving) {
+            const saving = Math.max(0, (selected.total_mentah || 0) - (selected.total_setelah_dedup || 0));
+            elDedupSaving.innerHTML = `<span>Penghematan ${formatRupiah(saving)}</span>`;
+        }
+
+        const totalMut = (selected.total_upgrade || 0) + (selected.total_downgrade || 0) + (selected.total_deactivate || 0);
+        if (elMutationCount) elMutationCount.textContent = `${totalMut} Perubahan`;
+        if (elMutationDetail) elMutationDetail.innerHTML = `<span>${selected.total_upgrade || 0} Upgrade • ${selected.total_downgrade || 0} Downgrade</span>`;
+
+        // 2. Render OLO Doughnut & Leaderboard Table for selected period
+        renderOloChart(selected.per_olo || []);
+        renderOloLeaderboard(selected.per_olo || [], selected.period_label);
+    }
+
     function loadLiveAnalytics() {
         fetch('/api/analytics')
             .then(res => res.json())
@@ -322,50 +389,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!data || !data.success) return;
 
                 const periods = data.periods || [];
-                const latest = data.latest;
-                const prev = data.previous;
+                if (periods.length === 0) return;
 
-                if (!latest) return;
+                window._latestAnalyticsPeriods = periods;
 
-                // 1. Update KPI Stat Cards
-                const elTotalHasil = document.getElementById('analytic-total-hasil');
-                const elGrowthBadge = document.getElementById('analytic-growth-badge');
-                const elTotalSsl = document.getElementById('analytic-total-ssl');
-                const elAoBadge = document.getElementById('analytic-ao-badge');
-                const elDedupCount = document.getElementById('analytic-dedup-count');
-                const elDedupSaving = document.getElementById('analytic-dedup-saving');
-                const elMutationCount = document.getElementById('analytic-mutation-count');
-                const elMutationDetail = document.getElementById('analytic-mutation-detail');
+                // Populate selector options
+                const selector = document.getElementById('analytic-period-selector');
+                if (selector) {
+                    const currentVal = selector.value;
+                    const latestLabel = periods[periods.length - 1].period_label;
+                    selector.innerHTML = `<option value="">Periode Terkini (${latestLabel})</option>`;
 
-                if (elTotalHasil) elTotalHasil.textContent = formatRupiah(latest.total_hasil);
-                if (elGrowthBadge) {
-                    const growth = data.growth_pct || 0;
-                    const isPositive = growth >= 0;
-                    elGrowthBadge.className = isPositive ? 'kpi-badge badge-success' : 'kpi-badge badge-warning';
-                    elGrowthBadge.innerHTML = `<span>${isPositive ? '+' : ''}${growth}% vs bulan lalu</span>`;
+                    for (let i = periods.length - 1; i >= 0; i--) {
+                        const opt = document.createElement('option');
+                        opt.value = periods[i].filename;
+                        opt.textContent = periods[i].period_label;
+                        selector.appendChild(opt);
+                    }
+                    if (currentVal) selector.value = currentVal;
                 }
 
-                const totalSsl = (latest.total_existing || 0) + (latest.total_ao || 0);
-                if (elTotalSsl) elTotalSsl.textContent = `${totalSsl} SID`;
-                if (elAoBadge) elAoBadge.innerHTML = `<span>+${latest.total_ao || 0} Penambahan Baru (AO)</span>`;
+                // Apply selected period stats & charts
+                applySelectedPeriod(periods, selector ? selector.value : '');
 
-                if (elDedupCount) elDedupCount.textContent = `${latest.total_dropped || 0} Record`;
-                if (elDedupSaving) {
-                    const saving = Math.max(0, (latest.total_mentah || 0) - (latest.total_setelah_dedup || 0));
-                    elDedupSaving.innerHTML = `<span>Penghematan ${formatRupiah(saving)}</span>`;
-                }
-
-                const totalMut = (latest.total_upgrade || 0) + (latest.total_downgrade || 0) + (latest.total_deactivate || 0);
-                if (elMutationCount) elMutationCount.textContent = `${totalMut} Perubahan`;
-                if (elMutationDetail) elMutationDetail.innerHTML = `<span>${latest.total_upgrade || 0} Upgrade • ${latest.total_downgrade || 0} Downgrade</span>`;
-
-                // 2. Render Charts
+                // Render overall trend charts across all periods
                 renderRevenueChart(periods);
-                renderOloChart(latest.per_olo || []);
                 renderMutationChart(periods);
-
-                // 3. Render Leaderboard Table
-                renderOloLeaderboard(latest.per_olo || [], latest.period_label);
             })
             .catch(err => console.error('Error loading analytics:', err));
     }

@@ -101,8 +101,11 @@
                             <h2 class="page-title">Live Analytic TIF-4</h2>
                             <p class="page-subtitle">Pantau performa pendapatan rekonsiliasi, efisiensi deduplikasi, serta statistik mutasi OLO secara real-time</p>
                         </div>
-                        <div class="analytic-header-actions" style="display: flex; align-items: center; gap: 0.75rem;">
+                        <div class="analytic-header-actions" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
                             <span class="live-indicator"><span class="pulse-dot"></span> Live Data</span>
+                            <select id="analytic-period-selector" class="analytic-period-select" title="Pilih Bulan Rekonsiliasi">
+                                <option value="">Periode Terkini (Latest)</option>
+                            </select>
                             <button type="button" class="btn-refresh-analytic" id="btn-refresh-analytic">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
                                     <polyline points="23 4 23 10 17 10"></polyline>

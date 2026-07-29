@@ -41,6 +41,12 @@ Issue ini merangkum serangkaian pembaruan besar (*major update*) pada aplikasi *
     - 🗑️ **Hapus (Delete)**: Menggunakan **Merah Danger (`#ef4444`)** dengan latar merah muda (`#fef2f2`).
   - Setiap ikon SVG mewarisi warna spesifik tombol (`stroke: currentColor`) dan beralih menjadi putih saat kursor disorot (*hover*).
 
+### 5. Sticky Sidebar & Filter Pemilihan Bulan pada Live Analytics
+- **Sticky Sidebar Statis**: Menu **Sidebar** kini menerapkan properti `position: sticky; top: 0; height: 100vh; overflow-y: auto;` sehingga posisinya tetap statis di sebelah kiri layar ketika pengguna menggulir halaman panjang ke bawah.
+- **Selector Periode Rekonsiliasi (Month Selector)**: Menambahkan *dropdown* interaktif pada header **Live Analytic TIF-4** (`#analytic-period-selector`).
+  - Pengguna dapat memilih dan menampilkan data statistik pada bulan apa saja secara spesifik (misal *April 2026*, *Maret 2026*, *Februari 2026*, atau *Januari 2026*).
+  - Pilihan bulan secara otomatis memperbarui seluruh 4 Kartu KPI (*Total Hasil Rekonsiliasi*, *Growth vs bulan lalu*, *Total SSL*, *Penghematan Dedup*, *Statistik Mutasi*), grafik *Doughnut* komposisi OLO, serta tabel *Leaderboard* per operator secara real-time tanpa latensi.
+
 ---
 
 ## 📁 Daftar File yang Dimodifikasi
@@ -58,4 +64,6 @@ Issue ini merangkum serangkaian pembaruan besar (*major update*) pada aplikasi *
 - [x] Validasi fungsi pencarian (*search*) dan penyaringan (*filter*) di tabel History Laporan.
 - [x] Verifikasi kontras teks tombol utama (`Mulai Pengolahan`) berwarna putih pada mode *enabled* dan *disabled*.
 - [x] Pastikan warna ketiga ikon aksi pada tabel History berbeda (Hijau untuk Lihat, Biru untuk Unduh, Merah untuk Hapus).
+- [x] Verifikasi fitur Sticky Sidebar statis saat scroll ke bawah.
+- [x] Verifikasi filter pemilihan bulan pada Dashboard Live Analytics.
 - [x] Pemeriksaan sintaks Python (`py_compile`) dan responsivitas antarmuka.

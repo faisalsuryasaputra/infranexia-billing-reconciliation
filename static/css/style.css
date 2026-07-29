@@ -1258,6 +1258,27 @@ body {
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
+.analytic-period-select {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.95rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-light);
+    background: #ffffff;
+    color: var(--text-title);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    outline: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.analytic-period-select:hover, .analytic-period-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.12);
+}
+
 .btn-refresh-analytic {
     display: inline-flex;
     align-items: center;
