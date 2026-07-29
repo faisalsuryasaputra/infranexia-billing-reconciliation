@@ -1,6 +1,6 @@
 # Otomasi Laporan TIF-4 | InfraNexia (Billing Reconciliation System)
 
-Aplikasi web berbasis Flask yang dibangun dengan **Clean Architecture** untuk melakukan pengolahan dan rekonsiliasi data mentah Excel layanan **TIF-4** menjadi Berita Acara Rekonsiliasi (rekapitulasi tagihan) secara otomatis, akurat, dan rapi berdasarkan 10 Operator Resmi (OLO).
+Aplikasi web berbasis Flask yang dibangun dengan **Clean Architecture** dan **Telkom Infranexia Enterprise Design System** untuk melakukan pengolahan serta rekonsiliasi data mentah Excel layanan **TIF-4** menjadi Berita Acara Rekonsiliasi (rekapitulasi tagihan) secara otomatis, akurat, dan profesional berdasarkan 10 Operator Resmi (OLO).
 
 Output yang dihasilkan berupa arsip `.zip` lengkap berisi worksheet Excel (`.xlsx`), dokumen Word Berita Acara (`.docx`), dan dokumen PDF siap cetak (`.pdf`) untuk seluruh OLO.
 
@@ -8,6 +8,14 @@ Output yang dihasilkan berupa arsip `.zip` lengkap berisi worksheet Excel (`.xls
 
 ## 🚀 Fitur & Keunggulan Utama
 
+- **Arsitektur Menu Sidebar 4 Terfokus**:
+  - **Dashboard**: Menampilkan *Live Analytics* dengan metrik KPI, grafik tren rekonsiliasi, komposisi OLO, serta diagram mutasi layanan secara *real-time*.
+  - **Otomasi Laporan (Excel)**: Khusus pemrosesan dan rekonsiliasi data mentah tagihan OLO dengan dukungan **Multi-File Upload** (mengunggah satu atau beberapa file Excel sekaligus secara paralel).
+  - **Generator BA (Word/PDF)**: Pembuatan dokumen Berita Acara Rekonsiliasi resmi per OLO secara instan dan mandiri.
+  - **History Laporan**: Arsip penyimpanan riwayat pelaporan berjangka panjang dengan fitur **Search (Pencarian Instan Real-time)** serta **Filter & Sorting Interaktif** berdasarkan tipe file (`XLSX`, `ZIP`) dan parameter waktu/abjad/ukuran file.
+- **Telkom Enterprise UI/UX & Glassmorphism**:
+  - Palet warna korporat khas **Telkom Infranexia** (*Crimson Red `#e11d48`*, *Ruby Gradient*, dan *Obsidian Midnight Slate* pada Sidebar).
+  - Header *Frosted Glass (Glassmorphism)* dengan avatar profil **Admin**, animasi transisi halus (*micro-animations*), kontras tombol putih murni (`#ffffff !important`), serta **3 skema warna unik pada aksi tabel** (Hijau Emerald untuk Lihat Ringkasan, Biru Royal untuk Unduh, dan Merah Crimson untuk Hapus).
 - **Arsitektur Modular (Clean Architecture)**: Dipisahkan ke dalam lapisan *Domain*, *Service*, dan *Infrastructure* dengan pemisahan tanggung jawab (*Separation of Concerns*) yang tegas serta dukungan *backward compatibility facade* pada `kode.py`.
 - **Multi-Engine Excel Loader**: Didukung oleh engine Rust berkinerja tinggi `python-calamine` dengan fallback otomatis ke `openpyxl`, menjamin pembacaan file mentah besar dalam hitungan detik tanpa *BadZipFile error*.
 - **10 OLO Resmi Terverifikasi**: Memfilter dan mengelompokkan data secara eksklusif untuk 10 OLO resmi InfraNexia:
@@ -19,12 +27,11 @@ Output yang dihasilkan berupa arsip `.zip` lengkap berisi worksheet Excel (`.xls
   - **Mutasi (Upgrade / Downgrade / Cabut / Cek Manual Rp 0)**: Evaluasi dinamis dengan membandingkan tagihan berjalan terhadap arsip bulan sebelumnya (N-1).
 - **Manajemen Riwayat Tanpa Batas (Unlimited History)**:
   - Menyimpan seluruh riwayat tagihan dan file konversi `.zip` antarbulan tanpa batasan jumlah riwayat (*unlimited retention*).
-  - Menyimpan ringkasan metadata dalam format `.json` yang siap ditampilkan di halaman **History Laporan**.
+  - Menyimpan ringkasan metadata dalam format `.json` yang siap ditampilkan secara dinamis di halaman **History Laporan**.
 - **Export Multi-Format & Konversi PDF Headless**:
   - Menghasilkan 1 file `.xlsx` dengan sheet detail per OLO & `SUMMARY TIF 4`.
   - Menghasilkan dokumen Berita Acara `.docx` (via *DocxTemplate* & layout proporsional).
   - Konversi otomatis ke format `.pdf` berkualitas tinggi siap cetak menggunakan LibreOffice headless.
-- **Desain UI/UX Premium**: Antarmuka modern bermotif *Glassmorphism* dengan tema gelap/terang korporat yang elegan dan responsif.
 
 ---
 
@@ -73,7 +80,7 @@ graph TD
 - **Web Framework**: Flask
 - **Data Processing**: Pandas, OpenPyXL, Python-Calamine
 - **Document Generation**: python-docx, docxtpl, LibreOffice CLI (`soffice --headless`)
-- **Frontend**: HTML5, Vanilla CSS3 (Custom Design System), JavaScript (Fetch API, Drag & Drop)
+- **Frontend**: HTML5, Vanilla CSS3 (*Telkom Enterprise Design System*), JavaScript (Fetch API, Multi-File Drag & Drop, Chart.js)
 
 ---
 
@@ -112,10 +119,10 @@ python app.py
 Aplikasi akan berjalan pada alamat: **[http://127.0.0.1:5000](http://127.0.0.1:5000)**
 
 **Alur Penggunaan di Browser**:
-1. Buka halaman utama dan seret file Excel mentah (misal: `TIF-4 Maret 2026 - Mentah.xlsx`).
-2. Klik tombol **Mulai Pengolahan**.
-3. Unduh hasil berupa file `.zip` lengkap yang berisi Excel rekapitulasi, dokumen Word, dan PDF Berita Acara.
-4. Akses tab **History Laporan** untuk mengunduh atau meninjau seluruh riwayat rekonsiliasi dari bulan-bulan sebelumnya tanpa batas.
+1. **Dashboard**: Pantau performa rekonsiliasi dan analitik visual secara *real-time*.
+2. **Otomasi Laporan**: Pilih menu ini dan unggah satu atau beberapa file Excel tagihan mentah sekaligus (*Multi-File Upload*). Klik **Mulai Pengolahan**.
+3. **Generator BA**: Gunakan menu ini untuk mencetak ulang dokumen Berita Acara Word/PDF secara mandiri.
+4. **History Laporan**: Kelola arsip laporan sebelumnya dengan memanfaatkan **pencarian cepat (Search)** atau **penyaringan tipe dokumen (Filter)**. Anda dapat melihat ringkasan (ikon hijau), mengunduh ulang file (ikon biru), atau menghapusnya dari riwayat (ikon merah).
 
 ### 2. Menggunakan CLI / Scripting (Backward Compatible)
 
@@ -136,7 +143,7 @@ website-generate-tif/
 ├── word_helper.py             # Helper formatting Word & LibreOffice PDF
 ├── requirements.txt           # Dependensi pustaka Python
 ├── README.md                  # Dokumentasi utama proyek
-├── issue.md                   # Analisis mendalam logika mutasi & arsitektur proyek
+├── issue.md                   # Spesifikasi teknis pembaruan fitur, multi-upload, & UI/UX
 │
 ├── domain/                    # Layer 3: Core Domain & Aturan Bisnis
 │   ├── __init__.py
@@ -156,12 +163,12 @@ website-generate-tif/
 │   └── doc_generator.py       # Renderer DOCX & konverter LibreOffice PDF
 │
 ├── templates/
-│   ├── index.html             # UI Dashboard Utama
+│   ├── index.html             # UI Dashboard Utama & Navigasi Sidebar 4 Menu
 │   └── *.docx                 # Template Berita Acara Word Resmi per OLO
 │
 └── static/
-    ├── css/style.css          # Design System Vanilla CSS
-    ├── js/main.js             # Client-side interaktif & Drag-and-Drop API
+    ├── css/style.css          # Telkom Enterprise Design System Vanilla CSS
+    ├── js/main.js             # Client-side interaktif, Search/Filter, Multi-Upload, Chart.js
     ├── images/                # Asset logo & favicon
     └── history/               # Folder penyimpanan file arsip .zip & .json (Tanpa Batas)
 ```
@@ -169,7 +176,7 @@ website-generate-tif/
 ---
 
 ## 📚 Dokumentasi Lanjutan
-- **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Analisis mendalam mengenai logika deteksi mutasi (Upgrade, Downgrade, Cabut, Layanan Existing/Baru), penanganan error Excel, serta arsitektur sistem.
+- **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Analisis mendalam mengenai logika perombakan navigasi, multi-file upload, fitur search & filter riwayat, serta modernisasi antarmuka korporat Telkom Enterprise.
 
 ---
 
