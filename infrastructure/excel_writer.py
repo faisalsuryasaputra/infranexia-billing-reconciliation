@@ -29,6 +29,15 @@ from domain.constants import (
 
 
 def build_detail_row(row, no, alamat_map):
+    """
+    Mengonversi baris data mentah dari DataFrame menjadi format dictionary standar
+    yang siap dituliskan sel-demi-sel ke worksheet Excel pelanggan.
+    
+    Cara Kerja (Junior Programmer Note):
+    - Membersihkan penulisan ID/SID dari akhiran desimal (.0).
+    - Melakukan lookup alamat dari alamat_map jika alamat di kolom raw tidak lengkap.
+    - Menyiapkan format tanggal yang sesuai untuk kolom TANGGAL_AKTIVASI.
+    """
     tgl_ps = row["TANGGAL PS"]
     if pd.isna(tgl_ps):
         tgl_ps = None
@@ -67,6 +76,15 @@ def build_detail_row(row, no, alamat_map):
 
 
 def write_table_header(ws, row, has_extra_cols=False, start_col=1):
+    """
+    Menuliskan baris judul/header tabel ke worksheet Excel dengan styling corporate Telkom.
+    
+    Parameter:
+        ws: Object openpyxl Worksheet.
+        row (int): Nomor baris tempat header akan ditulis.
+        has_extra_cols (bool): Apakah perlu menambahkan kolom tambahan untuk tabel mutasi (sebelah kanan).
+        start_col (int): Kolom mulai penulisan (default: 1 / Kolom A).
+    """
     for i, name in enumerate(HEADER_COLS):
         c = ws.cell(row=row, column=start_col + i, value=name)
         c.font = FONT_WHITE_BOLD
@@ -88,6 +106,14 @@ def write_table_header(ws, row, has_extra_cols=False, start_col=1):
 
 
 def write_data_rows(ws, start_row, records, start_col=1, has_extra_cols=False):
+    """
+    Menuliskan baris-baris data pelanggan ke dalam worksheet Excel serta menerapkan
+    pola warna zebra striping (terang-gelap) dan format angka mata uang (Rupiah).
+    
+    Cara Kerja:
+    - Baris genap menggunakan FILL_EVEN, baris ganjil menggunakan FILL_ODD.
+    - Kolom dalam MONEY_COLS otomatis diformat '#,##0' agar bertanda ribuan.
+    """
     center_cols = {"NO", "NO_ORDER", "SID", "NO_INTERNET", "TANGGAL_AKTIVASI", "BULAN", "KETERANGAN", "BW_MBPS"}
     left_cols = {"LAYANAN", "LOKASI", "ALAMAT"}
 
@@ -141,7 +167,19 @@ def write_subtotal_row(ws, row, data_start, data_end, start_col=1):
 
 
 def build_customer_sheet(wb, olo_name, df_a, df_b, df_c, alamat_map, period_label):
-    sheet_title = f"TIF-4 {olo_name}"[:31]
+    """
+    Membangun lengkap 1 worksheet Excel yang didedikasikan untuk 1 mitra OLO.
+    
+    Struktur Layout Sheet (Junior Programmer Workflow):
+    - Bagian Atas: Header Informasi Kontrak, Account, dan Periode.
+    - Bagian Kiri (A-Q): Tabel A. Layanan Existing & B. Layanan Baru (Add-On / AO).
+    - Bagian Kanan (S-AG): Tabel Daftar Layanan Mutasi (Upgrade/Downgrade/Cabut).
+    - Bagian Bawah: Formula Excel SUM() untuk subtotal tiap kategori dan total akhir.
+    
+    Return:
+        dict: OLOSummary berisi alamat referensi sel total (misal J15, K15) untuk dihubungkan ke sheet Summary.
+    """
+    sheet_title = f"TIF-4 {olo_name}"[:31]  # Nama sheet maksimal 31 karakter sesuai aturan Excel
     ws = wb.create_sheet(sheet_title)
     ws.sheet_view.showGridLines = False
 
@@ -276,6 +314,15 @@ def build_customer_sheet(wb, olo_name, df_a, df_b, df_c, alamat_map, period_labe
 
 
 def create_summary_sheet(wb, summary_rows):
+    """
+    Membuat worksheet utama 'SUMMARY TIF 4' di urutan paling depan (index 0) workbook.
+    
+    Cara Kerja:
+    - Merekapitulasi total seluruh mitra OLO menggunakan formula Excel yang merujuk
+      ke sheet masing-masing mitra (misal: ='TIF-4 AULIA'!J15).
+    - Dengan menggunakan formula referensi silang ini, jika user mengedit angka di sheet detail,
+      maka sheet Summary akan otomatis terupdate nilainya.
+    """
     ws = wb.create_sheet("SUMMARY TIF 4", 0)
     ws.column_dimensions["A"].width = 18.5
     ws.column_dimensions["B"].width = 14.6

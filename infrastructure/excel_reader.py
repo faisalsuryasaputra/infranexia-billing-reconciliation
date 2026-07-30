@@ -1,5 +1,15 @@
 # infrastructure/excel_reader.py
-# Clean Architecture: Layer 3 - Infrastructure (Excel Input Reader & Format Detector)
+# ==============================================================================
+# CLEAN ARCHITECTURE: LAYER 3 - INFRASTRUCTURE (EXCEL INPUT READER)
+# ==============================================================================
+# File ini bertanggung jawab untuk berinteraksi dengan sistem file dan membaca
+# spreadsheet Excel mentah dari luar aplikasi ke dalam struktur Pandas DataFrame.
+# Fitur penting di sini mencakup:
+# - Deteksi magic bytes (file .xlsx zip vs OLE2 .xls lama).
+# - Deteksi otomatis worksheet yang benar pada workbook Excel multi-sheet.
+# - Penggabungan (merge) untuk fitur multi-file upload Excel.
+# ==============================================================================
+
 import os
 import pandas as pd
 
@@ -7,7 +17,17 @@ import pandas as pd
 def get_excel_engine(path_or_buf):
     """
     Mendeteksi format file Excel menggunakan magic bytes (PK untuk .xlsx zip, D0 CF 11 E0 untuk OLE2 .xls)
-    dan mengembalikan nama engine yang tepat (openpyxl atau calamine).
+    dan mengembalikan nama engine yang tepat ('openpyxl' atau 'calamine').
+    
+    Cara Kerja (Junior Programmer Note):
+    - Mengapa butuh 'calamine'? Karena file Excel lama (.xls OLE2) tidak didukung oleh openpyxl standar.
+    - 'PK' adalah dua byte awal (magic number) standar file kompresi ZIP (termasuk .xlsx, .docx, dll).
+    
+    Parameter:
+        path_or_buf: Path file berupa string atau object file-like buffer dari memory.
+    
+    Return:
+        str: Engine pembaca ("openpyxl" untuk format modern, "calamine" untuk format jadul .xls).
     """
     try:
         if isinstance(path_or_buf, str) and os.path.exists(path_or_buf):
@@ -28,6 +48,7 @@ def get_excel_engine(path_or_buf):
                 return "calamine"
     except Exception:
         pass
+    # Fallback jika deteksi byte gagal: cek ekstensi file dari string nama filenya
     if isinstance(path_or_buf, str) and str(path_or_buf).endswith(".xls"):
         return "calamine"
     return "openpyxl"
@@ -35,7 +56,19 @@ def get_excel_engine(path_or_buf):
 
 def find_raw_sheet(xls_path):
     """
-    Mencari sheet utama berisi data mentah TIF-4 pada file Excel.
+    Mencari sheet utama berisi data mentah TIF-4 pada file Excel secara dinamis.
+    
+    Cara Kerja:
+    1. Cari nama sheet yang mengandung teks 'TIF-4' tetapi tidak mengandung 'Sum' (Summary).
+    2. Jika tidak ada, cari sheet berteks 'recon' (reconciliation).
+    3. Jika tidak ada, cari sheet bernama persis 'DATA'.
+    4. Jika tetap tidak ada, secara fallback ambil sheet urutan pertama (index 0).
+    
+    Parameter:
+        xls_path (str): Lokasi file Excel.
+    
+    Return:
+        str: Nama sheet target.
     """
     xl = pd.ExcelFile(xls_path, engine=get_excel_engine(xls_path))
     candidates = [s for s in xl.sheet_names if "Sum" not in s and "TIF-4" in s]
@@ -53,13 +86,29 @@ def find_raw_sheet(xls_path):
 def load_raw(xls_path):
     """
     Membaca sheet utama mentah ke dalam DataFrame Pandas dan menormalisasi baris header.
+    
+    Cara Kerja:
+    - Terkadang file Excel mentah memiliki judul dekoratif di baris ke-0 (Row 0), sehingga header
+      sebenarnya berada di baris ke-1 (Row 1).
+    - Fungsi ini memeriksa apakah row ke-0 mengandung kata kunci header seperti 'LAYANAN', 'TERITORY', dsb.
+      Jika ada, jadikan row ke-0 sebagai header. Jika tidak, jadikan row ke-1 sebagai header.
+    - Menghapus spasi berlebih pada nama-nama kolom (.strip()).
+    
+    Parameter:
+        xls_path (str): Path file Excel mentah.
+    
+    Return:
+        pd.DataFrame: DataFrame yang bersih siap olah.
     """
     sheet = find_raw_sheet(xls_path)
     eng = get_excel_engine(xls_path)
+    # Baca 2 baris awal tanpa header untuk menginspeksi letak judul kolom sesungguhnya
     df_preview = pd.read_excel(xls_path, sheet_name=sheet, nrows=2, header=None, engine=eng)
     row0 = df_preview.iloc[0].astype(str).tolist()
     is_header_row0 = any("LAYANAN" in val.upper() or "TERITORY" in val.upper() or "PAKET" in val.upper() for val in row0 if pd.notna(val))
     header_idx = 0 if is_header_row0 else 1
+    
+    # Baca penuh sheet target dengan indeks header yang tepat
     df = pd.read_excel(xls_path, sheet_name=sheet, header=header_idx, engine=eng)
     df.columns = [str(c).strip() for c in df.columns]
     return df
@@ -68,6 +117,17 @@ def load_raw(xls_path):
 def load_alamat_lookup(path):
     """
     Membaca file kamus atau master lookup alamat berdasarkan SID/NO_INTERNET.
+    
+    Cara Kerja:
+    - Membaca file baik berbentuk .xlsx/.xls ataupun .csv.
+    - Membuat mapping dictionary {SID/NO_INTERNET -> ALAMAT} agar bisa dengan cepat
+      digabungkan ke data tagihan yang kekurangan info alamat detail.
+    
+    Parameter:
+        path (Optional[str]): Lokasi file referensi alamat.
+    
+    Return:
+        dict: Mapping pasangan ID dan Alamat.
     """
     if not path:
         return {}
@@ -78,8 +138,19 @@ def load_alamat_lookup(path):
 
 def merge_raw_excel_files(file_paths):
     """
-    Membaca beberapa file Excel mentah (misal per OLO) dan menggabungkannya
-    menjadi satu DataFrame tunggal.
+    Membaca beberapa file Excel mentah (misal per OLO dari fitur Multi-File Upload)
+    dan menggabungkannya menjadi satu DataFrame tunggal menggunakan pd.concat().
+    
+    Cara Kerja:
+    1. Jika input string tunggal atau list dengan 1 file, langsung jalankan load_raw().
+    2. Jika terdapat banyak file, loop dan baca setiap file menggunakan load_raw().
+    3. Gabungkan seluruh DataFrame dalam satu tabel panjang (ignore_index=True).
+    
+    Parameter:
+        file_paths (List[str]): Daftar path ke file-file Excel mentah.
+    
+    Return:
+        pd.DataFrame: DataFrame gabungan semua file Excel yang diunggah.
     """
     if not file_paths:
         return pd.DataFrame()
@@ -104,8 +175,16 @@ def merge_raw_excel_files(file_paths):
 
 def load_raw_input(source):
     """
-    Wrapper yang mendukung baik input path tunggal maupun daftar file paths (Multi-File).
+    Fungsi perantara (Wrapper) yang fleksibel mendistribusikan penanganan sumber data,
+    baik jika caller mengirim string path 1 file atau list multi-file.
+    
+    Parameter:
+        source (Union[str, List[str]]): Path tunggal atau list path file.
+    
+    Return:
+        pd.DataFrame: Hasil pembacaan spreadsheet.
     """
     if isinstance(source, (list, tuple)):
         return merge_raw_excel_files(source)
     return load_raw(source)
+

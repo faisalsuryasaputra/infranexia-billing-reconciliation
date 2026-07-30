@@ -1,5 +1,13 @@
 # service/reconciliation.py
-# Clean Architecture: Layer 2 - Service (Core Billing Reconciliation Use Case)
+# ==============================================================================
+# CLEAN ARCHITECTURE: LAYER 2 - SERVICE LAYER (CORE RECONCILIATION USE CASE)
+# ==============================================================================
+# File ini memuat alur bisnis utama (Core Use Case) rekonsiliasi data penagihan.
+# Tugas service ini adalah mengorkestrasi pembacaan file Excel, pembersihan data,
+# deduplikasi, komparasi dengan histori bulan lalu, perhitungan mutasi,
+# pembuatan laporan Excel baru, dan pembuatan dokumen Berita Acara (BA).
+# ==============================================================================
+
 import os
 import re
 import zipfile
@@ -14,46 +22,82 @@ from infrastructure.doc_generator import generate_all_olo_docs
 
 
 class ReconciliationService:
+    """
+    Service Class yang merangkum business logic dan workflow proses rekonsiliasi TIF-4.
+    Semua metode di dalamnya bersifat static agar mudah dipanggil tanpa perlu inisialisasi stateful object.
+    """
+
     @staticmethod
-    def process_reconciliation(raw_path, out_path, history_path=None, period_label="", alamat_lookup_file=None, templates_dir=None):
+    def process_reconciliation(raw_path, out_path, history_path=None, period_label="", alamat_lookup_file=None, templates_dir=None, generate_ba=True):
         """
-        Use case utama rekonsiliasi billing bulanan TIF-4:
-        1. Memuat data mentah Excel
-        2. Membandingkan dengan arsip riwayat bulan lalu
-        3. Mendeduplikasi dan mendeteksi mutasi (Upgrade, Downgrade, Cabut/Cek Manual)
-        4. Membangun worksheet OLO dan Executive Summary
-        5. Membuat Berita Acara Word/PDF dan membungkus hasil dalam ZIP
+        Use case utama rekonsiliasi billing bulanan TIF-4.
+        
+        Alur Proses (Junior Programmer Workflow):
+        1. Memuat seluruh data mentah Excel ke dalam pandas DataFrame (load_raw).
+        2. Membaca arsip histori bulan sebelumnya (N-1) untuk perbandingan (read_history_data).
+        3. Menghitung total tagihan mentah sebelum dilakukan pembersihan duplikasi.
+        4. Melakukan proses deduplikasi berdasarkan nomor layanan (NO INTERNET / SID).
+        5. Melakukan komparasi dengan data bulan N-1 untuk menentukan mutasi (Existing, Upgrade, Downgrade, Cabut, atau Baru).
+        6. Memfilter agar hanya baris data OLO yang terdaftar di master data yang diproses.
+        7. Membuat worksheet terpisah per OLO dan Executive Summary di file Excel keluaran (openpyxl).
+        8. (Opsional) Mengaktifkan pembuatan dokumen Word/PDF Berita Acara (BA) jika generate_ba=True.
+        9. Membungkus hasil (Excel + Berita Acara) ke dalam file arsip ZIP siap unduh.
+        
+        Parameter:
+            raw_path (str): Path file Excel mentah yang diunggah oleh user.
+            out_path (str): Path tujuan file output (.xlsx atau .zip).
+            history_path (Optional[str]): Path file riwayat (ZIP bulan sebelumnya) jika ada.
+            period_label (str): Label periode penagihan (misal: "PERIODE PENAGIHAN - USAGE APRIL 2026 -").
+            alamat_lookup_file (Optional[str]): Path file lookup alamat jika disediakan.
+            templates_dir (Optional[str]): Path folder template Word.
+            generate_ba (bool): Apakah perlu men-generate dokumen BA secara otomatis (default: True).
+        
+        Return:
+            dict: Summary hasil pengolahan (total mentah, total dedup, total hasil, per_olo).
         """
+        # 1. Tentukan folder template bawaan jika caller tidak menyediakan
         if templates_dir is None:
             templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
 
+        # 2. Baca file Excel mentah dan histori N-1
         df = load_raw(raw_path)
         history_data = read_history_data(history_path)
-        has_history = len(history_data) > 0
+        has_history = len(history_data) > 0  # Cek apakah data histori berhasil dibaca
 
+        # 3. Hitung total nilai tagihan mentah (sebelum deduplikasi)
         total_mentah = 0
         if "NILAI TAGIHAN" in df.columns:
             total_mentah = pd.to_numeric(df["NILAI TAGIHAN"], errors="coerce").sum()
 
+        # Simpan indeks asli untuk pelacakan baris sebelum di-sort
         df["_original_index"] = df.index
+        # Konversi kolom tanggal aktivasi/PS ke tipe datetime untuk perbandingan tanggal terbaru
         df["TANGGAL PS_DT"] = pd.to_datetime(df.get("TANGGAL PS"), errors="coerce")
 
+        # 4. PROSES DEDUPLIKASI BARIS DATA
+        # Jika kolom NO INTERNET tersedia, kita gunakan sebagai kunci deduplikasi utama
         if "NO INTERNET" in df.columns:
+            # Bersihkan nilai NO INTERNET dari format kosong/NaN
             df["_dedup_key"] = df["NO INTERNET"].astype(str).replace(["nan", "<NA>", ""], pd.NA)
+            # Jika NO INTERNET kosong, gunakan indeks asli agar tidak tertukar/terhapus keliru
             df["_dedup_key"] = df["_dedup_key"].fillna(df["_original_index"].astype(str) + "_uniq")
 
+            # Urutkan berdasarkan kunci dedup dan tanggal terbaru di atas, sehingga baris terbaru dipertahankan
             df = df.sort_values(by=["_dedup_key", "TANGGAL PS_DT", "_original_index"], ascending=[True, False, False])
             df_dedup = df.drop_duplicates(subset=["_dedup_key"], keep="first")
 
+            # Hitung statistik berapa banyak baris duplikat yang dibuang (dropped) per OLO
             dropped_indices = set(df["_original_index"]) - set(df_dedup["_original_index"])
             df_dropped = df[df["_original_index"].isin(dropped_indices)]
             dropped_per_olo = df_dropped.groupby("OLO").size().to_dict() if "OLO" in df_dropped.columns else {}
 
+            # Kembalikan urutan baris sesuai urutan awal di file Excel
             df = df_dedup.sort_values(by="_original_index")
         else:
             dropped_per_olo = {}
 
-        # DETEKSI MUTASI: Bandingkan dengan N-1 (jika ada riwayat)
+        # 5. DETEKSI MUTASI: Bandingkan dengan N-1 (jika ada riwayat)
+        # Cari kolom identifier yang tepat (SID atau NO INTERNET)
         if has_history:
             sid_col = "SID" if "SID" in df.columns else ("NO_INTERNET" if "NO_INTERNET" in df.columns else ("NO INTERNET" if "NO INTERNET" in df.columns else None))
             if sid_col and "NILAI TAGIHAN" in df.columns:
@@ -65,9 +109,11 @@ class ReconciliationService:
                     if pd.isna(curr_tagihan):
                         curr_tagihan = 0.0
 
+                    # Cek apakah SID ini sudah pernah ada di histori N-1
                     if sid_val in history_data:
                         prev_tagihan = history_data[sid_val]
                         tipe_layanan.append("Layanan Existing")
+                        # Jika selisih tagihan melebihi ambang batas Rp 100, kategorikan sebagai Upgrade / Downgrade
                         if abs(curr_tagihan - prev_tagihan) > 100:
                             if curr_tagihan > prev_tagihan:
                                 diff = curr_tagihan - prev_tagihan
@@ -78,6 +124,7 @@ class ReconciliationService:
                         else:
                             ket_mutasi.append("Tetap / Sesuai")
                     else:
+                        # Jika belum pernah muncul di bulan N-1, tandai sebagai Layanan Baru (Add-On / AO Baru)
                         tipe_layanan.append("Layanan Baru")
                         ket_mutasi.append("AO Baru (Tidak ada di N-1)")
                 df["TIPE LAYANAN"] = tipe_layanan
@@ -88,10 +135,12 @@ class ReconciliationService:
                 df["KETERANGAN MUTASI"] = "-"
                 df["KETERANGAN_PERUBAHAN"] = "-"
         else:
+            # Jika tidak ada file riwayat N-1, anggap semua sebagai Layanan Existing
             df["TIPE LAYANAN"] = "Layanan Existing"
             df["KETERANGAN MUTASI"] = "Data N-1 Tidak Tersedia"
             df["KETERANGAN_PERUBAHAN"] = "-"
 
+        # 6. FILTER VALIDASI OLO: Hanya proses OLO yang terdaftar di master data OLO_INFO_MAP
         if "OLO" in df.columns:
             valid_indices = []
             for idx, row in df.iterrows():
@@ -99,6 +148,7 @@ class ReconciliationService:
                     valid_indices.append(idx)
             df = df.loc[valid_indices]
 
+        # 7. Hitung total setelah deduplikasi
         total_setelah_dedup = 0
         if "NILAI TAGIHAN" in df.columns:
             total_setelah_dedup = pd.to_numeric(df["NILAI TAGIHAN"], errors="coerce").sum()
@@ -106,37 +156,45 @@ class ReconciliationService:
         if not period_label:
             period_label = "PERIODE PENAGIHAN - USAGE -"
 
+        # Muat referensi alamat lookup (jika tersedia)
         alamat_map = load_alamat_lookup(alamat_lookup_file)
 
+        # 8. PERSIAPAN WORKBOOK EXCEL OUTPUT (OPENPYXL)
         wb = Workbook()
-        wb.remove(wb.active)
+        wb.remove(wb.active)  # Hapus default sheet kosong
 
         summary_rows = []
         total_hasil = 0
         files_to_zip = []
 
+        # Kelompokkan data per OLO dan buat worksheet tersendiri untuk tiap mitra
         if "OLO" in df.columns:
             for olo, df_olo in df.groupby("OLO", sort=True):
                 df_a = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Existing"]
                 df_b = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Baru"]
                 df_c = pd.DataFrame(columns=df_olo.columns)
 
+                # Bangun worksheet khusus pelanggan untuk OLO ini
                 info = build_customer_sheet(wb, str(olo), df_a, df_b, df_c, alamat_map, period_label)
                 info["olo"] = str(olo)
                 info["dropped"] = int(dropped_per_olo.get(olo, 0))
                 summary_rows.append(info)
 
                 out_dir = os.path.dirname(out_path)
+                # 9. GENERATE BERITA ACARA (DOCX / PDF) jika fitur diaktifkan
                 if generate_ba:
                     docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
                     files_to_zip.extend(docs)
 
+                # Hitung subtotal untuk dilaporkan ke summary akhir
                 sub_a = pd.to_numeric(df_a.get("NILAI TAGIHAN"), errors="coerce").sum() if "NILAI TAGIHAN" in df_a.columns else 0
                 sub_b = pd.to_numeric(df_b.get("NILAI TAGIHAN"), errors="coerce").sum() if "NILAI TAGIHAN" in df_b.columns else 0
                 total_hasil += sub_a + sub_b
 
+        # Buat sheet utama "Executive Summary" di posisi paling depan Workbook
         create_summary_sheet(wb, summary_rows)
 
+        # 10. EKSPOR DATA KE EXCEL ATAU ZIP
         out_dir = os.path.dirname(out_path)
         yyyymm = ""
         try:
@@ -150,26 +208,31 @@ class ReconciliationService:
         except Exception:
             pass
 
+        # Jika hanya meminta .xlsx tanpa BA, simpan langsung file Excel
         if not generate_ba and out_path.endswith(".xlsx"):
             wb.save(out_path)
         else:
+            # Simpan Excel sementara ke disk untuk dimasukkan ke dalam ZIP
             excel_filename = f"Hasil_TIF4_Olah{yyyymm}.xlsx"
             temp_xlsx = os.path.join(out_dir, excel_filename)
             wb.save(temp_xlsx)
             files_to_zip.append(temp_xlsx)
 
+            # Bungkus semua file (Excel + Berita Acara Word/PDF) ke dalam 1 file .zip
             zip_out_path = out_path if out_path.endswith(".zip") else out_path.replace(".xlsx", ".zip")
             with zipfile.ZipFile(zip_out_path, "w") as zf:
                 for fpath in files_to_zip:
                     if os.path.exists(fpath):
                         zf.write(fpath, os.path.basename(fpath))
 
+            # Hapus file sementara setelah dimasukkan ke dalam ZIP agar disk tetap bersih
             for fpath in files_to_zip:
                 try:
                     os.remove(fpath)
                 except Exception:
                     pass
 
+        # 11. Kembalikan kamus ringkasan hasil untuk di-render di antarmuka pengguna
         return {
             "total_mentah": float(total_mentah),
             "total_setelah_dedup": float(total_setelah_dedup),
@@ -180,12 +243,31 @@ class ReconciliationService:
     @staticmethod
     def generate_ba_for_report(excel_path, selected_olos=None, period_label="", alamat_lookup_file=None, templates_dir=None, out_dir=None):
         """
-        Tahap 2: Menerima file Excel hasil rekonsiliasi (.xlsx atau .zip) dan membuat dokumen Berita Acara (.docx & .pdf)
-        hanya untuk daftar OLO yang dipilih (selected_olos).
-        Mengembalikan path ke file .zip hasil yang berisi BA tersebut.
+        Use case khusus Tahap 2: Pembuatan dokumen Berita Acara (BA) secara mandiri dari file Excel/ZIP existing.
+        
+        Cara Kerja (Junior Programmer Workflow):
+        1. Mengecek apakah input berupa file .zip. Jika ya, ekstrak terlebih dahulu untuk mengambil file .xlsx hasil rekonsiliasi.
+        2. Membaca daftar worksheet dalam file Excel.
+        3. Memfilter agar BA hanya dihasilkan untuk OLO yang dipilih oleh user (selected_olos).
+        4. Memanggil generate_all_olo_docs() untuk mencetak file .docx dan .pdf.
+        5. Mengemas seluruh file BA yang dihasilkan ke dalam arsip ZIP ("BA_TIF4_Selected.zip").
+        6. Membersihkan file sementara dan mengembalikan path file ZIP.
+        
+        Parameter:
+            excel_path (str): Path ke file hasil rekonsiliasi (.xlsx atau .zip).
+            selected_olos (Optional[List[str]]): Daftar OLO spesifik yang ingin dibuatkan BA.
+            period_label (str): Label periode penagihan.
+            alamat_lookup_file (Optional[str]): Path file referensi alamat.
+            templates_dir (Optional[str]): Path folder template.
+            out_dir (Optional[str]): Path output direktori.
+        
+        Return:
+            str: Path lengkap menuju arsip ZIP yang berisi dokumen BA.
         """
         import tempfile, shutil
         from domain.constants import OLO_INFO_MAP
+
+        # Siapkan folder default template dan direktori output
         if templates_dir is None:
             templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
         if out_dir is None:
@@ -193,6 +275,8 @@ class ReconciliationService:
 
         target_xlsx = excel_path
         tmp_extract_dir = None
+
+        # Jika file sumber berupa .zip, ekstrak dulu ke folder temporary
         if excel_path.endswith(".zip") and zipfile.is_zipfile(excel_path):
             tmp_extract_dir = tempfile.mkdtemp()
             with zipfile.ZipFile(excel_path, "r") as zf:
@@ -202,10 +286,12 @@ class ReconciliationService:
                     target_xlsx = os.path.join(tmp_extract_dir, fname)
                     break
 
+        # Tentukan engine pembacaan Excel yang efisien
         eng = "openpyxl" if str(target_xlsx).endswith(".xlsx") else "calamine"
         xl = pd.ExcelFile(target_xlsx, engine=eng)
         sheet_names = xl.sheet_names
 
+        # Tentukan daftar mitra yang diproses (semua atau sebagian sesuai pilihan user)
         all_olos = list(OLO_INFO_MAP.keys())
         if not selected_olos:
             target_olos = all_olos
@@ -215,6 +301,7 @@ class ReconciliationService:
         docs_generated = []
         for olo in target_olos:
             matching_sheet = None
+            # Cari nama worksheet Excel yang cocok dengan OLO
             for sname in sheet_names:
                 if sname.upper() == f"TIF-4 {olo}" or sname.upper() == olo:
                     matching_sheet = sname
@@ -223,11 +310,13 @@ class ReconciliationService:
             if matching_sheet:
                 try:
                     df_olo = pd.read_excel(target_xlsx, sheet_name=matching_sheet, engine=eng)
+                    # Cetak dokumen Word & PDF Berita Acara
                     docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
                     docs_generated.extend(docs)
                 except Exception as e:
                     print(f"Gagal generate doc untuk OLO {olo}: {e}")
 
+        # Kemas seluruh dokumen yang terbuat ke dalam ZIP
         zip_filename = "BA_TIF4_Selected.zip"
         zip_out_path = os.path.join(out_dir, zip_filename)
         with zipfile.ZipFile(zip_out_path, "w") as zf:
@@ -235,12 +324,15 @@ class ReconciliationService:
                 if os.path.exists(fpath):
                     zf.write(fpath, os.path.basename(fpath))
 
+        # Bersihkan file .docx dan .pdf lepasan setelah di-ZIP
         for fpath in docs_generated:
             try:
                 os.remove(fpath)
             except Exception:
                 pass
+        # Hapus direktori sementara ekstraksi jika ada
         if tmp_extract_dir and os.path.exists(tmp_extract_dir):
             shutil.rmtree(tmp_extract_dir, ignore_errors=True)
 
         return zip_out_path
+
