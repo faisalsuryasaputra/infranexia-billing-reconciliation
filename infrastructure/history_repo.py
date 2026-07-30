@@ -1,5 +1,12 @@
 # infrastructure/history_repo.py
-# Clean Architecture: Layer 3 - Infrastructure (History Repository for Filesystem Storage)
+# ==============================================================================
+# CLEAN ARCHITECTURE: LAYER 3 - INFRASTRUCTURE (HISTORY REPOSITORY)
+# ==============================================================================
+# File ini bertindak sebagai Repositori (Data Access Object) untuk penyimpanan
+# histori. Bertanggung jawab membaca data arsip bulan sebelumnya dari format
+# arsip ZIP/Excel dan menyimpan salinan arsip baru berserta metadatanya ke disk.
+# ==============================================================================
+
 import os
 import io
 import json
@@ -11,7 +18,22 @@ from .excel_reader import get_excel_engine
 
 def read_history_data(history_path):
     """
-    Membaca arsip laporan bulan sebelumnya (.zip atau .xlsx) untuk perbandingan SID/NO_INTERNET.
+    Membaca arsip laporan bulan sebelumnya (.zip atau .xlsx) untuk membentuk
+    kamus referensi (dictionary lookup) berdasarkan SID/NO_INTERNET.
+    
+    Cara Kerja (Junior Programmer Note):
+    1. Mengecek apakah path histori ada. Jika tidak ada, kembalikan dict kosong {}.
+    2. Jika file berupa ZIP, buka di dalam memori (io.BytesIO) tanpa perlu mengekstrak file ke disk.
+       Ambil file .xlsx pertama di dalam arsip ZIP tersebut.
+    3. Baca setiap worksheet (kecuali sheet 'SUMMARY').
+    4. Ambil nomor layanan (NO_INTERNET / SID) di kolom ke-7 (indeks 6 atau 7) sebagai kunci unik (key).
+    5. Simpan rincian finansial bulan lalu (MRC, OTC, SUB_TOTAL, dll) ke dalam dictionary.
+    
+    Parameter:
+        history_path (Optional[str]): Lokasi file ZIP/Excel riwayat N-1.
+    
+    Return:
+        dict[str, dict]: Mapping NO_INTERNET/SID ke detail data pelanggan bulan sebelumnya.
     """
     history_dict = {}
     if not history_path:
@@ -26,6 +48,7 @@ def read_history_data(history_path):
             with zipfile.ZipFile(history_path, "r") as z:
                 xls_files = [f for f in z.namelist() if f.endswith(".xlsx")]
                 if xls_files:
+                    # Baca bytestream dari file zip ke memory buffer agar cepat
                     with z.open(xls_files[0]) as f:
                         xl = pd.ExcelFile(io.BytesIO(f.read()), engine="openpyxl")
         else:
@@ -34,16 +57,20 @@ def read_history_data(history_path):
         if not xl:
             return history_dict
 
+        # Iterasi seluruh sheet (tiap OLO) kecuali sheet rekap/SUMMARY
         for sheet in xl.sheet_names:
             if "SUMMARY" in sheet.upper():
                 continue
             df = pd.read_excel(xl, sheet_name=sheet, header=None)
             for _, row in df.iterrows():
+                # Ambil NO_INTERNET (biasanya di kolom ke-8 / index 7)
                 no_internet = str(row[7]).strip() if pd.notna(row[7]) else ""
                 if no_internet and no_internet.upper() != "NO_INTERNET" and no_internet != "nan":
+                    # Hilangkan akhiran '.0' akibat konversi float integer oleh pandas
                     if no_internet.endswith(".0"):
                         no_internet = no_internet[:-2]
 
+                    # Simpan informasi tagihan dan profil layanan N-1
                     history_dict[no_internet] = {
                         "NO_ORDER": row[1] if pd.notna(row[1]) else "",
                         "LAYANAN": row[2] if pd.notna(row[2]) else "",
@@ -66,7 +93,23 @@ def read_history_data(history_path):
 
 def save_history_copy(history_dir, out_filename, temp_output_zip, summary):
     """
-    Menyimpan salinan arsip .zip dan .json metadata ke direktori static/history/ tanpa membatasi jumlah riwayat.
+    Menyimpan salinan arsip .zip hasil rekonsiliasi ke folder 'static/history/'
+    dan mencatat metadata ringkasan kpi dalam format .json dengan nama yang sepadan.
+    
+    Cara Kerja:
+    1. Pastikan folder history_dir ada.
+    2. Copy file ZIP dari temporary output ke folder history.
+    3. Tulis summary object ke file JSON (contoh: Hasil_TIF4_APRIL2026.json).
+    4. Metadata JSON ini nantinya dibaca langsung oleh Frontend / Live Analytics Dashboard.
+    
+    Parameter:
+        history_dir (str): Path direktori history.
+        out_filename (str): Nama file keluaran (misal: "Hasil_TIF4_202604.zip").
+        temp_output_zip (str): Path file sementara yang baru selesai digenerate.
+        summary (dict): Object ringkasan kpi rekonsiliasi.
+    
+    Return:
+        tuple[str, str]: Path (dest_zip_path, summary_json_path).
     """
     if not os.path.exists(history_dir):
         os.makedirs(history_dir)
@@ -77,3 +120,4 @@ def save_history_copy(history_dir, out_filename, temp_output_zip, summary):
     with open(summary_json_path, "w") as f:
         json.dump(summary, f)
     return dest_path, summary_json_path
+

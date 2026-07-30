@@ -18,6 +18,10 @@ if not os.path.exists(history_dir):
 
 @app.route('/')
 def index():
+    """
+    Rute Halaman Utama (Beranda).
+    Menampilkan antarmuka web modern (Enterprise Design System Telkom Infranexia).
+    """
     return render_template('index.html')
 
 @app.route('/favicon.ico')
@@ -26,11 +30,29 @@ def favicon():
 
 @app.route('/api/olos', methods=['GET'])
 def get_olos():
+    """
+    API Endpoint: Mengambil daftar nama seluruh mitra OLO resmi yang terdaftar
+    pada master data (domain/constants.py -> OLO_INFO_MAP).
+    Digunakan oleh frontend untuk menampilkan pilihan filter mitra di modal Berita Acara.
+    """
     from domain.constants import OLO_INFO_MAP
     return jsonify(list(OLO_INFO_MAP.keys()))
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
+    """
+    API Endpoint: Menangani pengunggahan satu atau banyak file Excel raw tagihan OLO (Multi-File Upload)
+    dan memproses rekonsiliasi secara cepat (tanpa generate Word/PDF Berita Acara) agar responsif.
+    
+    Alur Kerja (Junior Programmer Workflow):
+    1. Membaca daftar file yang diunggah ('files[]' atau 'file').
+    2. Menyimpan file ke temporary directory (/tmp).
+    3. Mendeteksi periode bulan & tahun dari format nama file (misal: 'April 2026').
+    4. Mencari file riwayat bulan N-1 di folder 'static/history' untuk komparasi mutasi.
+    5. Memanggil ReconciliationService.process_reconciliation() dari Service Layer.
+    6. Menyimpan hasil olahan (.xlsx) dan metadata (.json) ke static/history.
+    7. Mengembalikan link unduhan dan ringkasan KPI dalam bentuk JSON ke frontend.
+    """
     uploaded_files = request.files.getlist('files[]') or request.files.getlist('file')
     if not uploaded_files or (len(uploaded_files) == 1 and uploaded_files[0].filename == ''):
         if 'file' in request.files and request.files['file'].filename != '':
@@ -148,6 +170,16 @@ def upload_file():
 
 @app.route('/api/generate-ba', methods=['POST'])
 def generate_ba_route():
+    """
+    API Endpoint (Tahap 2): Menghasilkan dokumen Berita Acara (.docx & .pdf) untuk mitra OLO
+    yang dipilih user berdasarkan file Excel hasil rekonsiliasi sebelumnya.
+    
+    Cara Kerja:
+    1. Menerima 'filename' (nama file di riwayat) atau file Excel baru yang diunggah.
+    2. Menerima daftar 'selected_olos' (mitra mana saja yang ingin dibuatkan BA).
+    3. Memanggil ReconciliationService.generate_ba_for_report().
+    4. Mengemas semua BA ke dalam file arsip ZIP siap unduh.
+    """
     try:
         import json
         history_dir = os.path.join(app.static_folder, 'history')
@@ -202,6 +234,10 @@ def generate_ba_route():
 
 @app.route('/api/download/<name>', methods=['GET'])
 def download_file(name):
+    """
+    API Endpoint: Mengunduh file hasil rekonsiliasi (.xlsx, .zip) dari folder static/history.
+    Dilengkapi pengamanan os.path.basename untuk mencegah serangan Directory Traversal.
+    """
     # Security check to prevent directory traversal
     name = os.path.basename(name)
     path_static = os.path.join(app.static_folder, 'history', name)
@@ -212,6 +248,10 @@ def download_file(name):
 
 @app.route('/api/history/summary/<name>', methods=['GET'])
 def get_history_summary(name):
+    """
+    API Endpoint: Mengambil isi file metadata JSON ringkasan kpi rekonsiliasi
+    yang bersesuaian dengan nama file laporan Excel/ZIP di riwayat.
+    """
     name = os.path.basename(name)
     json_name = name.replace('.xlsx', '.json').replace('.xls', '.json').replace('.zip', '.json')
     json_path = os.path.join(app.static_folder, 'history', json_name)
@@ -224,6 +264,15 @@ def get_history_summary(name):
 
 @app.route('/api/analytics', methods=['GET'])
 def get_analytics():
+    """
+    API Endpoint: Mengagregasi seluruh arsip metadata JSON dari direktori 'static/history'
+    untuk ditampilkan pada Dashboard Live Analytics TIF-4 secara real-time.
+    
+    Data yang dikalkulasi:
+    - Total hasil tagihan per bulan & persentase pertumbuhannya (Growth vs bulan lalu).
+    - Total layanan Existing, Add-On (AO), Upgrade, Downgrade, Cabut, dan Dropped (dedup).
+    - Komposisi tagihan per mitra OLO (untuk grafik pie / leaderboard).
+    """
     import json
     history_dir = os.path.join(app.static_folder, 'history')
     months_map = {"januari": 1, "februari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6, "juli": 7, "agustus": 8, "september": 9, "oktober": 10, "november": 11, "desember": 12}
@@ -290,6 +339,10 @@ def get_analytics():
 
 @app.route('/api/history', methods=['GET'])
 def get_history():
+    """
+    API Endpoint: Memindai folder 'static/history' dan mengembalikan daftar lengkap
+    seluruh file laporan (ZIP & Excel) yang tersimpan beserta metadata ukuran dan waktu.
+    """
     history_dir = os.path.join(app.static_folder, 'history')
     if not os.path.exists(history_dir):
         os.makedirs(history_dir)
@@ -317,6 +370,10 @@ def get_history():
 
 @app.route('/api/history/delete/<name>', methods=['DELETE'])
 def delete_history(name):
+    """
+    API Endpoint: Menghapus arsip laporan dari sistem file lokal.
+    Menghapus file .xlsx/.zip utama beserta file metadata .json yang berpasangan.
+    """
     # Security check to prevent directory traversal
     name = os.path.basename(name)
     

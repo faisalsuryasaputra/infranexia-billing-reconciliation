@@ -12,6 +12,20 @@ from .excel_writer import build_detail_row
 
 
 def get_first_monday(period_string):
+    """
+    Menghitung tanggal hari Senin pertama dari suatu bulan penagihan.
+    Biasanya digunakan pada Berita Acara sebagai tanggal resmi rekonsiliasi.
+    
+    Cara Kerja:
+    1. Mengurai string bulan dan tahun (misal: 'April 2026').
+    2. Mulai dari tanggal 1 bulan tersebut, maju satu hari hingga weekday() == 0 (Hari Senin).
+    
+    Parameter:
+        period_string (str): Label periode bulan & tahun.
+    
+    Return:
+        str: Tanggal terformat bahasa Indonesia (misal: '6 April 2026').
+    """
     months = {
         "januari": 1, "februari": 2, "maret": 3, "april": 4,
         "mei": 5, "juni": 6, "juli": 7, "agustus": 8,
@@ -37,6 +51,10 @@ def get_first_monday(period_string):
 
 
 def replace_dates_in_doc(doc, period_label):
+    """
+    Mengganti tag/placeholder tanggal dan nominal dalam dokumen Word (python-docx / docxtpl)
+    serta merender teks terbilang (huruf) untuk bulan dan tahun secara otomatis.
+    """
     def number_to_words(n):
         units = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"]
         if n < 12: return units[n]
@@ -121,6 +139,21 @@ def replace_dates_in_doc(doc, period_label):
 
 
 def convert_docx_to_pdf(docx_path, out_dir):
+    """
+    Mengonversi dokumen Word (.docx) menjadi berkas PDF berkualitas tinggi
+    menggunakan aplikasi LibreOffice secara headless (tanpa GUI via command line).
+    
+    Cara Kerja (Junior Programmer Note):
+    - Menggunakan profil user sementara di /tmp/ agar LibreOffice dapat dijalankan pararel
+      tanpa konflik lock file profil pengguna macOS.
+    
+    Parameter:
+        docx_path (str): Path file Word.
+        out_dir (str): Path folder output PDF.
+    
+    Return:
+        Optional[str]: Path file PDF jika berhasil, atau None jika gagal.
+    """
     import subprocess
     import uuid
     import shutil
@@ -150,7 +183,24 @@ def convert_docx_to_pdf(docx_path, out_dir):
 
 def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lookup_file=None):
     """
-    Menghasilkan dokumen Berita Acara .docx dan mengonversinya ke .pdf dengan LibreOffice.
+    Generator utama Berita Acara (BA) untuk seluruh OLO yang ada dalam DataFrame.
+    
+    Alur Kerja (Junior Programmer Workflow):
+    1. Membagi data per mitra OLO (df.groupby("OLO")).
+    2. Mencari template .docx yang sesuai di folder 'templates' berdasarkan nama atau alias OLO.
+    3. Mengisi tag dinamis di template menggunakan DocxTemplate (docxtpl) dan replace_dates_in_doc.
+    4. Menambahkan tabel layout rincian layanan pelanggan menggunakan word_helper.
+    5. Menyimpan file .docx dan mengonversi ke .pdf menggunakan LibreOffice.
+    
+    Parameter:
+        df (pd.DataFrame): DataFrame hasil rekonsiliasi.
+        period_label (str): Label periode (misal: "PERIODE PENAGIHAN - USAGE APRIL 2026 -").
+        output_dir (str): Direktori penyimpanan keluaran.
+        templates_dir (str): Direktori lokasi file template Word.
+        alamat_lookup_file (Optional[str]): Referensi alamat untuk lampiran.
+    
+    Return:
+        List[str]: Daftar lengkap path file .docx dan .pdf yang berhasil dibuat.
     """
     alamat_map = load_alamat_lookup(alamat_lookup_file)
     generated_files = []
