@@ -10,7 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='43.0') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='52.0') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/shooting-stars.css', v='5.0') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -71,6 +72,8 @@
 
         <!-- 2. Main Content Canvas Wrapper (Right side) -->
         <div class="infranexia-main-wrapper" id="infranexia-main-wrapper">
+            <!-- Full Page Shooting Stars Background -->
+            <div id="shooting-stars-page-bg" class="shooting-stars-page-bg" aria-hidden="true"></div>
             <!-- Top Bar with toggle & page title -->
             <header class="infranexia-topbar">
                 <div class="topbar-left">
@@ -87,7 +90,7 @@
                     </div>
                 </div>
                 <div class="topbar-right">
-                    <span class="topbar-area-badge">Divisi Wholesale Service - Kalimantan & KTI</span>
+                    <span class="topbar-area-badge">Divisi Regional Wholesale Service - Sales Support & Commercial Area 4</span>
                 </div>
             </header>
 
@@ -104,35 +107,40 @@
                         </div>
                     </section>
 
-                    <!-- Infranexia Deep Navy Search & Filter Bar -->
+                    <!-- Infranexia Filter & Search Bar (Pill Card Layout) -->
                     <section class="infranexia-navy-bar">
-                        <div class="infranexia-container navy-inner">
-                            <div class="navy-bar-header">
-                                <span class="navy-label">Filter & cari data rekonsiliasi berdasarkan wilayah operasional dan mitra OLO:</span>
-                            </div>
-                            <div class="navy-controls">
-                                <div class="navy-control-item">
-                                    <select id="filter-area-select" class="infranexia-select" title="Pilih Wilayah Operasional">
-                                        <option value="ALL">Semua Wilayah Operasional</option>
-                                        <option value="KALIMANTAN">Kalimantan (10 OLO Existing)</option>
-                                        <option value="KTI">KTI (Kawasan Timur Indonesia - Lainnya)</option>
-                                    </select>
+                        <div class="infranexia-container">
+                            <div class="filter-pill-card">
+                                <!-- Left: Search Bar with Icon & Pill Border -->
+                                <div class="filter-search-wrapper">
+                                    <svg class="search-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    </svg>
+                                    <input type="text" id="search-olo-input" class="filter-pill-input" placeholder="Cari nama operator (OLO)..." autocomplete="off">
+                                    <button type="button" id="clear-olo-search" class="filter-clear-btn hidden" title="Hapus pencarian">&times;</button>
                                 </div>
 
-                                <div class="navy-control-item">
-                                    <select id="analytic-period-selector" class="infranexia-select" title="Pilih Bulan Rekonsiliasi">
-                                        <option value="">Periode Terkini (Latest)</option>
-                                    </select>
-                                </div>
+                                <!-- Right: Inline Select Filters & Actions -->
+                                <div class="filter-controls-group">
+                                    <div class="filter-inline-item">
+                                        <span class="filter-inline-label">Wilayah:</span>
+                                        <select id="filter-area-select" class="filter-pill-select" title="Pilih Wilayah Operasional">
+                                            <option value="ALL">Semua Wilayah</option>
+                                            <option value="KALIMANTAN">Kalimantan</option>
+                                            <option value="KTI">KTI</option>
+                                        </select>
+                                    </div>
 
-                                <div class="navy-control-item search-item">
-                                    <input type="text" id="search-olo-input" class="infranexia-input" placeholder="Cari nama operator (OLO)..." autocomplete="off">
-                                    <button type="button" id="clear-olo-search" class="infranexia-clear-btn hidden" title="Hapus pencarian">&times;</button>
-                                </div>
+                                    <div class="filter-inline-item">
+                                        <span class="filter-inline-label">Periode:</span>
+                                        <select id="analytic-period-selector" class="filter-pill-select" title="Pilih Bulan Rekonsiliasi">
+                                            <option value="">Periode Terkini (Latest)</option>
+                                        </select>
+                                    </div>
 
-                                <div class="navy-actions">
-                                    <button type="button" class="btn-infranexia-refresh" id="btn-refresh-analytic">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                                    <button type="button" class="btn-infranexia-refresh filter-pill-refresh" id="btn-refresh-analytic">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
                                             <polyline points="23 4 23 10 17 10"></polyline>
                                             <polyline points="1 20 1 14 7 14"></polyline>
                                             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
@@ -229,12 +237,9 @@
                                             <span>Semua Wilayah</span>
                                         </button>
                                         <button type="button" class="area-filter-btn" data-area="KALIMANTAN">
-                                            <span class="dot kal-dot"></span>
                                             <span>Kalimantan</span>
-                                            <span class="pill-count">10 Existing</span>
                                         </button>
                                         <button type="button" class="area-filter-btn" data-area="KTI">
-                                            <span class="dot kti-dot"></span>
                                             <span>KTI</span>
                                         </button>
                                 </div>
@@ -260,7 +265,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
             </div> <!-- /view-dashboard -->
 
                 <!-- Automation View (Otomasi Laporan) -->
@@ -402,7 +406,6 @@
                         </div>
                     </div>
                 </div>
-            </div> <!-- /view-automation -->
 
                 <!-- DocGen View -->
                 <div id="view-docgen" class="hidden">
@@ -557,8 +560,8 @@
         <!-- Footer -->
         <footer class="infranexia-footer">
             <div class="infranexia-container footer-inner">
-                <p>&copy; 2026 PT Telekomunikasi Infrastruktur Indonesia (Infranexia by Telkom Indonesia). Hak Cipta Dilindungi.</p>
-                <p class="footer-sub">Divisi Wholesale Service - Sales Support Kalimantan & KTI</p>
+                <p>&copy; 2026 PT Telekomunikasi Infrastruktur Indonesia by Telkom Indonesia. Hak Cipta Dilindungi @faisalsuryasaputra.</p>
+                <p class="footer-sub">Divisi Regional Wholesale Service - Sales Support & Commercial Area 4</p>
             </div>
         </footer>
         </div> <!-- /infranexia-main-wrapper -->
@@ -608,6 +611,7 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/main.js', v='43.0') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js', v='52.0') }}"></script>
+    <script src="{{ url_for('static', filename='js/shooting-stars.js', v='5.0') }}"></script>
 </body>
 </html>

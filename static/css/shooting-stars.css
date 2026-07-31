@@ -1,0 +1,248 @@
+/* ==========================================================================
+   SHOOTING STARS GRID - FULL PAGE BACKGROUND IMPLEMENTATION
+   Converted from React/Framer Motion to pure Vanilla CSS & JavaScript
+   ========================================================================== */
+
+:root {
+    --shooting-stars-grid-size: 44px;
+    --shooting-stars-glow-x: 50%;
+    --shooting-stars-glow-y: 30%;
+}
+
+/* Fixed Background Container that Covers the Whole Page Content Area */
+.shooting-stars-page-bg {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 250px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: linear-gradient(180deg, #f8fbff 0%, #eaf4ff 52%, #f8fbff 100%);
+    isolation: isolate;
+    transition: left 0.3s ease-in-out;
+}
+
+@media (max-width: 992px) {
+    .shooting-stars-page-bg {
+        left: 0;
+    }
+}
+
+.infranexia-main-wrapper.sidebar-collapsed .shooting-stars-page-bg {
+    left: 0;
+}
+
+/* Ensure page sections are transparent so full-page shooting stars background shines through */
+.infranexia-hero {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(14, 165, 233, 0.2) !important;
+    position: relative;
+    z-index: 1;
+}
+
+.infranexia-navy-bar {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-bottom: none !important;
+    padding: 1.25rem 0 !important;
+    position: relative;
+    z-index: 1;
+}
+
+.navy-label {
+    color: #334155 !important;
+    font-weight: 600 !important;
+}
+
+.infranexia-canvas {
+    background: transparent !important;
+    position: relative;
+    z-index: 1;
+}
+
+.infranexia-footer {
+    background: transparent !important;
+    position: relative;
+    z-index: 1;
+}
+
+/* 1. Geometric Grid Layer */
+.shooting-stars-grid-pattern {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -30;
+    opacity: 0.55;
+    background-image:
+        linear-gradient(to right, rgba(14, 165, 233, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(14, 165, 233, 0.15) 1px, transparent 1px);
+    background-size: var(--shooting-stars-grid-size) var(--shooting-stars-grid-size);
+}
+
+/* 2. Soft Vignette / Radial Depth Layer */
+.shooting-stars-depth-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -20;
+    background: radial-gradient(circle at center, transparent 0%, rgba(255, 255, 255, 0.35) 54%, rgba(255, 255, 255, 0.95) 100%);
+}
+
+/* 3. Interactive Mouse Glow (Original Default Theme) */
+.shooting-stars-interactive-glow {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    background:
+        radial-gradient(circle at var(--shooting-stars-glow-x) var(--shooting-stars-glow-y), rgba(8, 145, 178, 0.28), transparent 36%),
+        radial-gradient(circle at 72% 72%, rgba(99, 102, 241, 0.16), transparent 30%);
+    transition: background 0.15s ease-out;
+    animation: shooting-stars-pulse-glow 8s infinite ease-in-out;
+}
+
+@keyframes shooting-stars-pulse-glow {
+    0%, 100% { opacity: 0.75; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.02); }
+}
+
+/* 4. Static Glowing Stars Layer */
+.shooting-stars-static-container {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+}
+
+.static-star {
+    position: absolute;
+    border-radius: 9999px;
+    background-color: #0e7490;
+    box-shadow: 0 0 12px rgba(14, 165, 233, 0.6);
+    animation: static-star-twinkle 3s infinite ease-in-out;
+    will-change: opacity, transform;
+}
+
+@keyframes static-star-twinkle {
+    0%, 100% {
+        opacity: 0.3;
+        transform: scale(0.85);
+    }
+    50% {
+        opacity: 0.95;
+        transform: scale(1.15);
+    }
+}
+
+/* 5. Shooting Stars (Grid Runners) */
+.shooting-stars-runners-container {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+}
+
+.shooting-star-runner {
+    position: absolute;
+    border-radius: 9999px;
+    box-shadow: 0 0 16px rgba(6, 182, 212, 0.55), 0 0 28px rgba(148, 163, 184, 0.25);
+    will-change: transform, opacity;
+}
+
+.shooting-star-horizontal {
+    height: 2px;
+    transform-origin: left center;
+}
+
+.shooting-star-vertical {
+    width: 2px;
+    transform-origin: top center;
+}
+
+/* Keyframes for horizontal shooting stars */
+@keyframes shoot-horizontal-right {
+    0% {
+        transform: translateX(-20%) scaleX(0.3);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+        transform: translateX(30%) scaleX(1.1);
+    }
+    70% {
+        opacity: 1;
+        transform: translateX(80%) scaleX(1);
+    }
+    100% {
+        transform: translateX(120%) scaleX(0.5);
+        opacity: 0;
+    }
+}
+
+@keyframes shoot-horizontal-left {
+    0% {
+        transform: translateX(120%) scaleX(0.3);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+        transform: translateX(80%) scaleX(1.1);
+    }
+    70% {
+        opacity: 1;
+        transform: translateX(30%) scaleX(1);
+    }
+    100% {
+        transform: translateX(-20%) scaleX(0.5);
+        opacity: 0;
+    }
+}
+
+/* Keyframes for vertical shooting stars */
+@keyframes shoot-vertical-down {
+    0% {
+        transform: translateY(-20%) scaleY(0.3);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+        transform: translateY(30%) scaleY(1.1);
+    }
+    70% {
+        opacity: 1;
+        transform: translateY(80%) scaleY(1);
+    }
+    100% {
+        transform: translateY(120%) scaleY(0.5);
+        opacity: 0;
+    }
+}
+
+@keyframes shoot-vertical-up {
+    0% {
+        transform: translateY(120%) scaleY(0.3);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+        transform: translateY(80%) scaleY(1.1);
+    }
+    70% {
+        opacity: 1;
+        transform: translateY(30%) scaleY(1);
+    }
+    100% {
+        transform: translateY(-20%) scaleY(0.5);
+        opacity: 0;
+    }
+}
+
+/* Responsive Hide for excessive stars on smaller screens */
+@media (max-width: 640px) {
+    .shooting-star-runner:nth-child(n+5),
+    .static-star:nth-child(n+35) {
+        display: none !important;
+    }
+}

@@ -723,15 +723,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         sortedOlo.forEach(o => {
-            const areaName = o.area || 'KALIMANTAN';
-            const badgeStyle = areaName === 'KALIMANTAN'
-                ? 'background: rgba(225, 29, 72, 0.12); color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.25);'
-                : 'background: rgba(59, 130, 246, 0.12); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.25);';
-            const badgeHtml = `<span style="${badgeStyle} padding: 2px 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 600; margin-left: 8px; display: inline-flex; align-items: center; gap: 4px;">${areaName === 'KALIMANTAN' ? '<span style="width:5px;height:5px;border-radius:50%;background:#e11d48;display:inline-block;"></span>' : '<span style="width:5px;height:5px;border-radius:50%;background:#2563eb;display:inline-block;"></span>'}${areaName}</span>`;
-
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><strong>${o.olo || '-'}</strong>${badgeHtml}</td>
+                <td><strong>${o.olo || '-'}</strong></td>
                 <td style="text-align: center;">${o.record_existing || 0}</td>
                 <td style="text-align: center;"><span style="color: #10b981; font-weight: 600;">+${o.record_ao || 0}</span></td>
                 <td style="text-align: center;">${o.upgrade || 0}</td>
