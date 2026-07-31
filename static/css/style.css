@@ -807,18 +807,28 @@ h1, h2, h3, h4, h5 {
 
 /* 5. FOOTER */
 .infranexia-footer {
-    background: #ffffff;
+    background: transparent;
     border-top: none;
-    padding: 2.5rem 0;
+    padding: 3rem 1.5rem 4.5rem 1.5rem;
     color: #64748b;
     font-size: 0.85rem;
-    text-align: left;
+    text-align: center;
+    width: 100%;
+}
+
+.footer-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
 }
 
 .footer-sub {
     font-weight: 500;
     margin-top: 0.35rem;
     color: #94a3b8;
+    text-align: center;
 }
 
 /* RESPONSIVE LAYOUT */
