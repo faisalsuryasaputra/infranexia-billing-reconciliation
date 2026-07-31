@@ -545,20 +545,27 @@ h1, h2, h3, h4, h5 {
     border-bottom: none !important;
 }
 
+.infranexia-navy-bar .infranexia-container {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
 .filter-pill-card {
     background: rgba(255, 255, 255, 0.45);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(226, 232, 240, 0.8);
     border-radius: 50px;
-    padding: 0.5rem 0.85rem 0.5rem 0.75rem;
+    padding: 0.45rem 0.85rem 0.45rem 1.15rem;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 1rem;
-    width: 100%;
-    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
 }
 
 .filter-search-wrapper {
@@ -580,20 +587,22 @@ h1, h2, h3, h4, h5 {
 
 .filter-pill-input {
     width: 100%;
-    height: 40px;
-    padding: 0 2.25rem 0 2.6rem;
+    height: 42px;
+    padding: 0 2.4rem 0 2.5rem;
     border-radius: 50px;
     border: 1px solid #cbd5e1;
-    background-color: #ffffff;
-    font-size: 0.9rem;
-    color: #1e293b;
+    background: #ffffff;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    color: #0f172a;
     outline: none;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
     transition: all 0.2s ease;
 }
 
 .filter-pill-input:focus {
     border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
 .filter-pill-input::placeholder {
@@ -626,12 +635,12 @@ h1, h2, h3, h4, h5 {
 }
 
 .filter-controls-group {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 1.25rem;
+    justify-content: flex-end;
+    gap: 1rem;
     flex-wrap: wrap;
-    width: 100%;
+    width: auto;
 }
 
 .filter-inline-item {
