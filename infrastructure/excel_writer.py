@@ -315,16 +315,11 @@ def build_customer_sheet(wb, olo_name, df_a, df_b, df_c, alamat_map, period_labe
 
 def create_summary_sheet(wb, summary_rows):
     """
-    Membuat worksheet utama 'SUMMARY TIF 4' di urutan paling depan (index 0) workbook.
-    
-    Cara Kerja:
-    - Merekapitulasi total seluruh mitra OLO menggunakan formula Excel yang merujuk
-      ke sheet masing-masing mitra (misal: ='TIF-4 AULIA'!J15).
-    - Dengan menggunakan formula referensi silang ini, jika user mengedit angka di sheet detail,
-      maka sheet Summary akan otomatis terupdate nilainya.
+    Membuat worksheet utama 'SUMMARY TIF 4' di urutan paling depan (index 0) workbook,
+    yang dikelompokkan menjadi Bagian I: Area KALIMANTAN dan Bagian II: Area KTI.
     """
     ws = wb.create_sheet("SUMMARY TIF 4", 0)
-    ws.column_dimensions["A"].width = 18.5
+    ws.column_dimensions["A"].width = 24.0
     ws.column_dimensions["B"].width = 14.6
     ws.column_dimensions["C"].width = 7.8
     ws.column_dimensions["D"].width = 20
@@ -337,59 +332,113 @@ def create_summary_sheet(wb, summary_rows):
         ws.cell(row=1, column=i).fill = FILL_HEADER
         ws.cell(row=1, column=i).border = BORDER
 
-    row = 2
-    for info in summary_rows:
-        olo, has_existing, has_ao = info["olo"], info["record_existing"] > 0, info["record_ao"] > 0
-        sheet = info["sheet"]
-        first_row = row
-        if has_existing:
-            ws.cell(row=row, column=1, value=olo).border = BORDER
-            ws.cell(row=row, column=2, value="Layanan Existing").border = BORDER
-            ws.cell(row=row, column=3, value=info["record_existing"]).border = BORDER
-            ws.cell(row=row, column=4, value=f"='{sheet}'!{info['cell_otc_a']}").border = BORDER
-            ws.cell(row=row, column=5, value=f"='{sheet}'!{info['cell_mrc_a']}").border = BORDER
-            ws.cell(row=row, column=6, value=f"='{sheet}'!{info['cell_sub_a']}").border = BORDER
-            for c in range(4, 7):
-                ws.cell(row=row, column=c).number_format = "#,##0"
-            row += 1
-        if has_ao:
-            ws.cell(row=row, column=1, value=olo).border = BORDER
-            ws.cell(row=row, column=2, value="AO").border = BORDER
-            ws.cell(row=row, column=3, value=info["record_ao"]).border = BORDER
-            ws.cell(row=row, column=4, value=f"='{sheet}'!{info['cell_otc_b']}").border = BORDER
-            ws.cell(row=row, column=5, value=f"='{sheet}'!{info['cell_mrc_b']}").border = BORDER
-            ws.cell(row=row, column=6, value=f"='{sheet}'!{info['cell_sub_b']}").border = BORDER
-            for c in range(4, 7):
-                ws.cell(row=row, column=c).number_format = "#,##0"
-            row += 1
+    def render_area_section(title, rows_list, start_r):
+        r = start_r
+        # Header Wilayah (Section Banner)
+        ws.cell(row=r, column=1, value=title).font = BOLD
+        for col_i in range(1, 7):
+            c_cell = ws.cell(row=r, column=col_i)
+            c_cell.fill = FILL_HEADER
+            c_cell.font = FONT_WHITE_BOLD
+            c_cell.border = BORDER
+        r += 1
 
-        total_row = row
-        ws.cell(row=total_row, column=1, value=f"{olo} Total").font = BOLD
-        ws.cell(row=total_row, column=1).border = BORDER
-        ws.cell(row=total_row, column=2).border = BORDER
-        ws.cell(row=total_row, column=3, value=f"=SUM(C{first_row}:C{total_row - 1})").font = BOLD
-        ws.cell(row=total_row, column=3).border = BORDER
-        ws.cell(row=total_row, column=4, value=f"=SUM(D{first_row}:D{total_row - 1})").font = BOLD
-        ws.cell(row=total_row, column=4).border = BORDER
-        ws.cell(row=total_row, column=5, value=f"=SUM(E{first_row}:E{total_row - 1})").font = BOLD
-        ws.cell(row=total_row, column=5).border = BORDER
-        ws.cell(row=total_row, column=6, value=f"=SUM(F{first_row}:F{total_row - 1})").font = BOLD
-        ws.cell(row=total_row, column=6).border = BORDER
+        first_data_r = r
+        if not rows_list:
+            ws.cell(row=r, column=1, value="Tidak ada mitra OLO pada wilayah ini.").font = NORMAL
+            for col_i in range(1, 7):
+                ws.cell(row=r, column=col_i).border = BORDER
+            r += 1
+        else:
+            for info in rows_list:
+                olo, has_existing, has_ao = info["olo"], info["record_existing"] > 0, info["record_ao"] > 0
+                sheet = info["sheet"]
+                first_row = r
+                if has_existing:
+                    ws.cell(row=r, column=1, value=olo).border = BORDER
+                    ws.cell(row=r, column=2, value="Layanan Existing").border = BORDER
+                    ws.cell(row=r, column=3, value=info["record_existing"]).border = BORDER
+                    ws.cell(row=r, column=4, value=f"='{sheet}'!{info['cell_otc_a']}").border = BORDER
+                    ws.cell(row=r, column=5, value=f"='{sheet}'!{info['cell_mrc_a']}").border = BORDER
+                    ws.cell(row=r, column=6, value=f"='{sheet}'!{info['cell_sub_a']}").border = BORDER
+                    for c in range(4, 7):
+                        ws.cell(row=r, column=c).number_format = "#,##0"
+                    r += 1
+                if has_ao:
+                    ws.cell(row=r, column=1, value=olo).border = BORDER
+                    ws.cell(row=r, column=2, value="AO").border = BORDER
+                    ws.cell(row=r, column=3, value=info["record_ao"]).border = BORDER
+                    ws.cell(row=r, column=4, value=f"='{sheet}'!{info['cell_otc_b']}").border = BORDER
+                    ws.cell(row=r, column=5, value=f"='{sheet}'!{info['cell_mrc_b']}").border = BORDER
+                    ws.cell(row=r, column=6, value=f"='{sheet}'!{info['cell_sub_b']}").border = BORDER
+                    for c in range(4, 7):
+                        ws.cell(row=r, column=c).number_format = "#,##0"
+                    r += 1
+
+                total_row = r
+                ws.cell(row=total_row, column=1, value=f"{olo} Total").font = BOLD
+                ws.cell(row=total_row, column=1).border = BORDER
+                ws.cell(row=total_row, column=2).border = BORDER
+                ws.cell(row=total_row, column=3, value=f"=SUM(C{first_row}:C{total_row - 1})").font = BOLD
+                ws.cell(row=total_row, column=3).border = BORDER
+                ws.cell(row=total_row, column=4, value=f"=SUM(D{first_row}:D{total_row - 1})").font = BOLD
+                ws.cell(row=total_row, column=4).border = BORDER
+                ws.cell(row=total_row, column=5, value=f"=SUM(E{first_row}:E{total_row - 1})").font = BOLD
+                ws.cell(row=total_row, column=5).border = BORDER
+                ws.cell(row=total_row, column=6, value=f"=SUM(F{first_row}:F{total_row - 1})").font = BOLD
+                ws.cell(row=total_row, column=6).border = BORDER
+                for c in range(4, 7):
+                    ws.cell(row=total_row, column=c).number_format = "#,##0"
+                r += 1
+
+        sub_row = r
+        ws.cell(row=sub_row, column=1, value=f"SUBTOTAL {title}").font = BOLD
+        ws.cell(row=sub_row, column=1).border = BORDER
+        ws.cell(row=sub_row, column=2).border = BORDER
+        ws.cell(row=sub_row, column=3, value=f"=SUMIF(B{first_data_r}:B{sub_row - 1}, \"<>\", C{first_data_r}:C{sub_row - 1})").font = BOLD
+        ws.cell(row=sub_row, column=3).border = BORDER
+        ws.cell(row=sub_row, column=4, value=f"=SUMIF(B{first_data_r}:B{sub_row - 1}, \"<>\", D{first_data_r}:D{sub_row - 1})").font = BOLD
+        ws.cell(row=sub_row, column=4).border = BORDER
+        ws.cell(row=sub_row, column=5, value=f"=SUMIF(B{first_data_r}:B{sub_row - 1}, \"<>\", E{first_data_r}:E{sub_row - 1})").font = BOLD
+        ws.cell(row=sub_row, column=5).border = BORDER
+        ws.cell(row=sub_row, column=6, value=f"=SUMIF(B{first_data_r}:B{sub_row - 1}, \"<>\", F{first_data_r}:F{sub_row - 1})").font = BOLD
+        ws.cell(row=sub_row, column=6).border = BORDER
         for c in range(4, 7):
-            ws.cell(row=total_row, column=c).number_format = "#,##0"
-        row += 1
+            ws.cell(row=sub_row, column=c).number_format = "#,##0"
+            ws.cell(row=sub_row, column=c).fill = FILL_TOTAL
+        ws.cell(row=sub_row, column=1).fill = FILL_TOTAL
+        r += 2
+        return r, sub_row
+
+    kalimantan_rows = [r for r in summary_rows if r.get("area", "KALIMANTAN") == "KALIMANTAN"]
+    kti_rows = [r for r in summary_rows if r.get("area", "KALIMANTAN") == "KTI"]
+
+    row, subtotal_kal_row = render_area_section("AREA KALIMANTAN (10 OLO EXISTING)", kalimantan_rows, 2)
+    row, subtotal_kti_row = render_area_section("AREA KTI (KAWASAN TIMUR INDONESIA)", kti_rows, row)
 
     grand_total_row = row
-    ws.cell(row=grand_total_row, column=1, value="Grand Total").font = BOLD
+    ws.cell(row=grand_total_row, column=1, value="GRAND TOTAL TIF-4 (KALIMANTAN + KTI)").font = BOLD
     ws.cell(row=grand_total_row, column=1).border = BORDER
+    ws.cell(row=grand_total_row, column=1).fill = FILL_TOTAL
     ws.cell(row=grand_total_row, column=2).border = BORDER
-    ws.cell(row=grand_total_row, column=3, value=f"=SUMIF(B2:B{grand_total_row - 1}, \"<>\", C2:C{grand_total_row - 1})").font = BOLD
+    ws.cell(row=grand_total_row, column=2).fill = FILL_TOTAL
+
+    ws.cell(row=grand_total_row, column=3, value=f"=C{subtotal_kal_row}+C{subtotal_kti_row}").font = BOLD
     ws.cell(row=grand_total_row, column=3).border = BORDER
-    ws.cell(row=grand_total_row, column=4, value=f"=SUMIF(B2:B{grand_total_row - 1}, \"<>\", D2:D{grand_total_row - 1})").font = BOLD
+    ws.cell(row=grand_total_row, column=3).fill = FILL_TOTAL
+
+    ws.cell(row=grand_total_row, column=4, value=f"=D{subtotal_kal_row}+D{subtotal_kti_row}").font = BOLD
     ws.cell(row=grand_total_row, column=4).border = BORDER
-    ws.cell(row=grand_total_row, column=5, value=f"=SUMIF(B2:B{grand_total_row - 1}, \"<>\", E2:E{grand_total_row - 1})").font = BOLD
+    ws.cell(row=grand_total_row, column=4).fill = FILL_TOTAL
+
+    ws.cell(row=grand_total_row, column=5, value=f"=E{subtotal_kal_row}+E{subtotal_kti_row}").font = BOLD
     ws.cell(row=grand_total_row, column=5).border = BORDER
-    ws.cell(row=grand_total_row, column=6, value=f"=SUMIF(B2:B{grand_total_row - 1}, \"<>\", F2:F{grand_total_row - 1})").font = BOLD
+    ws.cell(row=grand_total_row, column=5).fill = FILL_TOTAL
+
+    ws.cell(row=grand_total_row, column=6, value=f"=F{subtotal_kal_row}+F{subtotal_kti_row}").font = BOLD
     ws.cell(row=grand_total_row, column=6).border = BORDER
+    ws.cell(row=grand_total_row, column=6).fill = FILL_TOTAL
+
     for c in range(4, 7):
         ws.cell(row=grand_total_row, column=c).number_format = "#,##0"
+

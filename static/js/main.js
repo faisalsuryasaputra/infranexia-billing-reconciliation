@@ -22,159 +22,208 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedFile = null;
     let selectedFiles = [];
 
-    // Sidebar toggle functionality
+    // Sidebar toggle functionality (Bisa dibuka/tutup dari Topbar maupun Header Sidebar)
     const menuToggle = document.getElementById('menu-toggle');
+    const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
     const sidebar = document.querySelector('.sidebar');
-    if (menuToggle && sidebar) {
-        menuToggle.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (window.innerWidth <= 768) {
-                sidebar.classList.toggle('active');
-            } else {
-                sidebar.classList.toggle('collapsed');
-            }
+    const appLayout = document.querySelector('.infranexia-app.sidebar-layout');
+    const mainWrapper = document.getElementById('infranexia-main-wrapper');
+
+    // Auto-resize charts on any layout or sidebar width change
+    if (mainWrapper && window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+            if (typeof chartRevInstance !== 'undefined' && chartRevInstance) chartRevInstance.resize();
+            if (typeof chartOloInstance !== 'undefined' && chartOloInstance) chartOloInstance.resize();
+            if (typeof chartMutInstance !== 'undefined' && chartMutInstance) chartMutInstance.resize();
         });
+        ro.observe(mainWrapper);
+    }
+
+    function toggleSidebar(e) {
+        if (e) e.stopPropagation();
+        if (!sidebar) return;
+        sidebar.classList.toggle('collapsed');
+        if (appLayout) {
+            appLayout.classList.toggle('collapsed-sidebar', sidebar.classList.contains('collapsed'));
+        }
         
+        [50, 150, 280].forEach(delay => {
+            setTimeout(() => {
+                window.dispatchEvent(new Event('resize'));
+                if (typeof chartRevInstance !== 'undefined' && chartRevInstance) chartRevInstance.resize();
+                if (typeof chartOloInstance !== 'undefined' && chartOloInstance) chartOloInstance.resize();
+                if (typeof chartMutInstance !== 'undefined' && chartMutInstance) chartMutInstance.resize();
+            }, delay);
+        });
+    }
+
+    if (menuToggle) {
+        menuToggle.addEventListener('click', toggleSidebar);
+    }
+    if (sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener('click', toggleSidebar);
+    }
+    if (sidebar) {
         document.addEventListener('click', (e) => {
-            if (window.innerWidth <= 768 && sidebar.classList.contains('active') && !sidebar.contains(e.target) && e.target !== menuToggle) {
-                sidebar.classList.remove('active');
+            if (window.innerWidth <= 992 && !sidebar.classList.contains('collapsed') && !sidebar.contains(e.target) && e.target !== menuToggle && e.target !== sidebarToggleBtn) {
+                sidebar.classList.add('collapsed');
+                if (appLayout) appLayout.classList.add('collapsed-sidebar');
             }
         });
     }
 
     // Trigger file selection on click
-    dropZone.addEventListener('click', (e) => {
-        // Prevent click trigger if clicking the remove button
-        if (e.target !== btnRemove) {
-            fileInput.click();
-        }
-    });
+    if (dropZone) {
+        dropZone.addEventListener('click', (e) => {
+            // Prevent click trigger if clicking the remove button
+            if (e.target !== btnRemove) {
+                if (fileInput) fileInput.click();
+            }
+        });
 
-    // Drag events
-    ['dragenter', 'dragover'].forEach(eventName => {
-        dropZone.addEventListener(eventName, (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.classList.add('dragover');
-        }, false);
-    });
+        // Drag events
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.add('dragover');
+            }, false);
+        });
 
-    ['dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.classList.remove('dragover');
-        }, false);
-    });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
 
-    // Handle dropped files
-    dropZone.addEventListener('drop', (e) => {
-        const dt = e.dataTransfer;
-        const files = dt.files;
-        if (files.length > 0) {
-            handleFileSelection(files);
-        }
-    });
+        // Handle dropped files
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                handleFileSelection(files);
+            }
+        });
+    }
 
     // Handle input selection
-    fileInput.addEventListener('change', (e) => {
-        if (fileInput.files.length > 0) {
-            handleFileSelection(fileInput.files);
-        }
-    });
+    if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+            if (fileInput.files.length > 0) {
+                handleFileSelection(fileInput.files);
+            }
+        });
+    }
 
     // Remove selected file
-    btnRemove.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        resetFileInput();
-    });
+    if (btnRemove) {
+        btnRemove.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            resetFileInput();
+        });
+    }
 
     // Reset whole UI
-    btnReset.addEventListener('click', () => {
-        resetFileInput();
-        successCard.classList.add('hidden');
-        mainCard.classList.remove('hidden');
-    });
+    if (btnReset) {
+        btnReset.addEventListener('click', () => {
+            resetFileInput();
+            if (successCard) successCard.classList.add('hidden');
+            if (mainCard) mainCard.classList.remove('hidden');
+        });
+    }
 
     // Close error banner
-    btnCloseError.addEventListener('click', () => {
-        hideError();
-    });
+    if (btnCloseError) {
+        btnCloseError.addEventListener('click', () => {
+            hideError();
+        });
+    }
 
     // Submit and process file
-    btnSubmit.addEventListener('click', () => {
-        if (!selectedFile) return;
-        
-        hideError();
-        mainCard.classList.add('hidden');
-        loadingCard.classList.remove('hidden');
-        
-        const formData = new FormData();
-        selectedFiles.forEach(file => {
-            formData.append('files[]', file);
+    if (btnSubmit) {
+        btnSubmit.addEventListener('click', () => {
+            if (!selectedFile) return;
+            
+            hideError();
+            if (mainCard) mainCard.classList.add('hidden');
+            if (loadingCard) loadingCard.classList.remove('hidden');
+            
+            const formData = new FormData();
+            selectedFiles.forEach(file => {
+                formData.append('files[]', file);
+            });
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(async (response) => {
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || 'Terjadi kesalahan sistem saat memproses file.');
+                }
+                
+                const filename = data.filename;
+                const downloadUrl = data.download_url;
+                const summary = data.summary;
+                
+                // Setup download link
+                if (btnDownload) {
+                    btnDownload.href = downloadUrl;
+                    btnDownload.setAttribute('download', filename);
+                }
+                if (outFileName) outFileName.textContent = filename;
+                
+                // Populate summary UI
+                const formatRupiah = (number) => {
+                    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
+                };
+                
+                const elMentah = document.getElementById('summary-mentah');
+                const elDedup = document.getElementById('summary-dedup');
+                const elHasil = document.getElementById('summary-hasil');
+                if (elMentah) elMentah.textContent = formatRupiah(summary.total_mentah || 0);
+                if (elDedup) elDedup.textContent = formatRupiah(summary.total_setelah_dedup || 0);
+                if (elHasil) elHasil.textContent = formatRupiah(summary.total_hasil || 0);
+                
+                const tbody = document.getElementById('preview-table-body');
+                if (tbody) {
+                    tbody.innerHTML = '';
+                    
+                    if (summary.per_olo && summary.per_olo.length > 0) {
+                        summary.per_olo.forEach(olo => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td style="font-weight: 500; color: var(--text-title);">${olo.olo}</td>
+                                <td style="text-align: center;"><span class="badge-count success">${olo.record_existing} baris</span></td>
+                                <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(59, 130, 246, 0.1); color: #3b82f6;">${olo.upgrade || 0}</span></td>
+                                <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(245, 158, 11, 0.1); color: #f59e0b;">${olo.downgrade || 0}</span></td>
+                                <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">${olo.deactivate || 0}</span></td>
+                                <td style="text-align: center;"><span class="badge-count warning">${olo.record_ao} baris</span></td>
+                                <td style="text-align: center;"><span class="badge-count danger">${olo.dropped || 0} duplikat</span></td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1rem;">Tidak ada data OLO ditemukan.</td></tr>';
+                    }
+                }
+                
+                // Show Success
+                if (loadingCard) loadingCard.classList.add('hidden');
+                if (successCard) successCard.classList.remove('hidden');
+            })
+            .catch(err => {
+                console.error(err);
+                showError(err.message);
+                if (loadingCard) loadingCard.classList.add('hidden');
+                if (mainCard) mainCard.classList.remove('hidden');
+            });
         });
-        
-        fetch('/upload', {
-            method: 'POST',
-            body: formData
-        })
-        .then(async (response) => {
-            const data = await response.json();
-            if (!response.ok || !data.success) {
-                throw new Error(data.error || 'Terjadi kesalahan sistem saat memproses file.');
-            }
-            
-            const filename = data.filename;
-            const downloadUrl = data.download_url;
-            const summary = data.summary;
-            
-            // Setup download link
-            btnDownload.href = downloadUrl;
-            btnDownload.setAttribute('download', filename);
-            outFileName.textContent = filename;
-            
-            // Populate summary UI
-            const formatRupiah = (number) => {
-                return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
-            };
-            
-            document.getElementById('summary-mentah').textContent = formatRupiah(summary.total_mentah || 0);
-            document.getElementById('summary-dedup').textContent = formatRupiah(summary.total_setelah_dedup || 0);
-            document.getElementById('summary-hasil').textContent = formatRupiah(summary.total_hasil || 0);
-            
-            const tbody = document.getElementById('preview-table-body');
-            tbody.innerHTML = '';
-            
-            if (summary.per_olo && summary.per_olo.length > 0) {
-                summary.per_olo.forEach(olo => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td style="font-weight: 500; color: var(--text-title);">${olo.olo}</td>
-                        <td style="text-align: center;"><span class="badge-count success">${olo.record_existing} baris</span></td>
-                        <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(59, 130, 246, 0.1); color: #3b82f6;">${olo.upgrade || 0}</span></td>
-                        <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(245, 158, 11, 0.1); color: #f59e0b;">${olo.downgrade || 0}</span></td>
-                        <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">${olo.deactivate || 0}</span></td>
-                        <td style="text-align: center;"><span class="badge-count warning">${olo.record_ao} baris</span></td>
-                        <td style="text-align: center;"><span class="badge-count danger">${olo.dropped || 0} duplikat</span></td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            } else {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1rem;">Tidak ada data OLO ditemukan.</td></tr>';
-            }
-            
-            // Show Success
-            loadingCard.classList.add('hidden');
-            successCard.classList.remove('hidden');
-        })
-        .catch(err => {
-            console.error(err);
-            showError(err.message);
-            loadingCard.classList.add('hidden');
-            mainCard.classList.remove('hidden');
-        });
-    });
+    }
 
     // Core handlers
     function handleFileSelection(filesInput) {
@@ -200,31 +249,35 @@ document.addEventListener('DOMContentLoaded', () => {
         hideError();
 
         if (arr.length === 1) {
-            selectedFileName.textContent = arr[0].name;
-            selectedFileSize.textContent = formatBytes(arr[0].size);
+            if (selectedFileName) selectedFileName.textContent = arr[0].name;
+            if (selectedFileSize) selectedFileSize.textContent = formatBytes(arr[0].size);
         } else {
-            selectedFileName.textContent = `${arr.length} File Excel Dipilih (${arr[0].name}, ...)`;
+            if (selectedFileName) selectedFileName.textContent = `${arr.length} File Excel Dipilih (${arr[0].name}, ...)`;
             const totalSize = arr.reduce((acc, f) => acc + f.size, 0);
-            selectedFileSize.textContent = formatBytes(totalSize);
+            if (selectedFileSize) selectedFileSize.textContent = formatBytes(totalSize);
         }
         
-        dzDefault.classList.add('hidden');
-        dzSelected.classList.remove('hidden');
+        if (dzDefault) dzDefault.classList.add('hidden');
+        if (dzSelected) dzSelected.classList.remove('hidden');
         
-        btnSubmit.classList.remove('disabled');
-        btnSubmit.removeAttribute('disabled');
+        if (btnSubmit) {
+            btnSubmit.classList.remove('disabled');
+            btnSubmit.removeAttribute('disabled');
+        }
     }
 
     function resetFileInput() {
         selectedFile = null;
         selectedFiles = [];
-        fileInput.value = '';
+        if (fileInput) fileInput.value = '';
         
-        dzSelected.classList.add('hidden');
-        dzDefault.classList.remove('hidden');
+        if (dzSelected) dzSelected.classList.add('hidden');
+        if (dzDefault) dzDefault.classList.remove('hidden');
         
-        btnSubmit.classList.add('disabled');
-        btnSubmit.setAttribute('disabled', 'true');
+        if (btnSubmit) {
+            btnSubmit.classList.add('disabled');
+            btnSubmit.setAttribute('disabled', 'true');
+        }
     }
 
     function formatBytes(bytes, decimals = 2) {
@@ -237,12 +290,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showError(message) {
-        errorMessageText.textContent = message;
-        errorBanner.classList.remove('hidden');
+        if (errorMessageText) errorMessageText.textContent = message;
+        if (errorBanner) errorBanner.classList.remove('hidden');
     }
 
     function hideError() {
-        errorBanner.classList.add('hidden');
+        if (errorBanner) errorBanner.classList.add('hidden');
     }
 
     // SPA Tabs Navigation
@@ -271,48 +324,93 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Simple show/hide helpers - strictly manage both display style and CSS classes
+    function showEl(el) {
+        if (!el) return;
+        el.classList.remove('hidden');
+        el.classList.add('active-view');
+        el.style.display = 'block';
+        el.style.visibility = 'visible';
+        el.style.opacity = '1';
+    }
+    function hideEl(el) {
+        if (!el) return;
+        el.classList.remove('active-view');
+        el.classList.add('hidden');
+        el.style.display = 'none';
+    }
+
     function switchView(targetMenu, targetView) {
+        console.log('[switchView]', targetMenu && targetMenu.id, '->', targetView && targetView.id);
+
+        // Hide all menu active states
         [menuDashboard, menuAutomation, menuDocgen, menuHistory].forEach(m => {
             if (m) m.classList.remove('active');
         });
+
+        // Hide ALL 4 views completely first
         [viewDashboard, viewAutomation, viewDocgen, viewHistory].forEach(v => {
-            if (v) v.classList.add('hidden');
+            hideEl(v);
         });
 
+        // Show ONLY the target menu & target view
         if (targetMenu) targetMenu.classList.add('active');
-        if (targetView) targetView.classList.remove('hidden');
+        if (targetView) {
+            showEl(targetView);
+            void targetView.offsetHeight; // Force WebKit/Safari synchronous layout reflow
+            console.log('[switchView] shown:', targetView.id, 'height=', targetView.offsetHeight);
+        }
+        window.scrollTo(0, 0);
 
-        if (window.innerWidth <= 768 && sidebar) {
-            sidebar.classList.remove('active');
+        const topbarTitle = document.getElementById('topbar-page-title');
+        const topbarSub = document.getElementById('topbar-page-subtitle');
+        if (targetMenu && topbarTitle && topbarSub) {
+            const menuId = targetMenu.id;
+            if (menuId === 'menu-dashboard') {
+                topbarTitle.textContent = 'Dashboard Analitik';
+                topbarSub.textContent = 'Monitoring pendapatan OLO, statistik rekonsiliasi TIF-4 & pengelompokan wilayah Kalimantan vs KTI';
+            } else if (menuId === 'menu-automation') {
+                topbarTitle.textContent = 'Pengolahan Sheet Excel';
+                topbarSub.textContent = 'Unggah file mentah Excel untuk dikonversi menjadi laporan rekapitulasi secara otomatis';
+            } else if (menuId === 'menu-docgen') {
+                topbarTitle.textContent = 'Generator BA';
+                topbarSub.textContent = 'Eksklusif pembuatan Berita Acara & Surat Pengantar wilayah Kalimantan';
+            } else if (menuId === 'menu-history') {
+                topbarTitle.textContent = 'History Hasil Pengolahan';
+                topbarSub.textContent = 'Arsip & log pemrosesan rekonsiliasi TIF-4 sebelumnya';
+            }
+        }
+
+        if (window.innerWidth <= 992 && sidebar) {
+            sidebar.classList.add('collapsed');
         }
     }
 
-    if (menuDashboard) {
-        menuDashboard.addEventListener('click', () => {
-            switchView(menuDashboard, viewDashboard);
+    window.switchInfranexiaView = function(viewName) {
+        const mDash = document.getElementById('menu-dashboard');
+        const mAuto = document.getElementById('menu-automation');
+        const mDoc = document.getElementById('menu-docgen');
+        const mHist = document.getElementById('menu-history');
+        const vDash = document.getElementById('view-dashboard');
+        const vAuto = document.getElementById('view-automation');
+        const vDoc = document.getElementById('view-docgen');
+        const vHist = document.getElementById('view-history');
+
+        if (viewName === 'dashboard') {
+            switchView(mDash || menuDashboard, vDash || viewDashboard);
             loadLiveAnalytics();
-        });
-    }
-
-    if (menuAutomation) {
-        menuAutomation.addEventListener('click', () => {
-            switchView(menuAutomation, viewAutomation);
-        });
-    }
-
-    if (menuDocgen) {
-        menuDocgen.addEventListener('click', () => {
-            switchView(menuDocgen, viewDocgen);
+        } else if (viewName === 'automation') {
+            switchView(mAuto || menuAutomation, vAuto || viewAutomation);
+        } else if (viewName === 'docgen') {
+            switchView(mDoc || menuDocgen, vDoc || viewDocgen);
             initDocGenView();
-        });
-    }
-
-    if (menuHistory) {
-        menuHistory.addEventListener('click', () => {
-            switchView(menuHistory, viewHistory);
+        } else if (viewName === 'history') {
+            switchView(mHist || menuHistory, vHist || viewHistory);
             loadHistory();
-        });
-    }
+        }
+    };
+
+    // Sidebar menu navigation is handled cleanly via switchInfranexiaView inline handler
 
     // Chart instances
     let chartRevInstance = null;
@@ -584,22 +682,56 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let currentLeaderboardData = [];
+    let selectedOloArea = 'ALL';
+
     function renderOloLeaderboard(perOlo, periodLabel) {
+        if (perOlo !== null && perOlo !== undefined) {
+            currentLeaderboardData = perOlo;
+        }
         const tbody = document.getElementById('analytic-olo-table-body');
         const subtitle = document.getElementById('analytic-leaderboard-subtitle');
         if (subtitle && periodLabel) subtitle.textContent = `Data rekapitulasi periode ${periodLabel}`;
         if (!tbody) return;
 
+        // Ambil kata kunci pencarian
+        const searchInputEl = document.getElementById('search-olo-input');
+        const searchKeyword = searchInputEl ? searchInputEl.value.trim().toLowerCase() : '';
+
+        // Filter data berdasarkan wilayah pill aktif dan pencarian teks
+        const filtered = currentLeaderboardData.filter(o => {
+            const oloArea = o.area || 'KALIMANTAN';
+            const oloName = (o.olo || '').toLowerCase();
+            
+            const matchArea = selectedOloArea === 'ALL' || oloArea === selectedOloArea;
+            const matchSearch = !searchKeyword || oloName.includes(searchKeyword);
+            return matchArea && matchSearch;
+        });
+
         tbody.innerHTML = '';
-        if (!perOlo || perOlo.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Belum ada data OLO.</td></tr>';
+        if (!filtered || filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem 1.5rem; color: var(--text-muted); font-size: 0.9rem;"><strong>Tidak ada mitra OLO yang cocok</strong><br><span style="font-size: 0.82rem; color: #94a3b8;">Coba ubah kata kunci pencarian atau filter wilayah di atas.</span></td></tr>';
             return;
         }
 
-        perOlo.forEach(o => {
+        // Urutkan OLO: Area KALIMANTAN terlebih dahulu, kemudian Area KTI
+        const sortedOlo = [...filtered].sort((a, b) => {
+            const areaA = a.area || 'KALIMANTAN';
+            const areaB = b.area || 'KALIMANTAN';
+            if (areaA === areaB) return (a.olo || '').localeCompare(b.olo || '');
+            return areaA === 'KALIMANTAN' ? -1 : 1;
+        });
+
+        sortedOlo.forEach(o => {
+            const areaName = o.area || 'KALIMANTAN';
+            const badgeStyle = areaName === 'KALIMANTAN'
+                ? 'background: rgba(225, 29, 72, 0.12); color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.25);'
+                : 'background: rgba(59, 130, 246, 0.12); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.25);';
+            const badgeHtml = `<span style="${badgeStyle} padding: 2px 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 600; margin-left: 8px; display: inline-flex; align-items: center; gap: 4px;">${areaName === 'KALIMANTAN' ? '<span style="width:5px;height:5px;border-radius:50%;background:#e11d48;display:inline-block;"></span>' : '<span style="width:5px;height:5px;border-radius:50%;background:#2563eb;display:inline-block;"></span>'}${areaName}</span>`;
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><strong>${o.olo || '-'}</strong></td>
+                <td><strong>${o.olo || '-'}</strong>${badgeHtml}</td>
                 <td style="text-align: center;">${o.record_existing || 0}</td>
                 <td style="text-align: center;"><span style="color: #10b981; font-weight: 600;">+${o.record_ao || 0}</span></td>
                 <td style="text-align: center;">${o.upgrade || 0}</td>
@@ -608,6 +740,54 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td style="text-align: center;"><span class="badge-status-verified">Verified ✓</span></td>
             `;
             tbody.appendChild(tr);
+        });
+    }
+
+    // Event listeners untuk Infranexia Navy Bar Select (#filter-area-select) & Segmented Pills
+    const filterAreaSelectEl = document.getElementById('filter-area-select');
+    if (filterAreaSelectEl) {
+        filterAreaSelectEl.addEventListener('change', (e) => {
+            selectedOloArea = e.target.value || 'ALL';
+            renderOloLeaderboard(null);
+        });
+    }
+
+    const areaFilterBtns = document.querySelectorAll('#olo-area-filter-group .area-filter-btn');
+    areaFilterBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            areaFilterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedOloArea = btn.getAttribute('data-area') || 'ALL';
+            if (filterAreaSelectEl) filterAreaSelectEl.value = selectedOloArea;
+            renderOloLeaderboard(null);
+        });
+    });
+
+    // Event listeners untuk Premium Search Input & tombol clear (#search-olo-input, #clear-olo-search)
+    const searchOloInputEl = document.getElementById('search-olo-input');
+    const clearOloSearchBtn = document.getElementById('clear-olo-search');
+    if (searchOloInputEl) {
+        searchOloInputEl.addEventListener('input', () => {
+            if (clearOloSearchBtn) {
+                if (searchOloInputEl.value.trim().length > 0) {
+                    clearOloSearchBtn.classList.remove('hidden');
+                } else {
+                    clearOloSearchBtn.classList.add('hidden');
+                }
+            }
+            renderOloLeaderboard(null);
+        });
+    }
+    if (clearOloSearchBtn) {
+        clearOloSearchBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (searchOloInputEl) {
+                searchOloInputEl.value = '';
+                searchOloInputEl.focus();
+            }
+            clearOloSearchBtn.classList.add('hidden');
+            renderOloLeaderboard(null);
         });
     }
 
@@ -984,4 +1164,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Set initial view state
+    hideEl(viewAutomation);
+    hideEl(viewDocgen);
+    hideEl(viewHistory);
+    showEl(viewDashboard);
+    if (menuDashboard) menuDashboard.classList.add('active');
+    console.log('[init] viewDashboard display=', viewDashboard ? viewDashboard.style.display : 'null');
 });

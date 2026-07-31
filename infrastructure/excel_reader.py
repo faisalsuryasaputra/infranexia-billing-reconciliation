@@ -29,6 +29,10 @@ def get_excel_engine(path_or_buf):
     Return:
         str: Engine pembaca ("openpyxl" untuk format modern, "calamine" untuk format jadul .xls).
     """
+    if isinstance(path_or_buf, (list, tuple)):
+        if not path_or_buf:
+            return "openpyxl"
+        path_or_buf = path_or_buf[0]
     try:
         if isinstance(path_or_buf, str) and os.path.exists(path_or_buf):
             with open(path_or_buf, "rb") as f:
@@ -70,6 +74,10 @@ def find_raw_sheet(xls_path):
     Return:
         str: Nama sheet target.
     """
+    if isinstance(xls_path, (list, tuple)):
+        if not xls_path:
+            return "DATA"
+        xls_path = xls_path[0]
     xl = pd.ExcelFile(xls_path, engine=get_excel_engine(xls_path))
     candidates = [s for s in xl.sheet_names if "Sum" not in s and "TIF-4" in s]
     if candidates:
@@ -100,6 +108,20 @@ def load_raw(xls_path):
     Return:
         pd.DataFrame: DataFrame yang bersih siap olah.
     """
+    if isinstance(xls_path, (list, tuple)):
+        if not xls_path:
+            return pd.DataFrame()
+        if len(xls_path) == 1:
+            xls_path = xls_path[0]
+        else:
+            dfs = []
+            for p in xls_path:
+                try:
+                    dfs.append(load_raw(p))
+                except Exception as e:
+                    print(f"Peringatan: Gagal membaca file {p}: {e}")
+            return pd.concat(dfs, ignore_index=True) if dfs else pd.DataFrame()
+
     sheet = find_raw_sheet(xls_path)
     eng = get_excel_engine(xls_path)
     # Baca 2 baris awal tanpa header untuk menginspeksi letak judul kolom sesungguhnya

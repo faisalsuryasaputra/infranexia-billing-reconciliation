@@ -16,6 +16,13 @@ history_dir = os.path.join(app.static_folder, 'history')
 if not os.path.exists(history_dir):
     os.makedirs(history_dir)
 
+@app.after_request
+def add_cache_control_headers(response):
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '-1'
+    return response
+
 @app.route('/')
 def index():
     """
@@ -401,5 +408,5 @@ def delete_history(name):
     return jsonify({'error': 'File tidak ditemukan'}), 404
 
 if __name__ == '__main__':
-    # Running locally
-    app.run(debug=True, host='127.0.0.1', port=5000)
+    # Running locally (menggunakan port 5050 untuk menghindari konflik dengan macOS AirPlay Receiver di port 5000)
+    app.run(debug=True, host='127.0.0.1', port=5050)

@@ -112,6 +112,24 @@ OLO_INFO_MAP = {
 }
 
 
+def get_olo_area(olo_name: str) -> str:
+    """
+    Menentukan wilayah kerja mitra OLO: 'KALIMANTAN' (10 OLO Existing) atau 'KTI' (Kawasan Timur Indonesia).
+    
+    Cara Kerja:
+    1. Mengecek apakah olo_name termasuk dalam master data OLO_INFO_MAP (Kalimantan).
+    2. Jika ya, kembalikan 'KALIMANTAN'. Jika tidak, kembalikan 'KTI'.
+    """
+    olo_upper = str(olo_name).upper().strip()
+    for k, v in OLO_INFO_MAP.items():
+        if k in olo_upper or olo_upper in k:
+            return "KALIMANTAN"
+        for alias in v.get("aliases", []):
+            if alias in olo_upper or olo_upper in alias:
+                return "KALIMANTAN"
+    return "KTI"
+
+
 def get_olo_info(olo_name: str):
     """
     Fungsi utilitas untuk mencocokkan nama OLO dari sheet/raw data dengan master data OLO_INFO_MAP.
@@ -119,25 +137,35 @@ def get_olo_info(olo_name: str):
     Cara Kerja:
     1. Mengubah olo_name menjadi huruf besar (UPPERCASE) agar tidak sensitif huruf besar/kecil.
     2. Mengecek apakah olo_upper mengandung nama kunci (Key) dari OLO_INFO_MAP atau sebaliknya.
-    3. Jika belum ketemu, periksa dalam daftar 'aliases' yang terdaftar di masing-masing OLO.
-    4. Mengembalikan dictionary info ("kontrak", "account", "aliases") jika cocok, atau None jika tidak ada.
+    3. Jika ketemu di master data Kalimantan, kembalikan info dengan atribut "area": "KALIMANTAN".
+    4. Jika tidak ketemu (mitra Kawasan Timur Indonesia / KTI), kembalikan info fallback default
+       dengan atribut "area": "KTI" agar pemrosesan Excel tetap berjalan rapi tanpa error.
     
     Parameter:
         olo_name (str): Nama OLO atau nama worksheet dari file Excel mentah.
     
     Return:
-        Optional[Dict[str, Any]]: Data kontrak dan rekening mitra, atau None jika tidak dikenali.
+        Dict[str, Any]: Data kontrak, rekening mitra, dan area wilayah.
     """
-    olo_upper = str(olo_name).upper()
-    # Iterasi melalui semua entri dalam master data OLO
+    olo_upper = str(olo_name).upper().strip()
+    # Iterasi melalui semua entri dalam master data OLO (Area Kalimantan)
     for k, v in OLO_INFO_MAP.items():
-        # Cek kecocokan parsial dua arah antara key master data dan olo_name
         if k in olo_upper or olo_upper in k:
-            return v
-        # Cek apakah olo_name cocok dengan salah satu alias OLO tersebut
+            res = dict(v)
+            res["area"] = "KALIMANTAN"
+            return res
         for alias in v.get("aliases", []):
             if alias in olo_upper or olo_upper in alias:
-                return v
-    # Kembalikan None jika tidak ditemukan kecocokan
-    return None
+                res = dict(v)
+                res["area"] = "KALIMANTAN"
+                return res
+                
+    # Fallback default untuk mitra di luar 10 OLO Existing (Area Kawasan Timur Indonesia / KTI)
+    return {
+        "kontrak": "000/KTI/2025",
+        "account": "-",
+        "aliases": [olo_upper],
+        "area": "KTI"
+    }
+
 
