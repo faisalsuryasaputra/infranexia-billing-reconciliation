@@ -1186,3 +1186,163 @@ document.addEventListener('DOMContentLoaded', () => {
     if (menuDashboard) menuDashboard.classList.add('active');
     console.log('[init] viewDashboard display=', viewDashboard ? viewDashboard.style.display : 'null');
 });
+
+// ==============================================================================
+// MASTER DATA OLO MANAGEMENT (NON-IT FRIENDLY)
+// ==============================================================================
+
+let globalMasterOlos = [];
+
+window.openOloMasterModal = async function() {
+    const modal = document.getElementById('olo-master-modal');
+    if (modal) {
+        modal.style.display = 'flex';
+        await loadMasterOlos();
+    }
+};
+
+window.closeOloMasterModal = function() {
+    const modal = document.getElementById('olo-master-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+};
+
+async function loadMasterOlos() {
+    try {
+        const res = await fetch('/api/olos');
+        const data = await res.json();
+        if (data.success) {
+            globalMasterOlos = data.olos || [];
+            renderMasterOloTable(globalMasterOlos);
+        }
+    } catch (err) {
+        console.error('Gagal mengambil master data OLO:', err);
+    }
+}
+
+function renderMasterOloTable(olos) {
+    const tbody = document.getElementById('olo-master-table-body');
+    const countSpan = document.getElementById('olo-master-count');
+    if (countSpan) countSpan.textContent = olos.length;
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+    if (!olos || olos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 1.5rem;">Belum ada data OLO master.</td></tr>';
+        return;
+    }
+
+    olos.forEach(item => {
+        const tr = document.createElement('tr');
+        const isKal = (item.area || 'KALIMANTAN').toUpperCase() === 'KALIMANTAN';
+        const badgeBg = isKal ? '#ffe4e6' : '#e0f2fe';
+        const badgeColor = isKal ? '#e11d48' : '#0284c7';
+        
+        tr.innerHTML = `
+            <td><strong>${item.name || '-'}</strong></td>
+            <td style="text-align: center;">
+                <span style="display: inline-block; background: ${badgeBg}; color: ${badgeColor}; padding: 0.2rem 0.6rem; border-radius: 50px; font-size: 0.75rem; font-weight: 700;">
+                    ${item.area || 'KALIMANTAN'}
+                </span>
+            </td>
+            <td style="font-size: 0.82rem; color: #475569;">${item.kontrak || '-'}</td>
+            <td style="font-size: 0.82rem; color: #475569;">${item.account || '-'}</td>
+            <td style="text-align: center;">
+                <button type="button" onclick="handleEditOlo('${item.name}')" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer; margin-right: 4px;">Edit</button>
+                <button type="button" onclick="handleDeleteOlo('${item.name}')" style="background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer;">Hapus</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+window.filterMasterOloTable = function() {
+    const query = (document.getElementById('search-olo-master')?.value || '').toLowerCase().trim();
+    if (!query) {
+        renderMasterOloTable(globalMasterOlos);
+        return;
+    }
+    const filtered = globalMasterOlos.filter(o => 
+        (o.name || '').toLowerCase().includes(query) ||
+        (o.area || '').toLowerCase().includes(query) ||
+        (o.kontrak || '').toLowerCase().includes(query)
+    );
+    renderMasterOloTable(filtered);
+};
+
+window.handleSaveOlo = async function(event) {
+    event.preventDefault();
+    const nameEl = document.getElementById('olo-form-name');
+    const areaEl = document.getElementById('olo-form-area');
+    const kontrakEl = document.getElementById('olo-form-kontrak');
+    const accountEl = document.getElementById('olo-form-account');
+
+    if (!nameEl || !nameEl.value.trim()) {
+        alert('Nama OLO wajib diisi!');
+        return;
+    }
+
+    const payload = {
+        name: nameEl.value.trim(),
+        area: areaEl ? areaEl.value : 'KALIMANTAN',
+        kontrak: kontrakEl ? kontrakEl.value.trim() : '',
+        account: accountEl ? accountEl.value.trim() : ''
+    };
+
+    try {
+        const res = await fetch('/api/olos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert(data.message || 'Mitra OLO berhasil disimpan!');
+            nameEl.value = '';
+            if (kontrakEl) kontrakEl.value = '';
+            if (accountEl) accountEl.value = '';
+            await loadMasterOlos();
+        } else {
+            alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+        }
+    } catch (err) {
+        alert('Terjadi kesalahan koneksi saat menyimpan OLO.');
+    }
+};
+
+window.handleEditOlo = function(oloName) {
+    const item = globalMasterOlos.find(o => o.name === oloName);
+    if (!item) return;
+    const nameEl = document.getElementById('olo-form-name');
+    const areaEl = document.getElementById('olo-form-area');
+    const kontrakEl = document.getElementById('olo-form-kontrak');
+    const accountEl = document.getElementById('olo-form-account');
+
+    if (nameEl) nameEl.value = item.name || '';
+    if (areaEl) areaEl.value = item.area || 'KALIMANTAN';
+    if (kontrakEl) kontrakEl.value = item.kontrak || '';
+    if (accountEl) accountEl.value = item.account || '';
+
+    nameEl.focus();
+};
+
+window.handleDeleteOlo = async function(oloName) {
+    if (!confirm(`Apakah Anda yakin ingin menghapus Master Data OLO "${oloName}"?`)) {
+        return;
+    }
+    try {
+        const res = await fetch(`/api/olos/${encodeURIComponent(oloName)}`, {
+            method: 'DELETE'
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert(data.message || 'Mitra OLO berhasil dihapus');
+            await loadMasterOlos();
+        } else {
+            alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+        }
+    } catch (err) {
+        alert('Terjadi kesalahan koneksi saat menghapus OLO.');
+    }
+};

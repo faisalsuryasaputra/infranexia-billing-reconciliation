@@ -1,0 +1,100 @@
+{
+  "olos": [
+    {
+      "kontrak": "K.Tel.0716/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2498471966",
+      "aliases": [
+        "AULIA",
+        "AULIANET"
+      ],
+      "name": "AULIA SENTRAL MULTIDATA",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.03/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473781",
+      "aliases": [
+        "BORNEO",
+        "BAGUSNET"
+      ],
+      "name": "BORNEO BROADBAND TECHNOLOGY",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.0719/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2499667093",
+      "aliases": [
+        "COMTEL"
+      ],
+      "name": "COMTELINDO",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.0718/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2499768894",
+      "aliases": [
+        "CYBER",
+        "CYBERNET"
+      ],
+      "name": "CYBERINDO TELEKOMUNIKASI BORNEO",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.04/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473849",
+      "aliases": [
+        "KHAMSANET"
+      ],
+      "name": "KHAZANAH MEDIA NETWORK NUSANTARA",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.01/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473915",
+      "aliases": [
+        "LINTASMAYA"
+      ],
+      "name": "LINTASMAYA MULTI MEDIA",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.0717/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2499768738",
+      "aliases": [
+        "NEXUS",
+        "NEXPLUS"
+      ],
+      "name": "NEXUS INDONESIA PLUS",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.05/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473980",
+      "aliases": [
+        "TNN",
+        "TEENNET"
+      ],
+      "name": "TELEKOMUNIKASI NETWORK NUSANTARA",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.02/HK810/JIFC-04000000/III/2025",
+      "account": "2-2407474045",
+      "aliases": [
+        "TIGA PILAR",
+        "TIGAPILAR"
+      ],
+      "name": "TIGA PILAR BANUA",
+      "area": "KALIMANTAN"
+    },
+    {
+      "kontrak": "K.Tel.0722/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2498471911",
+      "aliases": [
+        "UWAIS"
+      ],
+      "name": "UWAIS BORNEO GROUP",
+      "area": "KALIMANTAN"
+    }
+  ]
+}

@@ -112,55 +112,60 @@ OLO_INFO_MAP = {
 }
 
 
+import os
+import json
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+MASTER_JSON_PATH = os.path.join(DATA_DIR, "olo_master.json")
+
+def load_dynamic_olo_list():
+    if os.path.exists(MASTER_JSON_PATH):
+        try:
+            with open(MASTER_JSON_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data.get("olos", [])
+        except Exception:
+            pass
+    result = []
+    for k, v in OLO_INFO_MAP.items():
+        entry = dict(v)
+        entry["name"] = k
+        entry["area"] = "KALIMANTAN"
+        result.append(entry)
+    return result
+
 def get_olo_area(olo_name: str) -> str:
     """
-    Menentukan wilayah kerja mitra OLO: 'KALIMANTAN' (10 OLO Existing) atau 'KTI' (Kawasan Timur Indonesia).
-    
-    Cara Kerja:
-    1. Mengecek apakah olo_name termasuk dalam master data OLO_INFO_MAP (Kalimantan).
-    2. Jika ya, kembalikan 'KALIMANTAN'. Jika tidak, kembalikan 'KTI'.
+    Menentukan wilayah kerja mitra OLO: 'KALIMANTAN' atau 'KTI'.
+    Membaca dari file master data/olo_master.json secara dinamis.
     """
-    olo_upper = str(olo_name).upper().strip()
-    for k, v in OLO_INFO_MAP.items():
-        if k in olo_upper or olo_upper in k:
-            return "KALIMANTAN"
-        for alias in v.get("aliases", []):
-            if alias in olo_upper or olo_upper in alias:
-                return "KALIMANTAN"
-    return "KTI"
+    info = get_olo_info(olo_name)
+    return info.get("area", "KTI")
 
 
 def get_olo_info(olo_name: str):
     """
-    Fungsi utilitas untuk mencocokkan nama OLO dari sheet/raw data dengan master data OLO_INFO_MAP.
-    
-    Cara Kerja:
-    1. Mengubah olo_name menjadi huruf besar (UPPERCASE) agar tidak sensitif huruf besar/kecil.
-    2. Mengecek apakah olo_upper mengandung nama kunci (Key) dari OLO_INFO_MAP atau sebaliknya.
-    3. Jika ketemu di master data Kalimantan, kembalikan info dengan atribut "area": "KALIMANTAN".
-    4. Jika tidak ketemu (mitra Kawasan Timur Indonesia / KTI), kembalikan info fallback default
-       dengan atribut "area": "KTI" agar pemrosesan Excel tetap berjalan rapi tanpa error.
-    
-    Parameter:
-        olo_name (str): Nama OLO atau nama worksheet dari file Excel mentah.
-    
-    Return:
-        Dict[str, Any]: Data kontrak, rekening mitra, dan area wilayah.
+    Mencocokkan nama OLO dengan master data dinamis (data/olo_master.json).
     """
     olo_upper = str(olo_name).upper().strip()
-    # Iterasi melalui semua entri dalam master data OLO (Area Kalimantan)
-    for k, v in OLO_INFO_MAP.items():
-        if k in olo_upper or olo_upper in k:
-            res = dict(v)
-            res["area"] = "KALIMANTAN"
+    olos = load_dynamic_olo_list()
+    
+    for item in olos:
+        name = str(item.get("name", "")).upper().strip()
+        area = item.get("area", "KALIMANTAN")
+        aliases = [str(a).upper().strip() for a in item.get("aliases", [])]
+        
+        if name and (name in olo_upper or olo_upper in name):
+            res = dict(item)
+            res["area"] = area
             return res
-        for alias in v.get("aliases", []):
-            if alias in olo_upper or olo_upper in alias:
-                res = dict(v)
-                res["area"] = "KALIMANTAN"
+        for alias in aliases:
+            if alias and (alias in olo_upper or olo_upper in alias):
+                res = dict(item)
+                res["area"] = area
                 return res
                 
-    # Fallback default untuk mitra di luar 10 OLO Existing (Area Kawasan Timur Indonesia / KTI)
+    # Fallback default untuk mitra yang belum terdaftar (Area Kawasan Timur Indonesia / KTI)
     return {
         "kontrak": "000/KTI/2025",
         "account": "-",
