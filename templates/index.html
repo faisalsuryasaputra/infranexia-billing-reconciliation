@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='52.0') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='53.0') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/shooting-stars.css', v='5.0') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -231,6 +231,16 @@
                                     <span class="chart-subtitle" id="analytic-leaderboard-subtitle">Data rekapitulasi periode terkini</span>
                                 </div>
                                 <div class="olo-toolbar">
+                                    <!-- Leaderboard Search Bar -->
+                                    <div class="filter-search-wrapper olo-table-search-box">
+                                        <svg class="search-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+                                            <circle cx="11" cy="11" r="8"></circle>
+                                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        </svg>
+                                        <input type="text" id="olo-table-search-input" class="filter-pill-input" placeholder="Cari nama operator (OLO)..." autocomplete="off">
+                                        <button type="button" id="clear-olo-table-search" class="filter-clear-btn hidden" title="Hapus pencarian">&times;</button>
+                                    </div>
+
                                     <!-- Segmented Area Filter Pill Buttons -->
                                     <div class="area-filter-group" id="olo-area-filter-group" role="group" aria-label="Filter Wilayah OLO">
                                         <button type="button" class="area-filter-btn active" data-area="ALL">
@@ -242,6 +252,7 @@
                                         <button type="button" class="area-filter-btn" data-area="KTI">
                                             <span>KTI</span>
                                         </button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="table-responsive" style="margin-top: 0.5rem;">
@@ -611,7 +622,7 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/main.js', v='52.0') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js', v='53.0') }}"></script>
     <script src="{{ url_for('static', filename='js/shooting-stars.js', v='5.0') }}"></script>
 </body>
 </html>

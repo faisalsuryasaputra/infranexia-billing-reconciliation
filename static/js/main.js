@@ -694,9 +694,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (subtitle && periodLabel) subtitle.textContent = `Data rekapitulasi periode ${periodLabel}`;
         if (!tbody) return;
 
-        // Ambil kata kunci pencarian
-        const searchInputEl = document.getElementById('search-olo-input');
-        const searchKeyword = searchInputEl ? searchInputEl.value.trim().toLowerCase() : '';
+        // Ambil kata kunci pencarian (sync antara top bar input dan table bar input)
+        const tableSearchInputEl = document.getElementById('olo-table-search-input');
+        const mainSearchInputEl = document.getElementById('search-olo-input');
+        
+        let searchKeyword = '';
+        if (tableSearchInputEl && tableSearchInputEl.value.trim()) {
+            searchKeyword = tableSearchInputEl.value.trim().toLowerCase();
+        } else if (mainSearchInputEl && mainSearchInputEl.value.trim()) {
+            searchKeyword = mainSearchInputEl.value.trim().toLowerCase();
+        }
 
         // Filter data berdasarkan wilayah pill aktif dan pencarian teks
         const filtered = currentLeaderboardData.filter(o => {
@@ -758,30 +765,42 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Event listeners untuk Premium Search Input & tombol clear (#search-olo-input, #clear-olo-search)
+    // Event listeners untuk Search Inputs (#search-olo-input & #olo-table-search-input) + tombol clear
     const searchOloInputEl = document.getElementById('search-olo-input');
     const clearOloSearchBtn = document.getElementById('clear-olo-search');
-    if (searchOloInputEl) {
-        searchOloInputEl.addEventListener('input', () => {
-            if (clearOloSearchBtn) {
-                if (searchOloInputEl.value.trim().length > 0) {
-                    clearOloSearchBtn.classList.remove('hidden');
-                } else {
-                    clearOloSearchBtn.classList.add('hidden');
-                }
-            }
-            renderOloLeaderboard(null);
-        });
+    const tableSearchInputEl = document.getElementById('olo-table-search-input');
+    const tableClearSearchBtn = document.getElementById('clear-olo-table-search');
+
+    function syncSearchInputs(val) {
+        if (searchOloInputEl && searchOloInputEl.value !== val) searchOloInputEl.value = val;
+        if (tableSearchInputEl && tableSearchInputEl.value !== val) tableSearchInputEl.value = val;
+        
+        const hasValue = val.trim().length > 0;
+        if (clearOloSearchBtn) clearOloSearchBtn.classList.toggle('hidden', !hasValue);
+        if (tableClearSearchBtn) tableClearSearchBtn.classList.toggle('hidden', !hasValue);
+        
+        renderOloLeaderboard(null);
     }
+
+    if (searchOloInputEl) {
+        searchOloInputEl.addEventListener('input', (e) => syncSearchInputs(e.target.value));
+    }
+    if (tableSearchInputEl) {
+        tableSearchInputEl.addEventListener('input', (e) => syncSearchInputs(e.target.value));
+    }
+
     if (clearOloSearchBtn) {
         clearOloSearchBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            if (searchOloInputEl) {
-                searchOloInputEl.value = '';
-                searchOloInputEl.focus();
-            }
-            clearOloSearchBtn.classList.add('hidden');
-            renderOloLeaderboard(null);
+            syncSearchInputs('');
+            if (searchOloInputEl) searchOloInputEl.focus();
+        });
+    }
+    if (tableClearSearchBtn) {
+        tableClearSearchBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            syncSearchInputs('');
+            if (tableSearchInputEl) tableSearchInputEl.focus();
         });
     }
 

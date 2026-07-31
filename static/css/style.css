@@ -2237,6 +2237,26 @@ h1, h2, h3, h4, h5 {
     flex-wrap: wrap;
 }
 
+.olo-table-search-box {
+    flex: 1 1 220px;
+    max-width: 320px;
+    min-width: 180px;
+}
+
+.olo-table-search-box .filter-pill-input {
+    height: 38px;
+    font-size: 0.85rem;
+    padding-left: 2.2rem;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.olo-table-search-box .filter-pill-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
 /* 1. Segmented Pill Button Group (Wilayah Filter) */
 .area-filter-group {
     display: inline-flex;
