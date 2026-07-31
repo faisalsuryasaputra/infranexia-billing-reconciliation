@@ -8,18 +8,22 @@ Output yang dihasilkan berupa arsip `.zip` lengkap berisi worksheet Excel (`.xls
 
 ## 🚀 Fitur & Keunggulan Utama
 
-- **Arsitektur Menu Sidebar 4 Terfokus**:
+- **Arsitektur Menu Sidebar 5 Terfokus**:
   - **Dashboard**: Menampilkan *Live Analytics* dengan metrik KPI, grafik tren rekonsiliasi, komposisi OLO, serta diagram mutasi layanan secara *real-time*.
   - **Otomasi Laporan (Excel)**: Khusus pemrosesan dan rekonsiliasi data mentah tagihan OLO dengan dukungan **Multi-File Upload** (mengunggah satu atau beberapa file Excel sekaligus secara paralel).
   - **Generator BA (Word/PDF)**: Pembuatan dokumen Berita Acara Rekonsiliasi resmi per OLO secara instan dan mandiri.
   - **History Laporan**: Arsip penyimpanan riwayat pelaporan berjangka panjang dengan fitur **Search (Pencarian Instan Real-time)** serta **Filter & Sorting Interaktif** berdasarkan tipe file (`XLSX`, `ZIP`) dan parameter waktu/abjad/ukuran file.
+  - **Kelola OLO (Non-IT Friendly GUI)**: Fasilitas antarmuka website mandiri untuk pengguna non-IT menambah, mengedit, dan menentukan wilayah operasional mitra OLO (**KALIMANTAN** vs **KTI**), nomor kontrak BA, dan nomor rekening secara permanen.
 - **Telkom Enterprise UI/UX & Glassmorphism**:
   - Palet warna korporat khas **Telkom Infranexia** (*Crimson Red `#e11d48`*, *Ruby Gradient*, dan *Obsidian Midnight Slate* pada Sidebar).
   - Header *Frosted Glass (Glassmorphism)* dengan avatar profil **Admin**, animasi transisi halus (*micro-animations*), kontras tombol putih murni (`#ffffff !important`), serta **3 skema warna unik pada aksi tabel** (Hijau Emerald untuk Lihat Ringkasan, Biru Royal untuk Unduh, dan Merah Crimson untuk Hapus).
 - **Arsitektur Modular (Clean Architecture)**: Dipisahkan ke dalam lapisan *Domain*, *Service*, dan *Infrastructure* dengan pemisahan tanggung jawab (*Separation of Concerns*) yang tegas serta dukungan *backward compatibility facade* pada `kode.py`.
 - **Multi-Engine Excel Loader**: Didukung oleh engine Rust berkinerja tinggi `python-calamine` dengan fallback otomatis ke `openpyxl`, menjamin pembacaan file mentah besar dalam hitungan detik tanpa *BadZipFile error*.
-- **10 OLO Resmi Terverifikasi**: Memfilter dan mengelompokkan data secara eksklusif untuk 10 OLO resmi InfraNexia:
-  - `AULIANET`, `BAGUSNET`, `COMTEL`, `CYBERNET`, `KHAMSANET`, `LINTASMAYA`, `NEXPLUS`, `TEENNET`, `TIGAPILAR`, dan `UWAIS`.
+- **Master Data OLO Dinamis & Terverifikasi (21 OLO Default)**:
+  - Tersimpan secara terstruktur di `data/olo_master.json`.
+  - **10 OLO Kalimantan Existing**: `AULIANET`, `BAGUSNET`, `COMTEL`, `CYBERNET`, `KHAMSANET`, `LINTASMAYA`, `NEXPLUS`, `TEENNET`, `TIGAPILAR`, dan `UWAIS`.
+  - **11 OLO KTI Default**: `Astrakom`, `Bnet`, `Bommakses`, `Buraq`, `Globallink`, `Jartel`, `Karsanet`, `Kotanet`, `SBJnet`, `Satunol`, dan `Yadica`.
+  - Pengguna non-IT dapat dengan mudah memindahkan OLO dari KTI ke Kalimantan (atau sebaliknya) kapan saja via GUI website.
 - **Kategorisasi Layanan & Deteksi Mutasi Otomatis**:
   - **A. Layanan Existing**: Entri layanan yang aktif sejak bulan sebelumnya (N-1). Aturan khusus: *OTC untuk Layanan Existing otomatis di-override menjadi Rp 0*, dan MRC mengikuti harga normal riwayat.
   - **B. Penambahan SSL Baru**: Entri layanan baru yang aktif pada bulan berjalan.
@@ -116,13 +120,14 @@ graph TD
 ```bash
 python app.py
 ```
-Aplikasi akan berjalan pada alamat: **[http://127.0.0.1:5000](http://127.0.0.1:5000)**
+Aplikasi akan berjalan pada alamat: **[http://127.0.0.1:5050](http://127.0.0.1:5050)**
 
 **Alur Penggunaan di Browser**:
 1. **Dashboard**: Pantau performa rekonsiliasi dan analitik visual secara *real-time*.
 2. **Otomasi Laporan**: Pilih menu ini dan unggah satu atau beberapa file Excel tagihan mentah sekaligus (*Multi-File Upload*). Klik **Mulai Pengolahan**.
 3. **Generator BA**: Gunakan menu ini untuk mencetak ulang dokumen Berita Acara Word/PDF secara mandiri.
 4. **History Laporan**: Kelola arsip laporan sebelumnya dengan memanfaatkan **pencarian cepat (Search)** atau **penyaringan tipe dokumen (Filter)**. Anda dapat melihat ringkasan (ikon hijau), mengunduh ulang file (ikon biru), atau menghapusnya dari riwayat (ikon merah).
+5. **Kelola OLO**: Gunakan menu ini untuk memantau daftar master OLO, mengubah wilayah kerja (**KALIMANTAN** / **KTI**), atau menambah mitra OLO baru secara mandiri tanpa menyentuh kodingan Python.
 
 ### 2. Menggunakan CLI / Scripting (Backward Compatible)
 
@@ -138,16 +143,19 @@ python kode.py "TIF-4 Maret 2026 - Mentah.xlsx" "Hasil_TIF4_Maret_2026.zip" [his
 
 ```text
 website-generate-tif/
-├── app.py                     # Presentation Layer: Flask Server, Upload Route, & API
+├── app.py                     # Presentation Layer: Flask Server, Upload Route, & REST API
 ├── kode.py                    # Facade Layer: Backward compatibility wrapper (65 baris)
 ├── word_helper.py             # Helper formatting Word & LibreOffice PDF
 ├── requirements.txt           # Dependensi pustaka Python
 ├── README.md                  # Dokumentasi utama proyek
 ├── issue.md                   # Spesifikasi teknis pembaruan fitur, multi-upload, & UI/UX
 │
+├── data/                      # Persistent Data Store Master OLO
+│   └── olo_master.json        # Configuration database 21 Master OLO (Kalimantan vs KTI)
+│
 ├── domain/                    # Layer 3: Core Domain & Aturan Bisnis
 │   ├── __init__.py
-│   ├── constants.py           # OLO_INFO_MAP, aturan styling, font, warna
+│   ├── constants.py           # Master OLO loader dinamis, aturan styling, font, warna
 │   └── models.py              # Struktur data entitas rekonsiliasi
 │
 ├── service/                   # Layer 2: Application Use Cases
@@ -163,12 +171,12 @@ website-generate-tif/
 │   └── doc_generator.py       # Renderer DOCX & konverter LibreOffice PDF
 │
 ├── templates/
-│   ├── index.html             # UI Dashboard Utama & Navigasi Sidebar 4 Menu
+│   ├── index.html             # UI Dashboard Utama & Navigasi Sidebar 5 Menu
 │   └── *.docx                 # Template Berita Acara Word Resmi per OLO
 │
 └── static/
     ├── css/style.css          # Telkom Enterprise Design System Vanilla CSS
-    ├── js/main.js             # Client-side interaktif, Search/Filter, Multi-Upload, Chart.js
+    ├── js/main.js             # Client-side interaktif, Search/Filter, Multi-Upload, Master OLO, Chart.js
     ├── images/                # Asset logo & favicon
     └── history/               # Folder penyimpanan file arsip .zip & .json (Tanpa Batas)
 ```
@@ -176,7 +184,7 @@ website-generate-tif/
 ---
 
 ## 📚 Dokumentasi Lanjutan
-- **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Analisis mendalam mengenai logika perombakan navigasi, multi-file upload, fitur search & filter riwayat, serta modernisasi antarmuka korporat Telkom Enterprise.
+- **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Analisis mendalam mengenai logika perombakan navigasi, multi-file upload, fitur search & filter riwayat, pengelolaan Master Data OLO GUI, serta modernisasi antarmuka korporat Telkom Enterprise.
 
 ---
 
