@@ -14,7 +14,7 @@ import zipfile
 import pandas as pd
 from openpyxl import Workbook
 
-from domain.constants import get_olo_info
+from domain.constants import get_olo_info, get_olo_area
 from infrastructure.excel_reader import load_raw, find_raw_sheet, load_alamat_lookup
 from infrastructure.history_repo import read_history_data
 from infrastructure.excel_writer import build_customer_sheet, create_summary_sheet
@@ -140,13 +140,10 @@ class ReconciliationService:
             df["KETERANGAN MUTASI"] = "Data N-1 Tidak Tersedia"
             df["KETERANGAN_PERUBAHAN"] = "-"
 
-        # 6. FILTER VALIDASI OLO: Hanya proses OLO yang terdaftar di master data OLO_INFO_MAP
+        # 6. PENANDAAN AREA WILAYAH OLO: Kalimantan (10 OLO Existing) vs Kawasan Timur Indonesia (KTI)
+        # Sesuai arahan baru, seluruh OLO dipertahankan (tidak dibuang/filter), dan dinotasikan wilayahnya.
         if "OLO" in df.columns:
-            valid_indices = []
-            for idx, row in df.iterrows():
-                if get_olo_info(row.get("OLO", "")):
-                    valid_indices.append(idx)
-            df = df.loc[valid_indices]
+            df["AREA"] = df["OLO"].apply(lambda x: get_olo_area(str(x)))
 
         # 7. Hitung total setelah deduplikasi
         total_setelah_dedup = 0
@@ -177,12 +174,13 @@ class ReconciliationService:
                 # Bangun worksheet khusus pelanggan untuk OLO ini
                 info = build_customer_sheet(wb, str(olo), df_a, df_b, df_c, alamat_map, period_label)
                 info["olo"] = str(olo)
+                info["area"] = get_olo_area(str(olo))
                 info["dropped"] = int(dropped_per_olo.get(olo, 0))
                 summary_rows.append(info)
 
                 out_dir = os.path.dirname(out_path)
-                # 9. GENERATE BERITA ACARA (DOCX / PDF) jika fitur diaktifkan
-                if generate_ba:
+                # 9. GENERATE BERITA ACARA (DOCX / PDF): Hanya untuk 10 OLO Area KALIMANTAN
+                if generate_ba and get_olo_area(str(olo)) == "KALIMANTAN":
                     docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
                     files_to_zip.extend(docs)
 
@@ -273,6 +271,11 @@ class ReconciliationService:
         if out_dir is None:
             out_dir = os.path.dirname(excel_path) or "/tmp"
 
+        if isinstance(excel_path, (list, tuple)):
+            if not excel_path:
+                raise ValueError("Daftar file Excel kosong.")
+            excel_path = excel_path[0]
+
         target_xlsx = excel_path
         tmp_extract_dir = None
 
@@ -291,12 +294,12 @@ class ReconciliationService:
         xl = pd.ExcelFile(target_xlsx, engine=eng)
         sheet_names = xl.sheet_names
 
-        # Tentukan daftar mitra yang diproses (semua atau sebagian sesuai pilihan user)
+        # Tentukan daftar mitra yang diproses (hanya 10 OLO Area Kalimantan)
         all_olos = list(OLO_INFO_MAP.keys())
         if not selected_olos:
             target_olos = all_olos
         else:
-            target_olos = [o.upper().strip() for o in selected_olos]
+            target_olos = [o.upper().strip() for o in selected_olos if get_olo_area(o) == "KALIMANTAN"]
 
         docs_generated = []
         for olo in target_olos:

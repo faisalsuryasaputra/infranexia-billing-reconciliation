@@ -1,69 +1,56 @@
-# [FEATURE & UI/UX ENHANCEMENT] Perombakan Arsitektur Menu, Multi-Upload, Fitur Search/Filter History, & UI/UX Enterprise Telkom Infranexia
+# [FEATURE & ARCHITECTURE] Integrasi Sistem AI Agent Skills (`.agents/skills`) untuk Standardisasi Desain, Anti-AI-Slop, & Kualitas Kode Enterprise
 
 ## 📋 Deskripsi Singkat
-Issue ini merangkum serangkaian pembaruan besar (*major update*) pada aplikasi **Web Generate BA & Rekonsiliasi OLO Telkom Infranexia**. Pembaruan mencakup perombakan struktur navigasi menu, peningkatan fitur pemrosesan laporan, penambahan fitur pencarian & penyaringan riwayat, serta modernisasi tampilan antarmuka (UI/UX) agar profesional, elegan, dan sesuai dengan identitas visual korporat Telkom.
+Issue ini mendokumentasikan penambahan dan integrasi **15 AI Agent Skills** ke dalam repositori pada direktori `.agents/skills/`. Integrasi ini bertujuan untuk memberikan panduan, aturan, serta kapabilitas khusus bagi AI coding assistant dalam mengembangkan antarmuka (UI/UX), arsitektur sistem, sintaks kode tanpa *placeholder*, hingga standardisasi identitas visual korporat Telkom InfraNexia yang premium dan anti-*AI slop*.
 
 ---
 
-## 🚀 Ringkasan Perubahan & Fitur Baru
+## 🚀 Daftar AI Agent Skills yang Ditambahkan
 
-### 1. Restrukturisasi Menu Sidebar & Multi-File Upload Excel
-- **Pemisahan Navigasi**: Menu aplikasi kini dibagi menjadi 4 bagian terfokus di Sidebar:
-  - **Dashboard**: Menampilkan *Live Analytics* dan performa rekonsiliasi secara *real-time*.
-  - **Otomasi Laporan (Excel)**: Khusus untuk pemrosesan dan rekonsiliasi data mentah tagihan OLO.
-  - **Generator BA (Word/PDF)**: Khusus untuk pembuatan Berita Acara secara otomatis.
-  - **History Laporan**: Manajemen arsip dan riwayat pemrosesan dokumen.
-- **Multi-File Upload**: Fitur *upload* Excel kini mendukung multi-file (`multiple`), memungkinkan pengguna mengunggah beberapa file Excel sekaligus (misal per OLO secara terpisah).
+### 1. 🎨 UI/UX & Design Systems
+- **`design-taste-frontend`**: Panduan *anti-slop frontend* untuk pembangunan landing page, aplikasi web, dan *redesign* yang konsisten dengan sistem desain nyata.
+- **`design-taste-frontend-v1`**: Versi preserved dari v1 taste skill untuk kompatibilitas ke belakang.
+- **`high-end-visual-design`**: Standardisasi desain ala agensi kelas atas (tipografi premium, *spacing*, bayangan berganda, kartu melengkung, serta animasi halus).
+- **`minimalist-ui`**: Desain bersih bergaya editorial dengan palet monokrom hangat, kontras tipografi, dan *bento grid*.
+- **`industrial-brutalist-ui`**: Antarmuka bertema mekanikal dan terminal militer untuk dasbor data padat.
+- **`stitch-design-taste`**: Sistem desain semantik untuk Google Stitch yang mengenerasi panduan `DESIGN.md`.
 
-### 2. Fitur Search & Filter pada Halaman History
-- **Pencarian Cepat (Real-time Search)**: Menambahkan input pencarian instan berdasarkan nama file laporan tanpa perlu *reload* halaman.
-- **Filter Tipe File**: Filter interaktif berdasarkan tipe dokumen (`Semua Tipe`, `XLSX / Excel`, `ZIP / Berita Acara`).
-- **Pengurutan (Sorting)**: Fitur pengurutan data riwayat berdasarkan waktu (*Terbaru / Terlama*), abjad nama file (*A-Z*), serta ukuran file.
+### 2. ⚡ Kualitas Kode & Anti-AI-Slop
+- **`full-output-enforcement`**: Melarang penggunaan *placeholder* (seperti `// TODO` atau kode terpotong), memaksakan keluaran kode utuh dan siap pakai.
+- **`no-ai-slop`**: Menghilangkan pola penulisan generik khas AI agar bahasa dan pesan terasa lebih alami dan langsung.
+- **`redesign-existing-projects`**: Panduan *upgrade* aplikasi eksisting ke standar UI agensi premium tanpa merusak fungsionalitas utama backend.
 
-### 3. Modernisasi Desain Visual & Sistem Tokoh Warna (Enterprise Design System)
-- **Palet Warna Corporate Telkom**:
-  - Mengganti warna biru generik dengan **Telkom Crimson Red (`#e11d48`)** & gradien Ruby sebagai warna primer.
-  - Menggunakan **Obsidian Midnight Slate (`#0b1120` hingga `#0f172a`)** pada tampilan Sidebar agar tampak kokoh dan elegan.
-- **Frosted Glass Top Bar (Glassmorphism)**:
-  - Header aplikasi menerapkan efek transparan *frosted glass* (`backdrop-filter: blur(16px)`) yang tetap halus ketika halaman digulir.
-  - Tampilan nama pengguna diperbarui menjadi **Admin** dengan profil avatar bergradien modern.
-- **Elevasi & Micro-Animations**:
-  - Semua kartu (*kpi-card, stat-card, clean-card*) dilengkapi sudut melengkung modern (`16px`), bayangan lembut berganda, dan transisi angkat halus saat *hover*.
-  - Menambahkan animasi masuk (*fade-in slide-up*) pada setiap elemen UI agar terasa dinamis dan responsif.
-
-### 4. Perbaikan Kontras Teks & Diferensiasi Warna Aksi Tabel
-- **Kontras Tombol Utama (`.btn-primary`)**:
-  - Memastikan teks pada tombol utama seperti **"Mulai Pengolahan →"** menggunakan warna **putih murni (`#ffffff !important`)**, baik dalam kondisi aktif maupun nonaktif (*disabled*), sehingga sangat jelas dibaca di atas latar belakang merah.
-- **Diferensiasi Warna Kolom AKSI di Tabel History**:
-  - Membedakan skema warna 3 tombol aksi agar intuitif dan tidak tertukar:
-    - 👁️ **Lihat Ringkasan (Preview)**: Menggunakan **Hijau Emerald (`#059669`)** dengan latar *mint* (`#ecfdf5`).
-    - 📥 **Unduh File (Download)**: Menggunakan **Biru Royal (`#2563eb`)** dengan latar biru muda (`#eff6ff`).
-    - 🗑️ **Hapus (Delete)**: Menggunakan **Merah Danger (`#ef4444`)** dengan latar merah muda (`#fef2f2`).
-  - Setiap ikon SVG mewarisi warna spesifik tombol (`stroke: currentColor`) dan beralih menjadi putih saat kursor disorot (*hover*).
-
-### 5. Sticky Sidebar & Filter Pemilihan Bulan pada Live Analytics
-- **Sticky Sidebar Statis**: Menu **Sidebar** kini menerapkan properti `position: sticky; top: 0; height: 100vh; overflow-y: auto;` sehingga posisinya tetap statis di sebelah kiri layar ketika pengguna menggulir halaman panjang ke bawah.
-- **Selector Periode Rekonsiliasi (Month Selector)**: Menambahkan *dropdown* interaktif pada header **Live Analytic TIF-4** (`#analytic-period-selector`).
-  - Pengguna dapat memilih dan menampilkan data statistik pada bulan apa saja secara spesifik (misal *April 2026*, *Maret 2026*, *Februari 2026*, atau *Januari 2026*).
-  - Pilihan bulan secara otomatis memperbarui seluruh 4 Kartu KPI (*Total Hasil Rekonsiliasi*, *Growth vs bulan lalu*, *Total SSL*, *Penghematan Dedup*, *Statistik Mutasi*), grafik *Doughnut* komposisi OLO, serta tabel *Leaderboard* per operator secara real-time tanpa latensi.
+### 3. 🖼️ Generasi Visual, Image-to-Code, & Visual Identity
+- **`brandkit`**: Pembuatan papan panduan merek, identitas visual, dan sistem logo korporat yang minimalis dan sinematik.
+- **`image-to-code`**: Analisis gambar desain dan konversi presisi dari gambar ke kode antarmuka web.
+- **`imagegen-frontend-web`**: Pengarahan gambar landing page dan elemen visual per seksi secara konsisten.
+- **`imagegen-frontend-mobile`**: Pengarahan konsep layar aplikasi *mobile-native* (iOS/Android).
+- **`gpt-taste`**: Perancangan struktur tata letak AIDA, tipografi editorial lebar, dan *micro-animation* tingkat tinggi.
+- **`hallmark`**: Skill audit dan ekstraksi desain dari URL/screenshot untuk rekonstruksi tampilan yang konsisten.
 
 ---
 
-## 📁 Daftar File yang Dimodifikasi
-- `app.py`: Penyempurnaan rute dan integrasi multi-file upload serta histori.
-- `service/reconciliation.py` & `infrastructure/excel_reader.py`: Peningkatan logika pengolahan data OLO dan dukungan multi-sheet / multi-file.
-- `templates/index.html`: Pembaruan struktur tata letak UI, navigasi sidebar, avatar Top Bar (`Admin`), input search/filter histori, dan kelas tombol aksi.
-- `static/css/style.css`: Implementasi *Telkom Enterprise Design System*, *glassmorphism*, *micro-animations*, perbaikan kontras teks tombol, serta diferensiasi warna tombol aksi tabel.
-- `static/js/main.js`: Logika interaktif filter/search riwayat, penanganan *multi-upload*, konfigurasi warna grafik *Chart.js* (Crimson & Slate), serta pelepasan style inline pada tombol aksi tabel.
-- `word_helper.py`: Penyesuaian pendukung pembuatan dokumen Berita Acara.
+## 📁 Struktur Direktori Tambahan
+- `.agents/skills/`
+  - `brandkit/SKILL.md`
+  - `design-taste-frontend/SKILL.md`
+  - `design-taste-frontend-v1/SKILL.md`
+  - `full-output-enforcement/SKILL.md`
+  - `gpt-taste/SKILL.md`
+  - `hallmark/SKILL.md`
+  - `high-end-visual-design/SKILL.md`
+  - `image-to-code/SKILL.md`
+  - `imagegen-frontend-mobile/SKILL.md`
+  - `imagegen-frontend-web/SKILL.md`
+  - `industrial-brutalist-ui/SKILL.md`
+  - `minimalist-ui/SKILL.md`
+  - `no-ai-slop/SKILL.md`
+  - `redesign-existing-projects/SKILL.md`
+  - `stitch-design-taste/SKILL.md`
 
 ---
 
-## ✅ Checklist Verifikasi
-- [x] Test multi-upload file Excel di menu Otomasi Laporan.
-- [x] Validasi fungsi pencarian (*search*) dan penyaringan (*filter*) di tabel History Laporan.
-- [x] Verifikasi kontras teks tombol utama (`Mulai Pengolahan`) berwarna putih pada mode *enabled* dan *disabled*.
-- [x] Pastikan warna ketiga ikon aksi pada tabel History berbeda (Hijau untuk Lihat, Biru untuk Unduh, Merah untuk Hapus).
-- [x] Verifikasi fitur Sticky Sidebar statis saat scroll ke bawah.
-- [x] Verifikasi filter pemilihan bulan pada Dashboard Live Analytics.
-- [x] Pemeriksaan sintaks Python (`py_compile`) dan responsivitas antarmuka.
+## ✅ Manfaat Integrasi
+1. **Konsistensi Visual**: Mencegah tampilan antarmuka terlihat generik atau murah.
+2. **Kualitas Kode**: Memastikan AI selalu menghasilkan kode lengkap (*unabridged*) tanpa bagian yang terpotong.
+3. **Efisiensi Pengembangan**: Mempercepat proses iterasi fitur baru, *redesign*, serta otomatisasi pembuatan dokumen Berita Acara (BA) dan Rekonsiliasi TIF-4.
