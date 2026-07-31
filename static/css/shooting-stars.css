@@ -21,17 +21,18 @@
     overflow: hidden;
     background: linear-gradient(180deg, #f8fbff 0%, #eaf4ff 52%, #f8fbff 100%);
     isolation: isolate;
-    transition: left 0.3s ease-in-out;
+    transition: left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.infranexia-sidebar.collapsed ~ .infranexia-main-wrapper .shooting-stars-page-bg {
+    left: 70px !important;
 }
 
 @media (max-width: 992px) {
-    .shooting-stars-page-bg {
-        left: 0;
+    .shooting-stars-page-bg,
+    .infranexia-sidebar.collapsed ~ .infranexia-main-wrapper .shooting-stars-page-bg {
+        left: 0 !important;
     }
-}
-
-.infranexia-main-wrapper.sidebar-collapsed .shooting-stars-page-bg {
-    left: 0;
 }
 
 /* Ensure page sections are transparent so full-page shooting stars background shines through */

@@ -1,5 +1,6 @@
 import tempfile
 import os
+import json
 import re
 import shutil
 from flask import Flask, request, render_template, send_file, jsonify, after_this_request
@@ -35,15 +36,7 @@ def index():
 def favicon():
     return send_file(os.path.join(app.static_folder, 'images', 'favicon.ico'), mimetype='image/x-icon')
 
-@app.route('/api/olos', methods=['GET'])
-def get_olos():
-    """
-    API Endpoint: Mengambil daftar nama seluruh mitra OLO resmi yang terdaftar
-    pada master data (domain/constants.py -> OLO_INFO_MAP).
-    Digunakan oleh frontend untuk menampilkan pilihan filter mitra di modal Berita Acara.
-    """
-    from domain.constants import OLO_INFO_MAP
-    return jsonify(list(OLO_INFO_MAP.keys()))
+
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
@@ -406,6 +399,86 @@ def delete_history(name):
     if deleted:
         return jsonify({'success': True})
     return jsonify({'error': 'File tidak ditemukan'}), 404
+
+# ==============================================================================
+# API ENDPOINTS FOR MASTER DATA OLO MANAGEMENT (NON-IT FRIENDLY)
+# ==============================================================================
+
+@app.route('/api/olos', methods=['GET'])
+def get_master_olos():
+    """Mengambil daftar seluruh Master OLO beserta wilayahnya."""
+    from domain.constants import load_dynamic_olo_list
+    olos = load_dynamic_olo_list()
+    return jsonify({'success': True, 'olos': olos})
+
+
+@app.route('/api/olos', methods=['POST'])
+def save_master_olo():
+    """Menambah atau memperbarui entri OLO baru (Nama, Wilayah KALIMANTAN/KTI, Kontrak, Rekening)."""
+    try:
+        data = request.json or {}
+        name = str(data.get('name', '')).strip()
+        area = str(data.get('area', 'KALIMANTAN')).strip().upper()
+        kontrak = str(data.get('kontrak', '')).strip()
+        account = str(data.get('account', '')).strip()
+        
+        if not name:
+            return jsonify({'error': 'Nama OLO wajib diisi'}), 400
+            
+        if area not in ['KALIMANTAN', 'KTI']:
+            return jsonify({'error': 'Wilayah harus KALIMANTAN atau KTI'}), 400
+
+        from domain.constants import MASTER_JSON_PATH, load_dynamic_olo_list
+        olos = load_dynamic_olo_list()
+        
+        existing = False
+        for item in olos:
+            if item.get('name', '').upper() == name.upper():
+                item['name'] = name
+                item['area'] = area
+                if kontrak: item['kontrak'] = kontrak
+                if account: item['account'] = account
+                existing = True
+                break
+                
+        if not existing:
+            olos.append({
+                'name': name,
+                'area': area,
+                'kontrak': kontrak or f"000/{area}/2026",
+                'account': account or "-",
+                'aliases': [name]
+            })
+
+        os.makedirs(os.path.dirname(MASTER_JSON_PATH), exist_ok=True)
+        with open(MASTER_JSON_PATH, 'w', encoding='utf-8') as f:
+            json.dump({'olos': olos}, f, indent=2)
+
+        return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil disimpan!'})
+    except Exception as e:
+        return jsonify({'error': f'Gagal menyimpan OLO: {str(e)}'}), 500
+
+
+@app.route('/api/olos/<name>', methods=['DELETE'])
+def delete_master_olo(name):
+    """Menghapus entri Master OLO."""
+    try:
+        name = name.strip()
+        from domain.constants import MASTER_JSON_PATH, load_dynamic_olo_list
+        olos = load_dynamic_olo_list()
+        
+        new_olos = [item for item in olos if item.get('name', '').upper() != name.upper()]
+        
+        if len(new_olos) == len(olos):
+            return jsonify({'error': f'Mitra OLO {name} tidak ditemukan'}), 404
+            
+        with open(MASTER_JSON_PATH, 'w', encoding='utf-8') as f:
+            json.dump({'olos': new_olos}, f, indent=2)
+            
+        return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil dihapus'})
+    except Exception as e:
+        return jsonify({'error': f'Gagal menghapus OLO: {str(e)}'}), 500
+
 
 if __name__ == '__main__':
     # Running locally (menggunakan port 5050 untuk menghindari konflik dengan macOS AirPlay Receiver di port 5000)

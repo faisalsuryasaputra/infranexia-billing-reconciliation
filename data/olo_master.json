@@ -1,0 +1,151 @@
+{
+  "olos": [
+    {
+      "name": "AULIA SENTRAL MULTIDATA",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.0716/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2498471966",
+      "aliases": ["AULIA", "AULIANET"]
+    },
+    {
+      "name": "BORNEO BROADBAND TECHNOLOGY",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.03/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473781",
+      "aliases": ["BORNEO", "BAGUSNET"]
+    },
+    {
+      "name": "COMTELINDO",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.0719/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2499667093",
+      "aliases": ["COMTEL"]
+    },
+    {
+      "name": "CYBERINDO TELEKOMUNIKASI BORNEO",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.0718/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2499768894",
+      "aliases": ["CYBER", "CYBERNET"]
+    },
+    {
+      "name": "KHAZANAH MEDIA NETWORK NUSANTARA",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.04/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473849",
+      "aliases": ["KHAMSANET"]
+    },
+    {
+      "name": "LINTASMAYA MULTI MEDIA",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.01/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473915",
+      "aliases": ["LINTASMAYA"]
+    },
+    {
+      "name": "NEXUS INDONESIA PLUS",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.0717/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2499768738",
+      "aliases": ["NEXUS", "NEXPLUS"]
+    },
+    {
+      "name": "TELEKOMUNIKASI NETWORK NUSANTARA",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.05/HK810/JIFC-0400000/III/2025",
+      "account": "2-2407473980",
+      "aliases": ["TNN", "TEENNET"]
+    },
+    {
+      "name": "TIGA PILAR BANUA",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.02/HK810/JIFC-04000000/III/2025",
+      "account": "2-2407474045",
+      "aliases": ["TIGA PILAR", "TIGAPILAR"]
+    },
+    {
+      "name": "UWAIS BORNEO GROUP",
+      "area": "KALIMANTAN",
+      "kontrak": "K.Tel.0722/HK810/JIFC-0400000/VII/2025",
+      "account": "2-2498471911",
+      "aliases": ["UWAIS"]
+    },
+    {
+      "name": "Astrakom",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["ASTRAKOM"]
+    },
+    {
+      "name": "Bnet",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["BNET"]
+    },
+    {
+      "name": "Bommakses",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["BOMMAKSES"]
+    },
+    {
+      "name": "Buraq",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["BURAQ"]
+    },
+    {
+      "name": "Globallink",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["GLOBALLINK"]
+    },
+    {
+      "name": "Jartel",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["JARTEL"]
+    },
+    {
+      "name": "Karsanet",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["KARSANET"]
+    },
+    {
+      "name": "Kotanet",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["KOTANET"]
+    },
+    {
+      "name": "SBJnet",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["SBJNET"]
+    },
+    {
+      "name": "Satunol",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["SATUNOL"]
+    },
+    {
+      "name": "Yadica",
+      "area": "KTI",
+      "kontrak": "000/KTI/2026",
+      "account": "-",
+      "aliases": ["YADICA"]
+    }
+  ]
+}
