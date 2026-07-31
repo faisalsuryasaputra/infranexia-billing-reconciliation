@@ -1074,10 +1074,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const resOlo = await fetch('/api/olos');
-            const olos = await resOlo.json();
+            const dataOlo = await resOlo.json();
+            const rawOlos = Array.isArray(dataOlo) ? dataOlo : (dataOlo.olos || []);
             if (oloCheckboxGrid && oloCheckboxGrid.children.length === 0) {
                 oloCheckboxGrid.innerHTML = '';
-                olos.forEach(oloName => {
+                rawOlos.forEach(item => {
+                    const oloName = typeof item === 'string' ? item : (item.name || '');
+                    if (!oloName) return;
                     const label = document.createElement('label');
                     label.className = 'olo-checkbox-item checked';
                     label.innerHTML = `

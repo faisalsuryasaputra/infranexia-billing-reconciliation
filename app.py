@@ -36,15 +36,7 @@ def index():
 def favicon():
     return send_file(os.path.join(app.static_folder, 'images', 'favicon.ico'), mimetype='image/x-icon')
 
-@app.route('/api/olos', methods=['GET'])
-def get_olos():
-    """
-    API Endpoint: Mengambil daftar nama seluruh mitra OLO resmi yang terdaftar
-    pada master data (domain/constants.py -> OLO_INFO_MAP).
-    Digunakan oleh frontend untuk menampilkan pilihan filter mitra di modal Berita Acara.
-    """
-    from domain.constants import OLO_INFO_MAP
-    return jsonify(list(OLO_INFO_MAP.keys()))
+
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
