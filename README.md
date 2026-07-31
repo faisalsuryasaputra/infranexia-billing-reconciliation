@@ -120,13 +120,14 @@ graph TD
 ```bash
 python app.py
 ```
-Aplikasi akan berjalan pada alamat: **[http://127.0.0.1:5000](http://127.0.0.1:5000)**
+Aplikasi akan berjalan pada alamat: **[http://127.0.0.1:5050](http://127.0.0.1:5050)**
 
 **Alur Penggunaan di Browser**:
 1. **Dashboard**: Pantau performa rekonsiliasi dan analitik visual secara *real-time*.
 2. **Otomasi Laporan**: Pilih menu ini dan unggah satu atau beberapa file Excel tagihan mentah sekaligus (*Multi-File Upload*). Klik **Mulai Pengolahan**.
 3. **Generator BA**: Gunakan menu ini untuk mencetak ulang dokumen Berita Acara Word/PDF secara mandiri.
 4. **History Laporan**: Kelola arsip laporan sebelumnya dengan memanfaatkan **pencarian cepat (Search)** atau **penyaringan tipe dokumen (Filter)**. Anda dapat melihat ringkasan (ikon hijau), mengunduh ulang file (ikon biru), atau menghapusnya dari riwayat (ikon merah).
+5. **Kelola OLO**: Gunakan menu ini untuk memantau daftar master OLO, mengubah wilayah kerja (**KALIMANTAN** / **KTI**), atau menambah mitra OLO baru secara mandiri tanpa menyentuh kodingan Python.
 
 ### 2. Menggunakan CLI / Scripting (Backward Compatible)
 
@@ -142,16 +143,19 @@ python kode.py "TIF-4 Maret 2026 - Mentah.xlsx" "Hasil_TIF4_Maret_2026.zip" [his
 
 ```text
 website-generate-tif/
-├── app.py                     # Presentation Layer: Flask Server, Upload Route, & API
+├── app.py                     # Presentation Layer: Flask Server, Upload Route, & REST API
 ├── kode.py                    # Facade Layer: Backward compatibility wrapper (65 baris)
 ├── word_helper.py             # Helper formatting Word & LibreOffice PDF
 ├── requirements.txt           # Dependensi pustaka Python
 ├── README.md                  # Dokumentasi utama proyek
 ├── issue.md                   # Spesifikasi teknis pembaruan fitur, multi-upload, & UI/UX
 │
+├── data/                      # Persistent Data Store Master OLO
+│   └── olo_master.json        # Configuration database 21 Master OLO (Kalimantan vs KTI)
+│
 ├── domain/                    # Layer 3: Core Domain & Aturan Bisnis
 │   ├── __init__.py
-│   ├── constants.py           # OLO_INFO_MAP, aturan styling, font, warna
+│   ├── constants.py           # Master OLO loader dinamis, aturan styling, font, warna
 │   └── models.py              # Struktur data entitas rekonsiliasi
 │
 ├── service/                   # Layer 2: Application Use Cases
@@ -167,12 +171,12 @@ website-generate-tif/
 │   └── doc_generator.py       # Renderer DOCX & konverter LibreOffice PDF
 │
 ├── templates/
-│   ├── index.html             # UI Dashboard Utama & Navigasi Sidebar 4 Menu
+│   ├── index.html             # UI Dashboard Utama & Navigasi Sidebar 5 Menu
 │   └── *.docx                 # Template Berita Acara Word Resmi per OLO
 │
 └── static/
     ├── css/style.css          # Telkom Enterprise Design System Vanilla CSS
-    ├── js/main.js             # Client-side interaktif, Search/Filter, Multi-Upload, Chart.js
+    ├── js/main.js             # Client-side interaktif, Search/Filter, Multi-Upload, Master OLO, Chart.js
     ├── images/                # Asset logo & favicon
     └── history/               # Folder penyimpanan file arsip .zip & .json (Tanpa Batas)
 ```
@@ -180,7 +184,7 @@ website-generate-tif/
 ---
 
 ## 📚 Dokumentasi Lanjutan
-- **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Analisis mendalam mengenai logika perombakan navigasi, multi-file upload, fitur search & filter riwayat, serta modernisasi antarmuka korporat Telkom Enterprise.
+- **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Analisis mendalam mengenai logika perombakan navigasi, multi-file upload, fitur search & filter riwayat, pengelolaan Master Data OLO GUI, serta modernisasi antarmuka korporat Telkom Enterprise.
 
 ---
 
