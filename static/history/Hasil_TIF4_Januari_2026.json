@@ -1,0 +1,237 @@
+{
+  "total_mentah": 1495428677.419355,
+  "total_setelah_dedup": 1495428677.419355,
+  "total_hasil": 1495428677.419355,
+  "per_olo": [
+    {
+      "sheet": "TIF-4 Astrakom",
+      "olo": "Astrakom",
+      "record_existing": 3,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 AULIANET",
+      "olo": "AULIANET",
+      "record_existing": 30,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Bagusnet",
+      "olo": "Bagusnet",
+      "record_existing": 38,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Bnet",
+      "olo": "Bnet",
+      "record_existing": 22,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Bommakses",
+      "olo": "Bommakses",
+      "record_existing": 17,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Buraq",
+      "olo": "Buraq",
+      "record_existing": 19,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 COMTEL",
+      "olo": "COMTEL",
+      "record_existing": 4,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 CPM",
+      "olo": "CPM",
+      "record_existing": 30,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 CYBERNET",
+      "olo": "CYBERNET",
+      "record_existing": 22,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Globallink",
+      "olo": "Globallink",
+      "record_existing": 163,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Jartel",
+      "olo": "Jartel",
+      "record_existing": 35,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Karsanet",
+      "olo": "Karsanet",
+      "record_existing": 27,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Khamsanet",
+      "olo": "Khamsanet",
+      "record_existing": 157,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Kotanet",
+      "olo": "Kotanet",
+      "record_existing": 81,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Lintasmaya",
+      "olo": "Lintasmaya",
+      "record_existing": 114,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 NEXPLUS",
+      "olo": "NEXPLUS",
+      "record_existing": 31,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Satunol",
+      "olo": "Satunol",
+      "record_existing": 32,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 SBJnet",
+      "olo": "SBJnet",
+      "record_existing": 85,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Speednet",
+      "olo": "Speednet",
+      "record_existing": 101,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Teennet",
+      "olo": "Teennet",
+      "record_existing": 80,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 TigaPilar",
+      "olo": "TigaPilar",
+      "record_existing": 68,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 UWAIS",
+      "olo": "UWAIS",
+      "record_existing": 16,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    },
+    {
+      "sheet": "TIF-4 Yadica",
+      "olo": "Yadica",
+      "record_existing": 109,
+      "record_ao": 0,
+      "upgrade": 0,
+      "downgrade": 0,
+      "deactivate": 0,
+      "dropped": 0
+    }
+  ]
+}

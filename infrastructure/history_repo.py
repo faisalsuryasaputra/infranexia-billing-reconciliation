@@ -43,6 +43,17 @@ def read_history_data(history_path):
         if not os.path.exists(history_path):
             return history_dict
 
+        if os.path.isdir(history_path):
+            candidates = [
+                os.path.join(history_path, f)
+                for f in os.listdir(history_path)
+                if (f.endswith('.xlsx') or f.endswith('.zip')) and not f.startswith('~$') and f.startswith('Hasil_TIF4_')
+            ]
+            if not candidates:
+                return history_dict
+            candidates.sort(key=lambda x: os.path.getmtime(x), reverse=True)
+            history_path = candidates[0]
+
         xl = None
         if history_path.endswith(".zip"):
             with zipfile.ZipFile(history_path, "r") as z:
