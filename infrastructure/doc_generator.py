@@ -181,32 +181,39 @@ def convert_docx_to_pdf(docx_path, out_dir):
     return None
 
 
+def load_pihak1_config():
+    """Membaca konfigurasi Pejabat Pihak 1 (Telkom) dari data/pihak1_config.json."""
+    import json
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    config_path = os.path.join(root_dir, "data", "pihak1_config.json")
+    defaults = {
+        "nama": "Affandhi Arief",
+        "jabatan": "Manager Sales Support & Commercial Kalimantan",
+        "perusahaan": "PT TELKOM INFRASTRUKTUR INDONESIA",
+        "alamat": "Jl. MT Haryono No.169 Balikpapan"
+    }
+    if os.path.exists(config_path):
+        try:
+            with open(config_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return {**defaults, **data}
+        except Exception:
+            pass
+    return defaults
+
+
 def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lookup_file=None):
     """
     Generator utama Berita Acara (BA) untuk seluruh OLO yang ada dalam DataFrame.
-    
-    Alur Kerja (Junior Programmer Workflow):
-    1. Membagi data per mitra OLO (df.groupby("OLO")).
-    2. Mencari template .docx yang sesuai di folder 'templates' berdasarkan nama atau alias OLO.
-    3. Mengisi tag dinamis di template menggunakan DocxTemplate (docxtpl) dan replace_dates_in_doc.
-    4. Menambahkan tabel layout rincian layanan pelanggan menggunakan word_helper.
-    5. Menyimpan file .docx dan mengonversi ke .pdf menggunakan LibreOffice.
-    
-    Parameter:
-        df (pd.DataFrame): DataFrame hasil rekonsiliasi.
-        period_label (str): Label periode (misal: "PERIODE PENAGIHAN - USAGE APRIL 2026 -").
-        output_dir (str): Direktori penyimpanan keluaran.
-        templates_dir (str): Direktori lokasi file template Word.
-        alamat_lookup_file (Optional[str]): Referensi alamat untuk lampiran.
-    
-    Return:
-        List[str]: Daftar lengkap path file .docx dan .pdf yang berhasil dibuat.
     """
     alamat_map = load_alamat_lookup(alamat_lookup_file)
     generated_files = []
 
     if "OLO" not in df.columns:
         return generated_files
+
+    pihak1 = load_pihak1_config()
+    master_template_path = os.path.join(templates_dir, "MASTER_BA_TEMPLATE.docx")
 
     for olo, df_olo in df.groupby("OLO", sort=True):
         df_a = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Existing"]
@@ -218,6 +225,7 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
             aliases = olo_info.get("aliases", [])
             template_name = aliases[-1] if aliases else str(olo).upper().replace(" ", "")
             template_path = os.path.join(templates_dir, f"TIF4_BA-REKON_{template_name}_TEMPLATE.docx")
+            
             if not os.path.exists(template_path) and aliases:
                 for alias in reversed(aliases):
                     cand = os.path.join(templates_dir, f"TIF4_BA-REKON_{alias}_TEMPLATE.docx")
@@ -226,19 +234,57 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
                         template_name = alias
                         break
 
+            # Fallback ke MASTER_BA_TEMPLATE.docx jika template spesifik OLO tidak ada
+            if not os.path.exists(template_path) and os.path.exists(master_template_path):
+                template_path = master_template_path
+
             if os.path.exists(template_path):
                 doc = DocxTemplate(template_path)
-                context = {
-                    "TANGGAL_SENIN_PERTAMA": get_first_monday(" ".join(period_label.replace("PERIODE PENAGIHAN", "").replace("USAGE", "").split()[-2:]) if len(period_label.split()) > 2 else period_label),
-                }
+                
                 parts = period_label.split()
+                date_input = period_label
                 if len(parts) >= 6:
-                    context["TANGGAL_SENIN_PERTAMA"] = get_first_monday(f"{parts[2]} {parts[3]}")
+                    date_input = f"{parts[2]} {parts[3]}"
+                
+                tanggal_senin_pertama = get_first_monday(date_input)
+
+                # Context dinamis untuk Master Template
+                kontrak_no = olo_info.get("kontrak", "000/KTI/2026")
+                cust_account = olo_info.get("account", "-")
+                pihak2_nama = olo_info.get("pihak2_nama", "Direktur")
+                pihak2_jabatan = olo_info.get("pihak2_jabatan", "Direktur")
+                
+                p2_pt = olo_info.get("pihak2_perusahaan", "")
+                if not p2_pt:
+                    raw_name = str(olo).strip()
+                    p2_pt = raw_name if raw_name.upper().startswith("PT") else f"PT {raw_name}"
+                
+                pihak2_alamat = olo_info.get("pihak2_alamat", "Jl. Poros Utama Kalimantan")
+
+                context = {
+                    "TANGGAL_SENIN_PERTAMA": tanggal_senin_pertama,
+                    "NOMOR_KONTRAK": kontrak_no,
+                    "CUSTOMER_ACCOUNT": cust_account,
+                    "PERIODE_TAGIHAN": period_label.upper(),
+                    "PIHAK1_NAMA": pihak1.get("nama", "Affandhi Arief"),
+                    "PIHAK1_JABATAN": pihak1.get("jabatan", "Manager Sales Support & Commercial Kalimantan"),
+                    "PIHAK1_PERUSAHAAN": pihak1.get("perusahaan", "PT TELKOM INFRASTRUKTUR INDONESIA"),
+                    "PIHAK1_ALAMAT": pihak1.get("alamat", "Jl. MT Haryono No.169 Balikpapan"),
+                    "PIHAK2_NAMA": pihak2_nama,
+                    "PIHAK2_JABATAN": pihak2_jabatan,
+                    "PIHAK2_PERUSAHAAN": p2_pt,
+                    "PIHAK2_ALAMAT": pihak2_alamat,
+                    "HARI": "Senin",
+                    "TANGGAL_TEKS": "Empat",
+                    "BULAN_TEKS": "Mei",
+                    "TAHUN_TEKS": "Dua Ribu Dua Puluh Enam",
+                    "TANGGAL_ANGKA": "04-05-2026"
+                }
 
                 doc.render(context)
                 replace_dates_in_doc(doc, period_label)
 
-                from word_helper import append_excel_layout_to_docx
+                from .word_helper import append_excel_layout_to_docx
                 append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_row)
 
                 yyyymm = ""

@@ -69,6 +69,16 @@
                     </svg>
                     <span class="sidebar-label">Kelola OLO</span>
                 </button>
+                <button type="button" class="sidebar-pill" id="menu-template-master" title="Kelola Template BA" onclick="openBaTemplateModal()">
+                    <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    <span class="sidebar-label">Template BA</span>
+                </button>
             </nav>
 
             <div class="sidebar-footer">
@@ -134,6 +144,7 @@
                                     <div class="filter-inline-item">
                                         <span class="filter-inline-label">Periode:</span>
                                         <select id="analytic-period-selector" class="filter-pill-select" title="Pilih Bulan Rekonsiliasi">
+                                            <option value="ALL_PERIODS">Total Semua Bulan (Agregat)</option>
                                             <option value="">Periode Terkini (Latest)</option>
                                         </select>
                                     </div>
@@ -633,6 +644,18 @@
             </div>
             
             <div class="modal-body" style="padding: 1.5rem; overflow-y: auto; flex: 1;">
+                <!-- Alert Banner OLO Baru Perlu Review -->
+                <div id="olo-pending-alert" class="alert-banner-warning hidden" style="margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #b45309; font-size: 0.88rem; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 0.65rem;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                        <span>Terdapat <strong id="olo-pending-count">0</strong> Mitra OLO baru terdeteksi dari Excel yang memerlukan penentuan Wilayah &amp; Kontrak.</span>
+                    </div>
+                </div>
+
                 <!-- Section Form Tambah OLO Baru -->
                 <div class="olo-add-card" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
                     <h4 style="margin: 0 0 1rem 0; font-size: 0.95rem; font-weight: 600; color: #1e293b;">＋ Tambah / Update Mitra OLO Baru</h4>
@@ -645,6 +668,7 @@
                             <div>
                                 <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Wilayah Operasional *</label>
                                 <select id="olo-form-area" class="filter-pill-select" style="width: 100%; height: 38px;">
+                                    <option value="-">Belum Ditentukan (-)</option>
                                     <option value="KALIMANTAN">KALIMANTAN</option>
                                     <option value="KTI">KTI (Kawasan Timur Indonesia)</option>
                                 </select>
@@ -656,6 +680,22 @@
                             <div>
                                 <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Rekening / Account (Opsional)</label>
                                 <input type="text" id="olo-form-account" class="filter-pill-input" placeholder="Contoh: 2-2499667000" style="width: 100%; height: 38px; padding-left: 0.85rem;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Nama Pejabat OLO (Pihak II)</label>
+                                <input type="text" id="olo-form-pihak2-nama" class="filter-pill-input" placeholder="Contoh: Iswandi" style="width: 100%; height: 38px; padding-left: 0.85rem;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Jabatan OLO (Pihak II)</label>
+                                <input type="text" id="olo-form-pihak2-jabatan" class="filter-pill-input" placeholder="Contoh: Direktur" style="width: 100%; height: 38px; padding-left: 0.85rem;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Nama PT Resmi OLO (Pihak II)</label>
+                                <input type="text" id="olo-form-pihak2-perusahaan" class="filter-pill-input" placeholder="Contoh: PT AULIA SENTRAL MULTIDATA" style="width: 100%; height: 38px; padding-left: 0.85rem;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Alamat Kantor OLO (Pihak II)</label>
+                                <input type="text" id="olo-form-pihak2-alamat" class="filter-pill-input" placeholder="Contoh: Jl. Poros Balai Riam, Sukamara" style="width: 100%; height: 38px; padding-left: 0.85rem;">
                             </div>
                         </div>
                         <div style="display: flex; justify-content: flex-end; margin-top: 1rem; gap: 0.75rem;">
@@ -682,6 +722,159 @@
                             </tr>
                         </thead>
                         <tbody id="olo-master-table-body">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BA Template Management Modal (Non-IT Friendly) -->
+    <div id="ba-template-modal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 2500; align-items: center; justify-content: center; backdrop-filter: blur(6px);">
+        <div class="modal-content" style="background: #ffffff; width: 92%; max-width: 880px; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); display: flex; flex-direction: column; max-height: 88vh; overflow: hidden;">
+            <div class="modal-header" style="padding: 1.25rem 1.75rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                <div>
+                    <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #0f172a;">Kelola Template Berita Acara (BA Word .docx)</h3>
+                    <span style="font-size: 0.82rem; color: #64748b;">Unggah, unduh, atau hapus template Word BA untuk setiap mitra OLO secara mandiri</span>
+                </div>
+                <button type="button" onclick="closeBaTemplateModal()" style="background: none; border: none; font-size: 1.6rem; cursor: pointer; color: #94a3b8; line-height: 1;">&times;</button>
+            </div>
+            
+            <div class="modal-body" style="padding: 1.5rem; overflow-y: auto; flex: 1;">
+                <!-- Information Banner Pihak I & Pihak II -->
+                <div style="margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: 10px; background: rgba(2, 132, 199, 0.08); border: 1px solid rgba(2, 132, 199, 0.25); color: #0369a1; font-size: 0.86rem; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 0.65rem;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                        <span><strong>Penjelas Pihak I &amp; Pihak II:</strong> Pihak I adalah Pejabat Telkom (terpusat). Pihak II adalah Pejabat Mitra OLO yang dikelola per-mitra di menu <strong>Kelola OLO</strong> atau form Pihak II di bawah.</span>
+                    </div>
+                </div>
+
+                <!-- Grid 2 Kolom: Pihak I (Telkom) & Pihak II (Mitra OLO) -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+                    <!-- Section Form Pengaturan Pejabat Telkom (Pihak I) -->
+                    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 1.25rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+                            <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #166534;">⚙️ Pihak I (Pejabat Telkom Infranexia)</h4>
+                        </div>
+                        <form id="form-pihak1-config" onsubmit="handleSavePihak1(event)">
+                            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <div>
+                                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #166534; margin-bottom: 0.25rem;">Nama Pejabat Telkom *</label>
+                                    <input type="text" id="pihak1-form-nama" class="filter-pill-input" placeholder="Contoh: Affandhi Arief" required style="width: 100%; height: 36px; padding-left: 0.85rem; border-color: #86efac; font-size: 0.82rem;">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #166534; margin-bottom: 0.25rem;">Jabatan Pejabat *</label>
+                                    <input type="text" id="pihak1-form-jabatan" class="filter-pill-input" placeholder="Contoh: Manager Sales Support & Commercial Kalimantan" required style="width: 100%; height: 36px; padding-left: 0.85rem; border-color: #86efac; font-size: 0.82rem;">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #166534; margin-bottom: 0.25rem;">Nama Perusahaan</label>
+                                    <input type="text" id="pihak1-form-perusahaan" class="filter-pill-input" placeholder="PT TELKOM INFRASTRUKTUR INDONESIA" style="width: 100%; height: 36px; padding-left: 0.85rem; border-color: #86efac; font-size: 0.82rem;">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #166534; margin-bottom: 0.25rem;">Alamat Kantor</label>
+                                    <input type="text" id="pihak1-form-alamat" class="filter-pill-input" placeholder="Jl. MT Haryono No.169 Balikpapan" style="width: 100%; height: 36px; padding-left: 0.85rem; border-color: #86efac; font-size: 0.82rem;">
+                                </div>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+                                <button type="submit" style="background: #16a34a; border: none; color: #ffffff; padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Simpan Pihak I</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Section Form Quick Edit Pejabat OLO (Pihak II) -->
+                    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 1.25rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+                            <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #1e40af;">🤝 Pihak II (Pejabat Mitra OLO)</h4>
+                            <button type="button" onclick="openOloMasterModal()" style="background: #dbeafe; border: 1px solid #93c5fd; color: #1d4ed8; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">Buka Kelola OLO ↗</button>
+                        </div>
+                        <form id="form-pihak2-quick" onsubmit="handleSavePihak2Quick(event)">
+                            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <div>
+                                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Pilih Mitra OLO *</label>
+                                    <select id="pihak2-quick-olo-select" class="filter-pill-select" onchange="onPihak2QuickOloChange()" required style="width: 100%; height: 36px; border-color: #93c5fd; font-size: 0.82rem;">
+                                        <option value="">-- Pilih Mitra OLO --</option>
+                                    </select>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                                    <div>
+                                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Nama Pejabat II</label>
+                                        <input type="text" id="pihak2-quick-nama" class="filter-pill-input" placeholder="Contoh: Iswandi" style="width: 100%; height: 34px; padding-left: 0.75rem; font-size: 0.8rem; border-color: #93c5fd;">
+                                    </div>
+                                    <div>
+                                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Jabatan Pihak II</label>
+                                        <input type="text" id="pihak2-quick-jabatan" class="filter-pill-input" placeholder="Contoh: Direktur" style="width: 100%; height: 34px; padding-left: 0.75rem; font-size: 0.8rem; border-color: #93c5fd;">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Nama PT Resmi OLO</label>
+                                    <input type="text" id="pihak2-quick-pt" class="filter-pill-input" placeholder="Contoh: PT AULIA SENTRAL MULTIDATA" style="width: 100%; height: 34px; padding-left: 0.75rem; font-size: 0.8rem; border-color: #93c5fd;">
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                                    <div>
+                                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Nomor Kontrak BA</label>
+                                        <input type="text" id="pihak2-quick-kontrak" class="filter-pill-input" placeholder="Contoh: K.Tel.0716/HK810/2025" style="width: 100%; height: 34px; padding-left: 0.75rem; font-size: 0.8rem; border-color: #93c5fd;">
+                                    </div>
+                                    <div>
+                                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Customer Account</label>
+                                        <input type="text" id="pihak2-quick-account" class="filter-pill-input" placeholder="Contoh: 2-2498471966" style="width: 100%; height: 34px; padding-left: 0.75rem; font-size: 0.8rem; border-color: #93c5fd;">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Alamat Kantor OLO</label>
+                                    <input type="text" id="pihak2-quick-alamat" class="filter-pill-input" placeholder="Jl. Poros Balai Riam, Sukamara" style="width: 100%; height: 34px; padding-left: 0.75rem; font-size: 0.8rem; border-color: #93c5fd;">
+                                </div>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+                                <button type="submit" style="background: #2563eb; border: none; color: #ffffff; padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Simpan Pihak II OLO Ini</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Section Form Upload Template BA -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                    <h4 style="margin: 0 0 1rem 0; font-size: 0.95rem; font-weight: 600; color: #1e293b;">＋ Unggah / Perbarui Template BA Word Baru</h4>
+                    <form id="form-upload-ba-template" onsubmit="handleUploadBaTemplate(event)">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Pilih Mitra OLO *</label>
+                                <select id="template-form-olo-select" class="filter-pill-select" required style="width: 100%; height: 38px;">
+                                    <option value="">-- Pilih Mitra OLO Terdaftar --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Berkas Template Word (.docx) *</label>
+                                <input type="file" id="template-form-file-input" accept=".docx" required style="font-size: 0.82rem; padding: 0.2rem; width: 100%;">
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+                            <button type="submit" class="area-filter-btn active" style="padding: 0.5rem 1.25rem; font-weight: 600;">Unggah Template BA</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table Daftar Template BA Terpasang -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                    <h4 style="margin: 0; font-size: 0.95rem; font-weight: 600; color: #1e293b;">Daftar Template BA Terpasang (<span id="ba-template-count">0</span>)</h4>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Mitra OLO</th>
+                                <th>Nama File Template (.docx)</th>
+                                <th style="text-align: center;">Ukuran</th>
+                                <th style="text-align: center;">Terakhir Diperbarui</th>
+                                <th style="text-align: center; width: 140px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ba-template-table-body">
                             <!-- Dynamic rows -->
                         </tbody>
                     </table>

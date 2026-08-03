@@ -134,43 +134,95 @@ def load_dynamic_olo_list():
         result.append(entry)
     return result
 
+def register_unrecognized_olo(olo_name: str):
+    """
+    Otomatis mendaftarkan OLO baru yang terdeteksi dari file Excel ke data/olo_master.json
+    dengan status 'PENDING_REVIEW' dan area '-' agar dapat direview oleh Admin.
+    """
+    if not olo_name:
+        return
+    
+    clean_name = str(olo_name).upper().strip()
+    if clean_name.startswith("TIF-4 "):
+        clean_name = clean_name.replace("TIF-4 ", "").strip()
+    
+    ignored = {"DATA", "SUMMARY TIF 4", "NILAI TAGIHAN", "TOTAL", "SUB TOTAL", "KETERANGAN", "NO", "SID", "NO INTERNET", "NONE", "NAN"}
+    if not clean_name or clean_name in ignored or len(clean_name) < 2:
+        return
+
+    olos = load_dynamic_olo_list()
+    for item in olos:
+        name = str(item.get("name", "")).upper().strip()
+        aliases = [str(a).upper().strip() for a in item.get("aliases", [])]
+        if clean_name == name or clean_name in aliases or any(a and a in clean_name for a in aliases if len(a) > 3):
+            return
+
+    new_entry = {
+        "name": clean_name,
+        "area": "-",
+        "kontrak": "Belum Diisi",
+        "account": "Belum Diisi",
+        "aliases": [clean_name],
+        "status": "PENDING_REVIEW"
+    }
+    
+    olos.append(new_entry)
+    os.makedirs(DATA_DIR, exist_ok=True)
+    try:
+        tmp_json = MASTER_JSON_PATH + ".tmp"
+        with open(tmp_json, "w", encoding="utf-8") as f:
+            json.dump({"olos": olos}, f, indent=2)
+        os.replace(tmp_json, MASTER_JSON_PATH)
+        print(f"[Auto-Discovery] Registered new OLO '{clean_name}' into olo_master.json as PENDING_REVIEW.")
+    except Exception as e:
+        print(f"Error registering new OLO {clean_name}: {e}")
+
+
 def get_olo_area(olo_name: str) -> str:
     """
-    Menentukan wilayah kerja mitra OLO: 'KALIMANTAN' atau 'KTI'.
+    Menentukan wilayah kerja mitra OLO: 'KALIMANTAN', 'KTI', atau '-' (Pending Review).
     Membaca dari file master data/olo_master.json secara dinamis.
     """
     info = get_olo_info(olo_name)
-    return info.get("area", "KTI")
+    return info.get("area", "-")
 
 
 def get_olo_info(olo_name: str):
     """
     Mencocokkan nama OLO dengan master data dinamis (data/olo_master.json).
+    Jika belum ada, otomatis mendaftarkannya sebagai PENDING_REVIEW (area '-').
     """
     olo_upper = str(olo_name).upper().strip()
+    if olo_upper.startswith("TIF-4 "):
+        olo_upper = olo_upper.replace("TIF-4 ", "").strip()
+
     olos = load_dynamic_olo_list()
     
     for item in olos:
         name = str(item.get("name", "")).upper().strip()
-        area = item.get("area", "KALIMANTAN")
+        area = item.get("area", "-")
         aliases = [str(a).upper().strip() for a in item.get("aliases", [])]
         
-        if name and (name in olo_upper or olo_upper in name):
+        if name and (name == olo_upper or name in olo_upper or olo_upper in name):
             res = dict(item)
             res["area"] = area
             return res
         for alias in aliases:
-            if alias and (alias in olo_upper or olo_upper in alias):
+            if alias and (alias == olo_upper or alias in olo_upper or olo_upper in alias):
                 res = dict(item)
                 res["area"] = area
                 return res
                 
-    # Fallback default untuk mitra yang belum terdaftar (Area Kawasan Timur Indonesia / KTI)
+    # Auto-register OLO baru jika belum terdaftar
+    register_unrecognized_olo(olo_upper)
+
     return {
-        "kontrak": "000/KTI/2025",
+        "name": olo_upper,
+        "kontrak": "Belum Diisi",
         "account": "-",
         "aliases": [olo_upper],
-        "area": "KTI"
+        "area": "-",
+        "status": "PENDING_REVIEW"
     }
 
 

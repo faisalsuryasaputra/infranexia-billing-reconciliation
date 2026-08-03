@@ -262,80 +262,41 @@ def get_history_summary(name):
         return jsonify(summary)
     return jsonify({'error': 'Summary not found'}), 404
 
+def cleanup_orphaned_history_json():
+    """
+    Otomatis membersihkan file metadata .json di static/history jika file utama (.xlsx / .zip)
+    sudah pernah terhapus oleh user sebelumnya.
+    """
+    try:
+        history_dir = os.path.join(app.static_folder, 'history')
+        if not os.path.exists(history_dir):
+            return
+            
+        for fname in os.listdir(history_dir):
+            if fname.startswith("Hasil_TIF4_") and fname.endswith(".json"):
+                base_name = fname[:-5]
+                xlsx_path = os.path.join(history_dir, f"{base_name}.xlsx")
+                zip_path = os.path.join(history_dir, f"{base_name}.zip")
+                
+                if not os.path.exists(xlsx_path) and not os.path.exists(zip_path):
+                    try:
+                        os.remove(os.path.join(history_dir, fname))
+                        print(f"[Cleanup] Otomatis menghapus file metadata orphan: {fname}")
+                    except Exception as e:
+                        print(f"Gagal menghapus orphan {fname}: {e}")
+    except Exception as e:
+        print(f"Error pada cleanup_orphaned_history_json: {e}")
+
+
 @app.route('/api/analytics', methods=['GET'])
 def get_analytics():
     """
     API Endpoint: Mengagregasi seluruh arsip metadata JSON dari direktori 'static/history'
     untuk ditampilkan pada Dashboard Live Analytics TIF-4 secara real-time.
-    
-    Data yang dikalkulasi:
-    - Total hasil tagihan per bulan & persentase pertumbuhannya (Growth vs bulan lalu).
-    - Total layanan Existing, Add-On (AO), Upgrade, Downgrade, Cabut, dan Dropped (dedup).
-    - Komposisi tagihan per mitra OLO (untuk grafik pie / leaderboard).
     """
-    import json
-    history_dir = os.path.join(app.static_folder, 'history')
-    months_map = {"januari": 1, "februari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6, "juli": 7, "agustus": 8, "september": 9, "oktober": 10, "november": 11, "desember": 12}
-    periods = []
-
-    if os.path.exists(history_dir):
-        for name in os.listdir(history_dir):
-            if name.endswith(".json") and name.startswith("Hasil_TIF4_"):
-                path = os.path.join(history_dir, name)
-                try:
-                    with open(path, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    label = name.replace("Hasil_TIF4_", "").replace(".json", "").replace("_", " ")
-                    m_num = 0
-                    y_num = 0
-                    parts = label.lower().split()
-                    for p in parts:
-                        if p in months_map:
-                            m_num = months_map[p]
-                        elif p.isdigit() and len(p) == 4:
-                            y_num = int(p)
-                    
-                    tot_ex = sum(o.get("record_existing", 0) for o in data.get("per_olo", []))
-                    tot_ao = sum(o.get("record_ao", 0) for o in data.get("per_olo", []))
-                    tot_up = sum(o.get("upgrade", 0) for o in data.get("per_olo", []))
-                    tot_dw = sum(o.get("downgrade", 0) for o in data.get("per_olo", []))
-                    tot_de = sum(o.get("deactivate", 0) for o in data.get("per_olo", []))
-                    tot_dr = sum(o.get("dropped", 0) for o in data.get("per_olo", []))
-
-                    periods.append({
-                        "filename": name,
-                        "period_label": label,
-                        "sort_key": [y_num, m_num],
-                        "total_mentah": data.get("total_mentah", 0),
-                        "total_hasil": data.get("total_hasil", 0),
-                        "total_setelah_dedup": data.get("total_setelah_dedup", 0),
-                        "total_existing": tot_ex,
-                        "total_ao": tot_ao,
-                        "total_upgrade": tot_up,
-                        "total_downgrade": tot_dw,
-                        "total_deactivate": tot_de,
-                        "total_dropped": tot_dr,
-                        "per_olo": data.get("per_olo", [])
-                    })
-                except Exception as e:
-                    print(f"Error loading analytics from {name}: {e}")
-
-    periods.sort(key=lambda x: x["sort_key"])
-
-    latest_period = periods[-1] if periods else None
-    prev_period = periods[-2] if len(periods) > 1 else None
-
-    growth_pct = 0.0
-    if latest_period and prev_period and prev_period["total_hasil"] > 0:
-        growth_pct = round(((latest_period["total_hasil"] - prev_period["total_hasil"]) / prev_period["total_hasil"]) * 100, 2)
-
-    return jsonify({
-        "success": True,
-        "periods": periods,
-        "latest": latest_period,
-        "previous": prev_period,
-        "growth_pct": growth_pct
-    })
+    from service.analytics_service import get_live_analytics_data
+    result = get_live_analytics_data(app.static_folder)
+    return jsonify(result)
 
 @app.route('/api/history', methods=['GET'])
 def get_history():
@@ -343,6 +304,7 @@ def get_history():
     API Endpoint: Memindai folder 'static/history' dan mengembalikan daftar lengkap
     seluruh file laporan (ZIP & Excel) yang tersimpan beserta metadata ukuran dan waktu.
     """
+    cleanup_orphaned_history_json()
     history_dir = os.path.join(app.static_folder, 'history')
     if not os.path.exists(history_dir):
         os.makedirs(history_dir)
@@ -374,27 +336,29 @@ def delete_history(name):
     API Endpoint: Menghapus arsip laporan dari sistem file lokal.
     Menghapus file .xlsx/.zip utama beserta file metadata .json yang berpasangan.
     """
-    # Security check to prevent directory traversal
     name = os.path.basename(name)
-    
-    # Delete from static/history
-    path_static = os.path.join(app.static_folder, 'history', name)
-    json_static = os.path.join(app.static_folder, 'history', name.replace('.xlsx', '.json').replace('.xls', '.json'))
+    history_dir = os.path.join(app.static_folder, 'history')
+    base_prefix = name.replace('.xlsx', '').replace('.zip', '').replace('.json', '').replace('.xls', '')
     
     deleted = False
-    if os.path.exists(path_static):
-        os.remove(path_static)
-        deleted = True
-    if os.path.exists(json_static):
-        os.remove(json_static)
-        deleted = True
+    if os.path.exists(history_dir):
+        for fname in os.listdir(history_dir):
+            if fname.startswith(base_prefix):
+                fpath = os.path.join(history_dir, fname)
+                try:
+                    os.remove(fpath)
+                    deleted = True
+                except Exception as e:
+                    print(f"Error deleting file {fname}: {e}")
         
-    # Delete from project root
     root_dir = os.path.dirname(os.path.abspath(__file__))
     path_root = os.path.join(root_dir, name)
     if os.path.exists(path_root):
-        os.remove(path_root)
-        deleted = True
+        try:
+            os.remove(path_root)
+            deleted = True
+        except Exception:
+            pass
         
     if deleted:
         return jsonify({'success': True})
@@ -414,49 +378,123 @@ def get_master_olos():
 
 @app.route('/api/olos', methods=['POST'])
 def save_master_olo():
-    """Menambah atau memperbarui entri OLO baru (Nama, Wilayah KALIMANTAN/KTI, Kontrak, Rekening)."""
+    """Menambah atau memperbarui entri OLO baru (Nama, Wilayah KALIMANTAN/KTI/-, Kontrak, Rekening, Metadata Pihak 2)."""
     try:
         data = request.json or {}
         name = str(data.get('name', '')).strip()
-        area = str(data.get('area', 'KALIMANTAN')).strip().upper()
+        area = str(data.get('area', 'KALIMANTAN') or 'KALIMANTAN').strip().upper()
+        if not area: area = '-'
         kontrak = str(data.get('kontrak', '')).strip()
         account = str(data.get('account', '')).strip()
+        aliases_raw = data.get('aliases', [])
+        
+        pihak2_nama = str(data.get('pihak2_nama', '')).strip()
+        pihak2_jabatan = str(data.get('pihak2_jabatan', '')).strip()
+        pihak2_perusahaan = str(data.get('pihak2_perusahaan', '')).strip()
+        pihak2_alamat = str(data.get('pihak2_alamat', '')).strip()
         
         if not name:
             return jsonify({'error': 'Nama OLO wajib diisi'}), 400
             
-        if area not in ['KALIMANTAN', 'KTI']:
-            return jsonify({'error': 'Wilayah harus KALIMANTAN atau KTI'}), 400
+        if area not in ['KALIMANTAN', 'KTI', '-']:
+            area = '-'
 
         from domain.constants import MASTER_JSON_PATH, load_dynamic_olo_list
         olos = load_dynamic_olo_list()
         
+        aliases = [name]
+        if isinstance(aliases_raw, str) and aliases_raw.strip():
+            aliases = [a.strip().upper() for a in aliases_raw.split(',') if a.strip()]
+            if name.upper() not in aliases:
+                aliases.insert(0, name.upper())
+        elif isinstance(aliases_raw, list) and aliases_raw:
+            aliases = [str(a).strip().upper() for a in aliases_raw if str(a).strip()]
+
+        status = 'VERIFIED' if area in ['KALIMANTAN', 'KTI'] else 'PENDING_REVIEW'
+
         existing = False
         for item in olos:
             if item.get('name', '').upper() == name.upper():
                 item['name'] = name
                 item['area'] = area
+                item['status'] = status
                 if kontrak: item['kontrak'] = kontrak
                 if account: item['account'] = account
+                if aliases: item['aliases'] = aliases
+                if pihak2_nama: item['pihak2_nama'] = pihak2_nama
+                if pihak2_jabatan: item['pihak2_jabatan'] = pihak2_jabatan
+                if pihak2_perusahaan: item['pihak2_perusahaan'] = pihak2_perusahaan
+                if pihak2_alamat: item['pihak2_alamat'] = pihak2_alamat
                 existing = True
                 break
                 
         if not existing:
-            olos.append({
+            entry = {
                 'name': name,
                 'area': area,
                 'kontrak': kontrak or f"000/{area}/2026",
                 'account': account or "-",
-                'aliases': [name]
-            })
+                'aliases': aliases,
+                'status': status
+            }
+            if pihak2_nama: entry['pihak2_nama'] = pihak2_nama
+            if pihak2_jabatan: entry['pihak2_jabatan'] = pihak2_jabatan
+            if pihak2_perusahaan: entry['pihak2_perusahaan'] = pihak2_perusahaan
+            if pihak2_alamat: entry['pihak2_alamat'] = pihak2_alamat
+            olos.append(entry)
 
         os.makedirs(os.path.dirname(MASTER_JSON_PATH), exist_ok=True)
-        with open(MASTER_JSON_PATH, 'w', encoding='utf-8') as f:
+        tmp_json = MASTER_JSON_PATH + ".tmp"
+        with open(tmp_json, 'w', encoding='utf-8') as f:
             json.dump({'olos': olos}, f, indent=2)
+        os.replace(tmp_json, MASTER_JSON_PATH)
 
         return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil disimpan!'})
     except Exception as e:
         return jsonify({'error': f'Gagal menyimpan OLO: {str(e)}'}), 500
+
+
+@app.route('/api/pihak1', methods=['GET'])
+def get_pihak1_config():
+    """Mengambil konfigurasi Pejabat Pihak I (Telkom Infranexia)."""
+    try:
+        from infrastructure.doc_generator import load_pihak1_config
+        config = load_pihak1_config()
+        return jsonify({'success': True, 'pihak1': config})
+    except Exception as e:
+        return jsonify({'error': f'Gagal membaca konfigurasi Pihak I: {str(e)}'}), 500
+
+
+@app.route('/api/pihak1', methods=['POST'])
+def save_pihak1_config():
+    """Memperbarui konfigurasi Pejabat Pihak I (Telkom Infranexia)."""
+    try:
+        data = request.json or {}
+        nama = str(data.get('nama', '')).strip()
+        jabatan = str(data.get('jabatan', '')).strip()
+        perusahaan = str(data.get('perusahaan', '')).strip()
+        alamat = str(data.get('alamat', '')).strip()
+        
+        if not nama or not jabatan:
+            return jsonify({'error': 'Nama dan Jabatan Pihak I wajib diisi'}), 400
+
+        config_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+        os.makedirs(config_dir, exist_ok=True)
+        config_path = os.path.join(config_dir, "pihak1_config.json")
+
+        new_config = {
+            "nama": nama,
+            "jabatan": jabatan,
+            "perusahaan": perusahaan or "PT TELKOM INFRASTRUKTUR INDONESIA",
+            "alamat": alamat or "Jl. MT Haryono No.169 Balikpapan"
+        }
+
+        with open(config_path, 'w', encoding='utf-8') as f:
+            json.dump(new_config, f, indent=2)
+
+        return jsonify({'success': True, 'message': 'Pengaturan Pejabat Telkom (Pihak I) berhasil diperbarui!'})
+    except Exception as e:
+        return jsonify({'error': f'Gagal menyimpan konfigurasi Pihak I: {str(e)}'}), 500
 
 
 @app.route('/api/olos/<name>', methods=['DELETE'])
@@ -478,6 +516,121 @@ def delete_master_olo(name):
         return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil dihapus'})
     except Exception as e:
         return jsonify({'error': f'Gagal menghapus OLO: {str(e)}'}), 500
+
+
+# ==============================================================================
+# API ENDPOINTS FOR BA WORD (.DOCX) TEMPLATE MANAGEMENT (NON-IT FRIENDLY)
+# ==============================================================================
+
+@app.route('/api/templates', methods=['GET'])
+def get_ba_templates():
+    """Mengambil daftar seluruh template Berita Acara Word (.docx) di folder templates."""
+    try:
+        from datetime import datetime
+        from domain.constants import load_dynamic_olo_list
+        templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+        olos = load_dynamic_olo_list()
+        
+        template_list = []
+        if os.path.exists(templates_dir):
+            for fname in sorted(os.listdir(templates_dir)):
+                if (fname.startswith("TIF4_BA-REKON_") and fname.endswith("_TEMPLATE.docx")) or fname == "MASTER_BA_TEMPLATE.docx":
+                    alias = fname.replace("TIF4_BA-REKON_", "").replace("_TEMPLATE.docx", "")
+                    if fname == "MASTER_BA_TEMPLATE.docx":
+                        alias = "MASTER_BA"
+                    
+                    fpath = os.path.join(templates_dir, fname)
+                    size_bytes = os.path.getsize(fpath)
+                    mtime = os.path.getmtime(fpath)
+                    mtime_str = datetime.fromtimestamp(mtime).strftime("%d-%m-%Y %H:%M")
+                    
+                    matched_olo = "-"
+                    if fname == "MASTER_BA_TEMPLATE.docx":
+                        matched_olo = "✨ UNIVERSAL MASTER TEMPLATE"
+                    else:
+                        for o in olos:
+                            name_str = str(o.get('name', '')).upper()
+                            aliases = [str(a).upper() for a in o.get('aliases', [])]
+                            if alias.upper() in aliases or alias.upper() == name_str:
+                                matched_olo = o.get('name', alias)
+                                break
+                    
+                    template_list.append({
+                        'filename': fname,
+                        'alias': alias,
+                        'olo': matched_olo,
+                        'size_bytes': size_bytes,
+                        'size_kb': round(size_bytes / 1024, 1),
+                        'updated_at': mtime_str
+                    })
+        
+        return jsonify({'success': True, 'templates': template_list})
+    except Exception as e:
+        return jsonify({'error': f'Gagal mengambil daftar template: {str(e)}'}), 500
+
+
+@app.route('/api/templates/upload', methods=['POST'])
+def upload_ba_template():
+    """Mengunggah template BA Word (.docx) baru atau memperbarui template yang ada."""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'Tidak ada berkas file yang diunggah'}), 400
+        
+        file = request.files['file']
+        olo_alias = str(request.form.get('olo_alias', '')).strip().upper()
+        
+        if not file or not file.filename:
+            return jsonify({'error': 'Berkas file tidak boleh kosong'}), 400
+            
+        if not file.filename.endswith('.docx'):
+            return jsonify({'error': 'Berkas harus berformat Word (.docx)'}), 400
+            
+        if not olo_alias:
+            return jsonify({'error': 'Alias / Nama OLO untuk template wajib ditentukan'}), 400
+            
+        clean_alias = re.sub(r'[^A-Z0-9_]', '', olo_alias.replace(" ", "_"))
+        target_filename = f"TIF4_BA-REKON_{clean_alias}_TEMPLATE.docx"
+        
+        templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+        os.makedirs(templates_dir, exist_ok=True)
+        
+        target_path = os.path.join(templates_dir, target_filename)
+        file.save(target_path)
+        
+        return jsonify({
+            'success': True,
+            'message': f'Template BA untuk OLO {clean_alias} ({target_filename}) berhasil diunggah!',
+            'filename': target_filename
+        })
+    except Exception as e:
+        return jsonify({'error': f'Gagal mengunggah template: {str(e)}'}), 500
+
+
+@app.route('/api/templates/download/<filename>', methods=['GET'])
+def download_ba_template(filename):
+    """Mengunduh berkas template BA Word (.docx) dari folder templates."""
+    try:
+        templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+        target_path = os.path.join(templates_dir, filename)
+        if not os.path.exists(target_path):
+            return jsonify({'error': 'File template tidak ditemukan'}), 404
+        return send_file(target_path, as_attachment=True, download_name=filename)
+    except Exception as e:
+        return jsonify({'error': f'Gagal mengunduh template: {str(e)}'}), 500
+
+
+@app.route('/api/templates/<filename>', methods=['DELETE'])
+def delete_ba_template(filename):
+    """Menghapus berkas template BA Word (.docx) dari folder templates."""
+    try:
+        templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+        target_path = os.path.join(templates_dir, filename)
+        if os.path.exists(target_path):
+            os.remove(target_path)
+            return jsonify({'success': True, 'message': f'Template {filename} berhasil dihapus'})
+        return jsonify({'error': 'File template tidak ditemukan'}), 404
+    except Exception as e:
+        return jsonify({'error': f'Gagal menghapus template: {str(e)}'}), 500
 
 
 if __name__ == '__main__':

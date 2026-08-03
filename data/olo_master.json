@@ -5,147 +5,221 @@
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.0716/HK810/JIFC-0400000/VII/2025",
       "account": "2-2498471966",
-      "aliases": ["AULIA", "AULIANET"]
+      "aliases": [
+        "AULIA",
+        "AULIANET"
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "BORNEO BROADBAND TECHNOLOGY",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.03/HK810/JIFC-0400000/III/2025",
       "account": "2-2407473781",
-      "aliases": ["BORNEO", "BAGUSNET"]
+      "aliases": [
+        "BORNEO",
+        "BAGUSNET"
+      ]
     },
     {
       "name": "COMTELINDO",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.0719/HK810/JIFC-0400000/VII/2025",
       "account": "2-2499667093",
-      "aliases": ["COMTEL"]
+      "aliases": [
+        "COMTEL"
+      ]
     },
     {
       "name": "CYBERINDO TELEKOMUNIKASI BORNEO",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.0718/HK810/JIFC-0400000/VII/2025",
       "account": "2-2499768894",
-      "aliases": ["CYBER", "CYBERNET"]
+      "aliases": [
+        "CYBER",
+        "CYBERNET"
+      ]
     },
     {
       "name": "KHAZANAH MEDIA NETWORK NUSANTARA",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.04/HK810/JIFC-0400000/III/2025",
       "account": "2-2407473849",
-      "aliases": ["KHAMSANET"]
+      "aliases": [
+        "KHAMSANET"
+      ]
     },
     {
       "name": "LINTASMAYA MULTI MEDIA",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.01/HK810/JIFC-0400000/III/2025",
       "account": "2-2407473915",
-      "aliases": ["LINTASMAYA"]
+      "aliases": [
+        "LINTASMAYA"
+      ]
     },
     {
       "name": "NEXUS INDONESIA PLUS",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.0717/HK810/JIFC-0400000/VII/2025",
       "account": "2-2499768738",
-      "aliases": ["NEXUS", "NEXPLUS"]
+      "aliases": [
+        "NEXUS",
+        "NEXPLUS"
+      ]
     },
     {
       "name": "TELEKOMUNIKASI NETWORK NUSANTARA",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.05/HK810/JIFC-0400000/III/2025",
       "account": "2-2407473980",
-      "aliases": ["TNN", "TEENNET"]
+      "aliases": [
+        "TNN",
+        "TEENNET"
+      ]
     },
     {
       "name": "TIGA PILAR BANUA",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.02/HK810/JIFC-04000000/III/2025",
       "account": "2-2407474045",
-      "aliases": ["TIGA PILAR", "TIGAPILAR"]
+      "aliases": [
+        "TIGA PILAR",
+        "TIGAPILAR"
+      ]
     },
     {
       "name": "UWAIS BORNEO GROUP",
       "area": "KALIMANTAN",
       "kontrak": "K.Tel.0722/HK810/JIFC-0400000/VII/2025",
       "account": "2-2498471911",
-      "aliases": ["UWAIS"]
+      "aliases": [
+        "UWAIS"
+      ]
     },
     {
       "name": "Astrakom",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["ASTRAKOM"]
+      "aliases": [
+        "ASTRAKOM"
+      ],
+      "status": "VERIFIED",
+      "pihak2_nama": "Akbar",
+      "pihak2_jabatan": "CEO",
+      "pihak2_perusahaan": "PT Astrakom",
+      "pihak2_alamat": "Jl Haryono"
     },
     {
       "name": "Bnet",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["BNET"]
+      "aliases": [
+        "BNET"
+      ]
     },
     {
       "name": "Bommakses",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["BOMMAKSES"]
+      "aliases": [
+        "BOMMAKSES"
+      ]
     },
     {
       "name": "Buraq",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["BURAQ"]
+      "aliases": [
+        "BURAQ"
+      ]
     },
     {
       "name": "Globallink",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["GLOBALLINK"]
+      "aliases": [
+        "GLOBALLINK"
+      ]
     },
     {
       "name": "Jartel",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["JARTEL"]
+      "aliases": [
+        "JARTEL"
+      ]
     },
     {
       "name": "Karsanet",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["KARSANET"]
+      "aliases": [
+        "KARSANET"
+      ]
     },
     {
       "name": "Kotanet",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["KOTANET"]
+      "aliases": [
+        "KOTANET"
+      ]
     },
     {
       "name": "SBJnet",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["SBJNET"]
+      "aliases": [
+        "SBJNET"
+      ]
     },
     {
       "name": "Satunol",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["SATUNOL"]
+      "aliases": [
+        "SATUNOL"
+      ]
     },
     {
       "name": "Yadica",
       "area": "KTI",
       "kontrak": "000/KTI/2026",
       "account": "-",
-      "aliases": ["YADICA"]
+      "aliases": [
+        "YADICA"
+      ]
+    },
+    {
+      "name": "CPM",
+      "area": "KTI",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CPM"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "name": "SPEEDNET",
+      "area": "KTI",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SPEEDNET"
+      ],
+      "status": "VERIFIED"
     }
   ]
 }

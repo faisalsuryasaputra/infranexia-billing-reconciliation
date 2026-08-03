@@ -1,141 +1,144 @@
 # Otomasi Laporan TIF-4 | InfraNexia (Billing Reconciliation System)
 
-Aplikasi web berbasis Flask yang dibangun dengan **Clean Architecture** dan **Telkom Infranexia Enterprise Design System** untuk melakukan pengolahan serta rekonsiliasi data mentah Excel layanan **TIF-4** menjadi Berita Acara Rekonsiliasi (rekapitulasi tagihan) secara otomatis, akurat, dan profesional berdasarkan 10 Operator Resmi (OLO).
+Aplikasi web berbasis **Flask**, **Clean Architecture (4-Layer)**, dan **Telkom Infranexia Enterprise Design System** untuk mengolah dan merekonsiliasi data mentah Excel tagihan layanan **TIF-4** menjadi Berita Acara Rekonsiliasi, Laporan Excel Rekapitulasi, dan Visualisasi Analitik Interaktif secara otomatis, akurat, dan efisien.
 
-Output yang dihasilkan berupa arsip `.zip` lengkap berisi worksheet Excel (`.xlsx`), dokumen Word Berita Acara (`.docx`), dan dokumen PDF siap cetak (`.pdf`) untuk seluruh OLO.
-
----
-
-## 🚀 Fitur & Keunggulan Utama
-
-- **Arsitektur Menu Sidebar 5 Terfokus**:
-  - **Dashboard**: Menampilkan *Live Analytics* dengan metrik KPI, grafik tren rekonsiliasi, komposisi OLO, serta diagram mutasi layanan secara *real-time*.
-  - **Otomasi Laporan (Excel)**: Khusus pemrosesan dan rekonsiliasi data mentah tagihan OLO dengan dukungan **Multi-File Upload** (mengunggah satu atau beberapa file Excel sekaligus secara paralel).
-  - **Generator BA (Word/PDF)**: Pembuatan dokumen Berita Acara Rekonsiliasi resmi per OLO secara instan dan mandiri.
-  - **History Laporan**: Arsip penyimpanan riwayat pelaporan berjangka panjang dengan fitur **Search (Pencarian Instan Real-time)** serta **Filter & Sorting Interaktif** berdasarkan tipe file (`XLSX`, `ZIP`) dan parameter waktu/abjad/ukuran file.
-  - **Kelola OLO (Non-IT Friendly GUI)**: Fasilitas antarmuka website mandiri untuk pengguna non-IT menambah, mengedit, dan menentukan wilayah operasional mitra OLO (**KALIMANTAN** vs **KTI**), nomor kontrak BA, dan nomor rekening secara permanen.
-- **Telkom Enterprise UI/UX & Glassmorphism**:
-  - Palet warna korporat khas **Telkom Infranexia** (*Crimson Red `#e11d48`*, *Ruby Gradient*, dan *Obsidian Midnight Slate* pada Sidebar).
-  - Header *Frosted Glass (Glassmorphism)* dengan avatar profil **Admin**, animasi transisi halus (*micro-animations*), kontras tombol putih murni (`#ffffff !important`), serta **3 skema warna unik pada aksi tabel** (Hijau Emerald untuk Lihat Ringkasan, Biru Royal untuk Unduh, dan Merah Crimson untuk Hapus).
-- **Arsitektur Modular (Clean Architecture)**: Dipisahkan ke dalam lapisan *Domain*, *Service*, dan *Infrastructure* dengan pemisahan tanggung jawab (*Separation of Concerns*) yang tegas serta dukungan *backward compatibility facade* pada `kode.py`.
-- **Multi-Engine Excel Loader**: Didukung oleh engine Rust berkinerja tinggi `python-calamine` dengan fallback otomatis ke `openpyxl`, menjamin pembacaan file mentah besar dalam hitungan detik tanpa *BadZipFile error*.
-- **Master Data OLO Dinamis & Terverifikasi (21 OLO Default)**:
-  - Tersimpan secara terstruktur di `data/olo_master.json`.
-  - **10 OLO Kalimantan Existing**: `AULIANET`, `BAGUSNET`, `COMTEL`, `CYBERNET`, `KHAMSANET`, `LINTASMAYA`, `NEXPLUS`, `TEENNET`, `TIGAPILAR`, dan `UWAIS`.
-  - **11 OLO KTI Default**: `Astrakom`, `Bnet`, `Bommakses`, `Buraq`, `Globallink`, `Jartel`, `Karsanet`, `Kotanet`, `SBJnet`, `Satunol`, dan `Yadica`.
-  - Pengguna non-IT dapat dengan mudah memindahkan OLO dari KTI ke Kalimantan (atau sebaliknya) kapan saja via GUI website.
-- **Kategorisasi Layanan & Deteksi Mutasi Otomatis**:
-  - **A. Layanan Existing**: Entri layanan yang aktif sejak bulan sebelumnya (N-1). Aturan khusus: *OTC untuk Layanan Existing otomatis di-override menjadi Rp 0*, dan MRC mengikuti harga normal riwayat.
-  - **B. Penambahan SSL Baru**: Entri layanan baru yang aktif pada bulan berjalan.
-  - **C. Rapel/Adjustment**: Untuk penyesuaian tagihan prorata/rapel.
-  - **Mutasi (Upgrade / Downgrade / Cabut / Cek Manual Rp 0)**: Evaluasi dinamis dengan membandingkan tagihan berjalan terhadap arsip bulan sebelumnya (N-1).
-- **Manajemen Riwayat Tanpa Batas (Unlimited History)**:
-  - Menyimpan seluruh riwayat tagihan dan file konversi `.zip` antarbulan tanpa batasan jumlah riwayat (*unlimited retention*).
-  - Menyimpan ringkasan metadata dalam format `.json` yang siap ditampilkan secara dinamis di halaman **History Laporan**.
-- **Export Multi-Format & Konversi PDF Headless**:
-  - Menghasilkan 1 file `.xlsx` dengan sheet detail per OLO & `SUMMARY TIF 4`.
-  - Menghasilkan dokumen Berita Acara `.docx` (via *DocxTemplate* & layout proporsional).
-  - Konversi otomatis ke format `.pdf` berkualitas tinggi siap cetak menggunakan LibreOffice headless.
+Sistem ini didesain khusus agar dapat dioperasikan dengan mudah oleh pengguna **non-IT** maupun pengguna enterprise di lingkungan Wholesale Service Division Telkom InfraNexia.
 
 ---
 
-## 🏗️ Arsitektur Proyek (Clean Architecture)
+## 👨‍💻 Penulis & Hak Cipta (Author Credit)
 
-Proyek ini terbagi menjadi 4 lapisan utama:
+* **Penulis / Lead Developer**: **Faisal Surya Saputra**
+* **Divisi**: Sales Support & Commercial Kalimantan Area 4
+* **Organisasi**: PT Telekomunikasi Infrastruktur Indonesia (Telkom InfraNexia)
+
+---
+
+## 🚀 Fitur Utama & Penjelasan Logic Sistem
+
+### 1. Otomasi Rekonsiliasi Sheet Excel (Clean Pipeline)
+* **Pembersihan Data Mentah & Normalisasi**: Membaca sheet mentah Excel menggunakan engine performa tinggi (`python-calamine` / `openpyxl`). Membuang duplikat SID (*deduplication*), merapikan whitespace, serta mengelompokkan data berdasarkan Mitra OLO.
+* **Kategorisasi Layanan**:
+  - **A. Layanan Existing**: Layanan yang aktif sejak bulan sebelumnya ($N-1$). Aturan bisnis: *OTC otomatis diset Rp 0*, MRC mengikuti tarif riwayat.
+  - **B. Penambahan SSL Baru (AO)**: Layanan baru yang pertama kali aktif pada bulan berjalan.
+  - **C. Adjustment / Rapel**: Penyesuaian tagihan prorata.
+* **Deteksi Mutasi $N-1$**: Otomatis membandingkan data berjalan terhadap arsip bulan sebelumnya ($N-1$) untuk mendeteksi *Upgrade*, *Downgrade*, *Deaktivasi / Cabut*, dan *Cabut Rp 0*.
+
+### 2. Dashboard Analytics Multi-Filter (Periode & Wilayah)
+* **Multi-Filter Periode**: Pilihan per-bulan penagihan atau **Total Semua Bulan (Agregat)**.
+* **Sub-Filter Wilayah**: Pengelompokan real-time berdasarkan wilayah operasional mitra OLO (**KALIMANTAN** vs **KTI - Kawasan Timur Indonesia**).
+* **Ringkasan Metrik KPI**: Kartu statistik real-time untuk *Total Hasil Tagihan*, *Total Layanan Active*, *Efisiensi Deduplikasi*, dan *Statistik Mutasi*.
+* **Grafik Interaktif (Chart.js)**: Tren Pendapatan & Efisiensi (Mentah vs Hasil), Komposisi SSL per OLO (Doughnut Chart), serta Diagram Mutasi Layanan (Bar Chart).
+
+### 3. Auto-Discovery & Review Workflow Mitra OLO Baru
+* **Deteksi Otomatis dari Excel**: Ketika mengunggah file Excel yang memuat nama Mitra OLO baru yang belum terdaftar di database Master OLO, sistem **secara otomatis mendaftarkannya sebagai draft**.
+* **Status `⚠️ Perlu Review (Area '-')`**: OLO baru akan ditandai dengan status `PENDING_REVIEW` dan area `"-"`.
+* **Notifikasi Banner & Review Admin**: Admin dapat langsung mengklik tombol **Review & Edit** pada modal **Kelola OLO** untuk menentukan wilayah operasional (**KALIMANTAN** / **KTI**), nomor kontrak, dan rekening. Status OLO otomatis berubah menjadi `VERIFIED`.
+
+### 4. Universal Master BA Template System (`MASTER_BA_TEMPLATE.docx`)
+* **1 Master Template untuk Semua OLO Baru**: Admin tidak perlu lagi membuat atau mengunggah berkas Word `.docx` baru secara manual untuk setiap OLO baru.
+* **Backward Compatibility**: 10 OLO Kalimantan existing yang sudah memiliki template khusus tetap menggunakan template fisiknya (`TIF4_BA-REKON_<ALIAS>_TEMPLATE.docx`).
+* **Format Berita Acara Presisi**: Mengikuti standar dokumen resmi Telkom Infranexia (Berita Acara Rekonsiliasi, Data Project, Data Teknis, Kolom Tanda Tangan Kiri-Kanan, serta Halaman Lampiran Tabel Existing & Baru).
+
+### 5. Pengaturan Pejabat Pihak I & Pihak II (Non-IT Friendly)
+* **Pihak I (Pejabat Telkom Infranexia)**:
+  - Tersimpan terpusat di `data/pihak1_config.json`.
+  - Default: *Affandhi Arief - Manager Sales Support & Commercial Kalimantan, PT TELKOM INFRASTRUKTUR INDONESIA, Jl. MT Haryono No.169 Balikpapan*.
+  - **Dapat diedit sewaktu-waktu via web** jika terjadi pergantian pejabat/jabatan Telkom.
+* **Pihak II (Pejabat Mitra OLO)**:
+  - Dikelola per Mitra OLO di menu **Kelola OLO** atau melalui form Quick Edit Pihak II pada modal **Template BA**.
+  - Mengatur Nama Pejabat OLO, Jabatan, Nama PT Resmi, Alamat Kantor, Nomor Kontrak BA, dan Customer Account.
+
+### 6. Management & Self-Healing History Sync
+* **Manajemen Riwayat Tanpa Batas**: Menyimpan arsip `.xlsx`, `.zip`, dan metadata `.json` tanpa batasan jumlah riwayat.
+* **Pembersihan Otomatis (Self-Healing)**: Ketika pengguna menghapus satu item di History, sistem backend otomatis membersihkan seluruh berkas berpasangan (`.xlsx`, `.zip`, `.json`) dan langsung memicu auto-refresh Dashboard secara real-time.
+
+---
+
+## 🏗️ Arsitektur Proyek (Clean Architecture 4-Layer)
+
+Proyek ini dibangun mengikuti prinsip **Clean Architecture** dengan pemisahan tanggung jawab yang tegas:
 
 ```mermaid
 graph TD
-    subgraph Presentation ["Layer 1: Presentation / Web"]
-        A[app.py<br>Flask Web Router]
+    subgraph Layer1 ["Layer 1: Presentation Layer"]
+        UI[templates/index.html & static/js/main.js]
+        APP[app.py - Flask Server & REST API]
     end
 
-    subgraph Service ["Layer 2: Service / Use Cases"]
-        B[service/reconciliation.py<br>ReconciliationService]
-        C[service/history_service.py<br>HistoryService]
+    subgraph Layer2 ["Layer 2: Application Service Layer"]
+        REC[service/reconciliation.py]
+        HIS[service/history_service.py]
+        ANA[service/analytics_service.py]
     end
 
-    subgraph Domain ["Layer 3: Domain Core"]
-        D[domain/models.py<br>Entitas OLO & Mutasi]
-        E[domain/constants.py<br>OLO_INFO_MAP & Styling Excel]
+    subgraph Layer3 ["Layer 3: Core Domain Layer"]
+        MOD[domain/models.py]
+        CTS[domain/constants.py]
     end
 
-    subgraph Infrastructure ["Layer 4: Infrastructure / I/O"]
-        F[infrastructure/excel_reader.py<br>Calamine/Openpyxl Loader]
-        G[infrastructure/history_repo.py<br>N-1 Archive Repository]
-        H[infrastructure/excel_writer.py<br>XLSX Worksheet Builder]
-        I[infrastructure/doc_generator.py<br>DocxTemplate & LibreOffice PDF]
+    subgraph Layer4 ["Layer 4: Infrastructure & I/O Layer"]
+        EXR[infrastructure/excel_reader.py]
+        EXW[infrastructure/excel_writer.py]
+        HRE[infrastructure/history_repo.py]
+        DOC[infrastructure/doc_generator.py]
+        WRD[infrastructure/word_helper.py]
     end
 
-    A --> B
-    A --> C
-    B --> D
-    B --> E
-    B --> F
-    B --> G
-    B --> H
-    B --> I
+    UI --> APP
+    APP --> REC
+    APP --> HIS
+    APP --> ANA
+    REC --> MOD
+    REC --> CTS
+    REC --> EXR
+    REC --> EXW
+    REC --> HRE
+    REC --> DOC
+    DOC --> WRD
 ```
 
 ---
 
 ## 🛠️ Tech Stack & Dependensi
 
-- **Core Language**: Python 3.x
-- **Web Framework**: Flask
-- **Data Processing**: Pandas, OpenPyXL, Python-Calamine
-- **Document Generation**: python-docx, docxtpl, LibreOffice CLI (`soffice --headless`)
-- **Frontend**: HTML5, Vanilla CSS3 (*Telkom Enterprise Design System*), JavaScript (Fetch API, Multi-File Drag & Drop, Chart.js)
+* **Backend Engine**: Python 3.10+, Flask
+* **Data Processing & Parser**: Pandas, OpenPyXL, Python-Calamine (Rust Engine)
+* **Document Engine**: python-docx, docxtpl, LibreOffice CLI (`soffice --headless`)
+* **Frontend**: HTML5, Vanilla CSS3 (*Telkom Enterprise Design System*), JavaScript ES6+
+* **Visualization**: Chart.js 4.x
+* **Data Format**: JSON (`data/olo_master.json`, `data/pihak1_config.json`)
 
 ---
 
-## 📥 Prasyarat & Instalasi
+## 📥 Instalasi & Cara Jalankan Manual
 
-1. **Clone Repositori**:
-   ```bash
-   git clone https://github.com/faisalsuryasaputra/website-generate-tif.git
-   cd website-generate-tif
-   ```
+### 1. Clone Repositori
+```bash
+git clone https://github.com/faisalsuryasaputra/website-generate-tif.git
+cd website-generate-tif
+```
 
-2. **Buat & Aktifkan Virtual Environment**:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate  # macOS / Linux
-   # .venv\Scripts\activate   # Windows
-   ```
+### 2. Buat & Aktifkan Virtual Environment (.venv)
+```bash
+python3 -m venv .venv
+source .venv/bin/activate  # macOS / Linux
+# .venv\Scripts\activate   # Windows
+```
 
-3. **Instal Dependensi**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 3. Instal Dependensi
+```bash
+pip install -r requirements.txt
+```
 
-4. **Prasyarat Konversi PDF (LibreOffice)**:
-   - Pastikan aplikasi **LibreOffice** terinstal di sistem Anda (`/Applications/LibreOffice.app/Contents/MacOS/soffice` pada macOS atau dalam `PATH` sistem pada Linux/Windows) agar proses generate `.pdf` berjalan otomatis.
+### 4. Prasyarat Konversi PDF (LibreOffice)
+Pastikan **LibreOffice** terinstal pada sistem Anda agar konversi Berita Acara ke format PDF berjalan otomatis (`/Applications/LibreOffice.app/Contents/MacOS/soffice` pada macOS atau dalam `PATH` sistem pada Linux/Windows).
 
----
-
-## 🖥️ Cara Penggunaan
-
-### 1. Menjalankan Web Server Lokal (Flask)
-
+### 5. Jalankan Web Server
 ```bash
 python app.py
 ```
-Aplikasi akan berjalan pada alamat: **[http://127.0.0.1:5050](http://127.0.0.1:5050)**
-
-**Alur Penggunaan di Browser**:
-1. **Dashboard**: Pantau performa rekonsiliasi dan analitik visual secara *real-time*.
-2. **Otomasi Laporan**: Pilih menu ini dan unggah satu atau beberapa file Excel tagihan mentah sekaligus (*Multi-File Upload*). Klik **Mulai Pengolahan**.
-3. **Generator BA**: Gunakan menu ini untuk mencetak ulang dokumen Berita Acara Word/PDF secara mandiri.
-4. **History Laporan**: Kelola arsip laporan sebelumnya dengan memanfaatkan **pencarian cepat (Search)** atau **penyaringan tipe dokumen (Filter)**. Anda dapat melihat ringkasan (ikon hijau), mengunduh ulang file (ikon biru), atau menghapusnya dari riwayat (ikon merah).
-5. **Kelola OLO**: Gunakan menu ini untuk memantau daftar master OLO, mengubah wilayah kerja (**KALIMANTAN** / **KTI**), atau menambah mitra OLO baru secara mandiri tanpa menyentuh kodingan Python.
-
-### 2. Menggunakan CLI / Scripting (Backward Compatible)
-
-Anda tetap dapat memanggil script melalui antarmuka perintah (`kode.py` beroperasi sebagai Facade wrapper ke Service Layer):
-
-```bash
-python kode.py "TIF-4 Maret 2026 - Mentah.xlsx" "Hasil_TIF4_Maret_2026.zip" [history_path] [period_label]
-```
+Aplikasi web akan berjalan pada: **[http://127.0.0.1:5050](http://127.0.0.1:5050)**.
 
 ---
 
@@ -143,49 +146,53 @@ python kode.py "TIF-4 Maret 2026 - Mentah.xlsx" "Hasil_TIF4_Maret_2026.zip" [his
 
 ```text
 website-generate-tif/
-├── app.py                     # Presentation Layer: Flask Server, Upload Route, & REST API
-├── kode.py                    # Facade Layer: Backward compatibility wrapper (65 baris)
-├── word_helper.py             # Helper formatting Word & LibreOffice PDF
-├── requirements.txt           # Dependensi pustaka Python
-├── README.md                  # Dokumentasi utama proyek
-├── issue.md                   # Spesifikasi teknis pembaruan fitur, multi-upload, & UI/UX
+├── app.py                      # Presentation Layer: Flask App, Web Routes, & REST API
+├── requirements.txt            # Dependensi Pustaka Python
+├── README.md                   # Dokumentasi Utama Proyek
+├── issue.md                    # Buku Panduan Rekayasa Teknikal & Logic Sistem (Engineering Wiki)
 │
-├── data/                      # Persistent Data Store Master OLO
-│   └── olo_master.json        # Configuration database 21 Master OLO (Kalimantan vs KTI)
+├── data/                       # Data Store Terpusat
+│   ├── olo_master.json         # Master Database Mitra OLO (Kalimantan, KTI, & Pending Review)
+│   └── pihak1_config.json      # Pengaturan Pejabat Pihak I (Telkom Infranexia)
 │
-├── domain/                    # Layer 3: Core Domain & Aturan Bisnis
+├── domain/                     # Layer 3: Core Domain & Aturan Bisnis
 │   ├── __init__.py
-│   ├── constants.py           # Master OLO loader dinamis, aturan styling, font, warna
-│   └── models.py              # Struktur data entitas rekonsiliasi
+│   ├── constants.py            # Loader Master OLO, get_olo_info, get_olo_area, Styling Excel
+│   └── models.py               # Data Models Entitas Rekonsiliasi & Mutasi
 │
-├── service/                   # Layer 2: Application Use Cases
+├── service/                    # Layer 2: Application Use Cases / Services
 │   ├── __init__.py
-│   ├── history_service.py     # Manajemen retensi riwayat & resolusi periode
-│   └── reconciliation.py      # Core use case rekonsiliasi bulanan TIF-4
+│   ├── analytics_service.py    # Agregasi Dashboard Analytics, Filtering, & Self-Healing Cleanup
+│   ├── history_service.py      # Manajemen Retensi Riwayat Laporan
+│   └── reconciliation.py       # Pipeline Utama Rekonsiliasi TIF-4
 │
-├── infrastructure/            # Layer 4: I/O, Readers, Writers, & Generators
+├── infrastructure/             # Layer 4: Infrastructure & File I/O
 │   ├── __init__.py
-│   ├── excel_reader.py        # Multi-engine loader (calamine/openpyxl)
-│   ├── excel_writer.py        # Pembuat sheet OLO & SUMMARY TIF 4
-│   ├── history_repo.py        # Pembaca arsip riwayat bulan N-1
-│   └── doc_generator.py       # Renderer DOCX & konverter LibreOffice PDF
+│   ├── excel_reader.py         # Multi-engine loader (Calamine / Openpyxl)
+│   ├── excel_writer.py         # Pembuat Worksheet Detail per OLO & SUMMARY TIF 4
+│   ├── history_repo.py         # Repository Pembaca Arsip N-1
+│   ├── doc_generator.py        # Generator Berita Acara Word & Konverter PDF
+│   └── word_helper.py          # Formatter Tabel Lampiran Docx & Landscape Layout
 │
-├── templates/
-│   ├── index.html             # UI Dashboard Utama & Navigasi Sidebar 5 Menu
-│   └── *.docx                 # Template Berita Acara Word Resmi per OLO
+├── templates/                  # Frontend Templates & Word Master Files
+│   ├── index.html              # UI Web Utama (Dashboard, Automation, DocGen, History, Master OLO)
+│   ├── MASTER_BA_TEMPLATE.docx # Universal Master BA Template untuk OLO Baru
+│   └── TIF4_BA-REKON_*.docx    # Template BA Fisik Khusus 10 OLO Existing
 │
-└── static/
-    ├── css/style.css          # Telkom Enterprise Design System Vanilla CSS
-    ├── js/main.js             # Client-side interaktif, Search/Filter, Multi-Upload, Master OLO, Chart.js
-    ├── images/                # Asset logo & favicon
-    └── history/               # Folder penyimpanan file arsip .zip & .json (Tanpa Batas)
+└── static/                     # Static Assets & Storage
+    ├── css/style.css           # Telkom Enterprise Design System Vanilla CSS
+    ├── js/main.js              # Client-side Interactive Script & Chart.js Controllers
+    ├── images/                 # Favicon & Asset Gambar
+    └── history/                # Directory Penyimpanan File Arsip Hasil (.xlsx, .zip, .json, .pdf)
 ```
 
 ---
 
-## 📚 Dokumentasi Lanjutan
-- **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Analisis mendalam mengenai logika perombakan navigasi, multi-file upload, fitur search & filter riwayat, pengelolaan Master Data OLO GUI, serta modernisasi antarmuka korporat Telkom Enterprise.
+## 📚 Dokumentasi Lanjutan & Support
+
+* **[issue.md](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/issue.md)**: Dokumentasi rekayasa teknikal (*Engineering Wiki*) yang membahas secara mendalam logika kode, algoritma deduplikasi, mutasi $N-1$, regex parser tanggal, serta 15 AI Agent Skills (`.agents/skills/`).
 
 ---
 
-*Dikembangkan untuk Wholesale Service Division - Sales Support Kalimantan Area 4, PT Telekomunikasi Infrastruktur Indonesia (InfraNexia).*
+*Hak Cipta © 2026 PT Telekomunikasi Infrastruktur Indonesia (Telkom InfraNexia). Seluruh Hak Dilindungi.*  
+*Dikembangkan oleh **Faisal Surya Saputra** - Divisi Sales Support Kalimantan Area 4.*
