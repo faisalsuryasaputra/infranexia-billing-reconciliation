@@ -1488,7 +1488,9 @@ window.handleSaveOlo = async function(event) {
         return;
     }
 
+    const origNameEl = document.getElementById('olo-form-original-name');
     const payload = {
+        original_name: origNameEl ? origNameEl.value.trim() : '',
         name: nameEl.value.trim(),
         area: areaEl ? areaEl.value : 'KALIMANTAN',
         kontrak: kontrakEl ? kontrakEl.value.trim() : '',
@@ -1509,6 +1511,7 @@ window.handleSaveOlo = async function(event) {
         if (data.success) {
             alert(data.message || 'Mitra OLO berhasil disimpan!');
             nameEl.value = '';
+            if (origNameEl) origNameEl.value = '';
             if (kontrakEl) kontrakEl.value = '';
             if (accountEl) accountEl.value = '';
             if (p2NamaEl) p2NamaEl.value = '';
@@ -1527,6 +1530,7 @@ window.handleSaveOlo = async function(event) {
 window.handleEditOlo = function(oloName) {
     const item = globalMasterOlos.find(o => o.name === oloName);
     if (!item) return;
+    const origNameEl = document.getElementById('olo-form-original-name');
     const nameEl = document.getElementById('olo-form-name');
     const areaEl = document.getElementById('olo-form-area');
     const kontrakEl = document.getElementById('olo-form-kontrak');
@@ -1537,6 +1541,7 @@ window.handleEditOlo = function(oloName) {
     const p2PTEl = document.getElementById('olo-form-pihak2-perusahaan');
     const p2AlamatEl = document.getElementById('olo-form-pihak2-alamat');
 
+    if (origNameEl) origNameEl.value = item.name || '';
     if (nameEl) nameEl.value = item.name || '';
     if (areaEl) areaEl.value = item.area || '-';
     if (kontrakEl) kontrakEl.value = item.kontrak || '';
