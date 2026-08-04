@@ -27,8 +27,19 @@ def format_currency(val):
         return str(val)
 
 def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_row):
-    # Add a new landscape section
-    last_section = doc.sections[-1]
+    # Add a new landscape section if template is single-section
+    if len(doc.sections) == 1:
+        new_section = doc.add_section(WD_SECTION.NEW_PAGE)
+        new_section.orientation = WD_ORIENT.LANDSCAPE
+        # Swap width and height for landscape layout
+        new_width = doc.sections[0].page_height
+        new_height = doc.sections[0].page_width
+        new_section.page_width = new_width
+        new_section.page_height = new_height
+        last_section = new_section
+    else:
+        last_section = doc.sections[-1]
+
     last_section.top_margin = Mm(10)
     last_section.bottom_margin = Mm(10)
     last_section.left_margin = Mm(5)
@@ -53,11 +64,28 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
         tblPr.append(tblW)
         
         def set_row_widths(row_cells):
-            # Only force specific columns that tend to wrap badly
-            row_cells[0].width = Mm(5)  # NO
-            row_cells[1].width = Mm(25) # NO_ORDER
-            row_cells[3].width = Mm(10) # BW_MBPS
-            row_cells[15].width = Mm(10) # BULAN
+            # Terapkan lebar spesifik yang ringkas untuk seluruh 17 kolom agar pas dalam 1 halaman Landscape
+            col_widths = [
+                Mm(5),   # NO
+                Mm(24),  # NO_ORDER
+                Mm(15),  # LAYANAN
+                Mm(8),   # BW_MBPS
+                Mm(12),  # OTC
+                Mm(12),  # MRC
+                Mm(16),  # SID
+                Mm(18),  # NO_INTERNET
+                Mm(16),  # TANGGAL_AKTIVASI
+                Mm(13),  # TAGIHAN_OTC
+                Mm(15),  # RECURRING_RAPEL
+                Mm(8),   # ADD_ON
+                Mm(15),  # SUB_TOTAL
+                Mm(12),  # LOKASI
+                Mm(40),  # ALAMAT
+                Mm(10),  # BULAN
+                Mm(23)   # KETERANGAN
+            ]
+            for idx, cell in enumerate(row_cells):
+                cell.width = col_widths[idx]
         
         # Header
         hdr_cells = table.rows[0].cells
@@ -69,7 +97,7 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
                 for run in paragraph.runs:
                     run.font.color.rgb = RGBColor(255, 255, 255)
                     run.font.bold = True
-                    run.font.size = Pt(5.5)
+                    run.font.size = Pt(5)
                     
         # Data
         sub_total_otc = 0
@@ -98,7 +126,7 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
                     row_cells[i].text = val_str
                     for paragraph in row_cells[i].paragraphs:
                         for run in paragraph.runs:
-                            run.font.size = Pt(5.5)
+                            run.font.size = Pt(5)
                             
                 # Calc subtotals
                 try: sub_total_otc += float(detail.get("TAGIHAN_OTC") or 0)
@@ -118,7 +146,7 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
                     row_cells[i].text = ""
                     for paragraph in row_cells[i].paragraphs:
                         for run in paragraph.runs:
-                            run.font.size = Pt(5.5)
+                            run.font.size = Pt(5)
                             
         # Subtotal row (Yellow)
         row_cells = table.add_row().cells
@@ -134,7 +162,7 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
             for paragraph in row_cells[i].paragraphs:
                 for run in paragraph.runs:
                     run.font.bold = True
-                    run.font.size = Pt(5.5)
+                    run.font.size = Pt(5)
                     
         doc.add_paragraph()
         return sub_total_otc, sub_total_rec, sub_total_add, sub_total_all

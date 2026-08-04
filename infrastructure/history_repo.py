@@ -74,15 +74,19 @@ def read_history_data(history_path):
                 continue
             df = pd.read_excel(xl, sheet_name=sheet, header=None)
             for _, row in df.iterrows():
-                # Ambil NO_INTERNET (biasanya di kolom ke-8 / index 7)
+                # Ambil NO_INTERNET (biasanya di kolom ke-8 / index 7) dan SID (kolom ke-7 / index 6)
                 no_internet = str(row[7]).strip() if pd.notna(row[7]) else ""
-                if no_internet and no_internet.upper() != "NO_INTERNET" and no_internet != "nan":
-                    # Hilangkan akhiran '.0' akibat konversi float integer oleh pandas
-                    if no_internet.endswith(".0"):
-                        no_internet = no_internet[:-2]
+                sid = str(row[6]).strip() if pd.notna(row[6]) else ""
+                
+                if no_internet.endswith(".0"):
+                    no_internet = no_internet[:-2]
+                if sid.endswith(".0"):
+                    sid = sid[:-2]
 
-                    # Simpan informasi tagihan dan profil layanan N-1
-                    history_dict[no_internet] = {
+                if (no_internet and no_internet.upper() != "NO_INTERNET" and no_internet != "nan") or \
+                   (sid and sid.upper() != "SID" and sid != "nan"):
+
+                    item_data = {
                         "NO_ORDER": row[1] if pd.notna(row[1]) else "",
                         "LAYANAN": row[2] if pd.notna(row[2]) else "",
                         "BW_MBPS": row[3] if pd.notna(row[3]) else "",
@@ -92,10 +96,13 @@ def read_history_data(history_path):
                         "RECURRING_RAPEL": row[10] if pd.notna(row[10]) else 0,
                         "ADD_ON": row[11] if pd.notna(row[11]) else 0,
                         "SUB_TOTAL": row[12] if pd.notna(row[12]) else 0,
-                        "SID": str(row[6]).strip() if pd.notna(row[6]) else "",
+                        "SID": sid,
+                        "NO_INTERNET": no_internet
                     }
-                    if history_dict[no_internet]["SID"].endswith(".0"):
-                        history_dict[no_internet]["SID"] = history_dict[no_internet]["SID"][:-2]
+                    if no_internet and no_internet.upper() != "NO_INTERNET" and no_internet != "nan":
+                        history_dict[no_internet] = item_data
+                    if sid and sid.upper() != "SID" and sid != "nan":
+                        history_dict[sid] = item_data
     except Exception as e:
         print(f"Error reading history: {e}")
 

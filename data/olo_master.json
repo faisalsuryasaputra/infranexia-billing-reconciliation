@@ -103,13 +103,13 @@
       "kontrak": "000/KTI/2026",
       "account": "-",
       "aliases": [
-        "ASTRAKOM"
+        "Astrakom"
       ],
       "status": "VERIFIED",
-      "pihak2_nama": "Akbar",
-      "pihak2_jabatan": "CEO",
-      "pihak2_perusahaan": "PT Astrakom",
-      "pihak2_alamat": "Jl Haryono"
+      "pihak2_nama": "-",
+      "pihak2_jabatan": "-",
+      "pihak2_perusahaan": "-",
+      "pihak2_alamat": "-"
     },
     {
       "name": "Bnet",
@@ -117,8 +117,13 @@
       "kontrak": "000/KTI/2026",
       "account": "-",
       "aliases": [
-        "BNET"
-      ]
+        "Bnet"
+      ],
+      "status": "VERIFIED",
+      "pihak2_nama": "-",
+      "pihak2_jabatan": "-",
+      "pihak2_perusahaan": "-",
+      "pihak2_alamat": "-"
     },
     {
       "name": "Bommakses",
@@ -218,6 +223,26 @@
       "account": "Belum Diisi",
       "aliases": [
         "SPEEDNET"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "name": "INSOLIKHNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "INSOLIKHNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PAPATEL",
+      "area": "KTI",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PAPATEL"
       ],
       "status": "VERIFIED"
     }

@@ -381,6 +381,7 @@ def save_master_olo():
     """Menambah atau memperbarui entri OLO baru (Nama, Wilayah KALIMANTAN/KTI/-, Kontrak, Rekening, Metadata Pihak 2)."""
     try:
         data = request.json or {}
+        original_name = str(data.get('original_name', '')).strip()
         name = str(data.get('name', '')).strip()
         area = str(data.get('area', 'KALIMANTAN') or 'KALIMANTAN').strip().upper()
         if not area: area = '-'
@@ -414,7 +415,9 @@ def save_master_olo():
 
         existing = False
         for item in olos:
-            if item.get('name', '').upper() == name.upper():
+            match_orig = (original_name and item.get('name', '').upper() == original_name.upper())
+            match_curr = (item.get('name', '').upper() == name.upper())
+            if match_orig or match_curr:
                 item['name'] = name
                 item['area'] = area
                 item['status'] = status

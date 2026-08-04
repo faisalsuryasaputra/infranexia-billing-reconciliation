@@ -99,19 +99,29 @@ class ReconciliationService:
         # 5. DETEKSI MUTASI: Bandingkan dengan N-1 (jika ada riwayat)
         # Cari kolom identifier yang tepat (SID atau NO INTERNET)
         if has_history:
-            sid_col = "SID" if "SID" in df.columns else ("NO_INTERNET" if "NO_INTERNET" in df.columns else ("NO INTERNET" if "NO INTERNET" in df.columns else None))
-            if sid_col and "NILAI TAGIHAN" in df.columns:
+            sid_col = "SID" if "SID" in df.columns else None
+            noint_col = "NO_INTERNET" if "NO_INTERNET" in df.columns else ("NO INTERNET" if "NO INTERNET" in df.columns else None)
+            
+            if (sid_col or noint_col) and "NILAI TAGIHAN" in df.columns:
                 tipe_layanan = []
                 ket_mutasi = []
                 for idx, row in df.iterrows():
-                    sid_val = str(row.get(sid_col, "")).strip().replace(".0", "")
+                    sid_val = str(row.get(sid_col, "")).strip().replace(".0", "") if sid_col else ""
+                    noint_val = str(row.get(noint_col, "")).strip().replace(".0", "") if noint_col else ""
                     curr_tagihan = pd.to_numeric(row.get("NILAI TAGIHAN", 0), errors="coerce")
                     if pd.isna(curr_tagihan):
                         curr_tagihan = 0.0
 
-                    # Cek apakah SID ini sudah pernah ada di histori N-1
-                    if sid_val in history_data:
-                        prev_tagihan = history_data[sid_val]
+                    # Cek apakah SID atau NO_INTERNET ini sudah pernah ada di histori N-1
+                    matched_key = sid_val if (sid_val and sid_val in history_data) else (noint_val if (noint_val and noint_val in history_data) else None)
+                    if matched_key:
+                        prev_entry = history_data[matched_key]
+                        prev_tagihan = prev_entry.get("SUB_TOTAL", prev_entry.get("MRC", 0)) if isinstance(prev_entry, dict) else prev_entry
+                        try:
+                            prev_tagihan = float(prev_tagihan)
+                        except Exception:
+                            prev_tagihan = 0.0
+
                         tipe_layanan.append("Layanan Existing")
                         # Jika selisih tagihan melebihi ambang batas Rp 100, kategorikan sebagai Upgrade / Downgrade
                         if abs(curr_tagihan - prev_tagihan) > 100:
@@ -294,28 +304,86 @@ class ReconciliationService:
         xl = pd.ExcelFile(target_xlsx, engine=eng)
         sheet_names = xl.sheet_names
 
-        # Tentukan daftar mitra yang diproses (hanya 10 OLO Area Kalimantan)
-        all_olos = list(OLO_INFO_MAP.keys())
+        # Tentukan daftar mitra yang diproses (semua OLO yang dipilih, baik Kalimantan maupun KTI)
+        from domain.constants import load_dynamic_olo_list
         if not selected_olos:
-            target_olos = all_olos
+            target_olos = [o["name"].upper().strip() for o in load_dynamic_olo_list()]
         else:
-            target_olos = [o.upper().strip() for o in selected_olos if get_olo_area(o) == "KALIMANTAN"]
+            target_olos = [o.upper().strip() for o in selected_olos]
 
+        from domain.constants import get_olo_info
         docs_generated = []
         for olo in target_olos:
             matching_sheet = None
-            # Cari nama worksheet Excel yang cocok dengan OLO
+            info = get_olo_info(olo)
+            aliases = [a.upper().strip() for a in info.get("aliases", [])]
+            olo_name_upper = olo.upper().strip()
+            
+            # Cari nama worksheet Excel yang cocok dengan OLO (bisa berupa nama asli atau alias)
             for sname in sheet_names:
-                if sname.upper() == f"TIF-4 {olo}" or sname.upper() == olo:
+                sname_upper = sname.upper().strip()
+                sname_clean = sname_upper.replace("TIF-4 ", "").strip()
+                
+                if (sname_upper == olo_name_upper or 
+                    sname_clean == olo_name_upper or 
+                    olo_name_upper in sname_upper or 
+                    sname_clean in olo_name_upper or
+                    any(alias == sname_clean or alias in sname_clean or sname_clean in alias for alias in aliases)):
                     matching_sheet = sname
                     break
             
             if matching_sheet:
                 try:
-                    df_olo = pd.read_excel(target_xlsx, sheet_name=matching_sheet, engine=eng)
-                    # Cetak dokumen Word & PDF Berita Acara
-                    docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
-                    docs_generated.extend(docs)
+                    # Buka Excel menggunakan openpyxl untuk membaca data terformat secara presisi
+                    import openpyxl
+                    wb_open = openpyxl.load_workbook(target_xlsx, data_only=True)
+                    ws_open = wb_open[matching_sheet]
+                    
+                    rows = []
+                    current_section = 'Layanan Existing'
+                    headers = ['NO', 'NO_ORDER', 'LAYANAN', 'BW_MBPS', 'OTC', 'MRC', 'SID', 'NO_INTERNET', 'TANGGAL_AKTIVASI', 'TAGIHAN_OTC', 'RECURRING_RAPEL', 'ADD_ON', 'SUB_TOTAL', 'LOKASI', 'ALAMAT', 'BULAN', 'KETERANGAN']
+
+                    for r in range(1, ws_open.max_row + 1):
+                        val_a = ws_open.cell(r, 1).value
+                        val_b = ws_open.cell(r, 2).value
+                        
+                        if val_a:
+                            val_a_str = str(val_a).strip()
+                            if 'A. Layanan Existing' in val_a_str:
+                                current_section = 'Layanan Existing'
+                                continue
+                            elif 'B. Penambahan SSL Baru' in val_a_str or 'B. Layanan Baru' in val_a_str:
+                                current_section = 'Layanan Baru'
+                                continue
+                                
+                        if val_b:
+                            val_b_str = str(val_b).strip()
+                            if val_b_str.upper() in ['NO_ORDER', 'NO ORDER', 'JUMAH', 'JUMLAH', 'TOTAL', 'SUBTOTAL', 'SUB_TOTAL']:
+                                continue
+                            if 'TOTAL' in val_b_str.upper() or 'SUBTOTAL' in val_b_str.upper() or 'JUMLAH' in val_b_str.upper():
+                                continue
+                                
+                        # Pastikan kolom NO adalah angka
+                        try:
+                            no_val = int(float(str(val_a)))
+                        except Exception:
+                            continue
+                            
+                        if not val_b and not ws_open.cell(r, 7).value:
+                            continue
+                            
+                        row_dict = {}
+                        for idx, h in enumerate(headers):
+                            row_dict[h] = ws_open.cell(r, idx + 1).value
+                        row_dict['TIPE LAYANAN'] = current_section
+                        row_dict['OLO'] = olo
+                        rows.append(row_dict)
+                    
+                    df_olo = pd.DataFrame(rows)
+                    if not df_olo.empty:
+                        # Cetak dokumen Word & PDF Berita Acara
+                        docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
+                        docs_generated.extend(docs)
                 except Exception as e:
                     print(f"Gagal generate doc untuk OLO {olo}: {e}")
 

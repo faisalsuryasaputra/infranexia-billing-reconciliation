@@ -38,6 +38,43 @@ def build_detail_row(row, no, alamat_map):
     - Melakukan lookup alamat dari alamat_map jika alamat di kolom raw tidak lengkap.
     - Menyiapkan format tanggal yang sesuai untuk kolom TANGGAL_AKTIVASI.
     """
+    # Jika baris ini berasal dari data yang sudah diformat (memiliki kolom TANGGAL_AKTIVASI atau NO_ORDER)
+    if "TANGGAL_AKTIVASI" in row or "NO_ORDER" in row:
+        tgl_ps = row.get("TANGGAL_AKTIVASI")
+        # Pastikan tipe datetime
+        if tgl_ps and not isinstance(tgl_ps, datetime) and not pd.isna(tgl_ps):
+            try:
+                tgl_ps = pd.to_datetime(tgl_ps).to_pydatetime()
+            except:
+                pass
+                
+        sid = str(row.get("SID", "")) if pd.notna(row.get("SID", "")) else ""
+        if sid.endswith(".0"):
+            sid = sid[:-2]
+        no_internet = str(row.get("NO_INTERNET", "")) if pd.notna(row.get("NO_INTERNET", "")) else ""
+        if no_internet.endswith(".0"):
+            no_internet = no_internet[:-2]
+            
+        return {
+            "NO": no,
+            "NO_ORDER": row.get("NO_ORDER") if pd.notna(row.get("NO_ORDER")) else "",
+            "LAYANAN": row.get("LAYANAN") if pd.notna(row.get("LAYANAN")) else "",
+            "BW_MBPS": row.get("BW_MBPS"),
+            "OTC": row.get("OTC") if pd.notna(row.get("OTC")) else 0,
+            "MRC": row.get("MRC") if pd.notna(row.get("MRC")) else 0,
+            "SID": sid,
+            "NO_INTERNET": no_internet,
+            "TANGGAL_AKTIVASI": tgl_ps,
+            "TAGIHAN_OTC": row.get("TAGIHAN_OTC") if pd.notna(row.get("TAGIHAN_OTC")) else 0,
+            "RECURRING_RAPEL": row.get("RECURRING_RAPEL") if pd.notna(row.get("RECURRING_RAPEL")) else 0,
+            "ADD_ON": row.get("ADD_ON"),
+            "SUB_TOTAL": row.get("SUB_TOTAL") if pd.notna(row.get("SUB_TOTAL")) else 0,
+            "LOKASI": row.get("LOKASI") if pd.notna(row.get("LOKASI")) else "",
+            "ALAMAT": row.get("ALAMAT") if pd.notna(row.get("ALAMAT")) else "",
+            "BULAN": tgl_ps.strftime("%Y%m") if (tgl_ps and isinstance(tgl_ps, datetime)) else (str(row.get("BULAN", "")) if pd.notna(row.get("BULAN", "")) else ""),
+            "KETERANGAN": row.get("KETERANGAN", ""),
+        }
+
     tgl_ps = row["TANGGAL PS"]
     if pd.isna(tgl_ps):
         tgl_ps = None
