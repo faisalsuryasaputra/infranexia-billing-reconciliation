@@ -3,250 +3,454 @@
 # CLEAN ARCHITECTURE: LAYER 2 - SERVICE LAYER (CORE RECONCILIATION USE CASE)
 # ==============================================================================
 # File ini memuat alur bisnis utama (Core Use Case) rekonsiliasi data penagihan.
-# Tugas service ini adalah mengorkestrasi pembacaan file Excel, pembersihan data,
-# deduplikasi, komparasi dengan histori bulan lalu, perhitungan mutasi,
-# pembuatan laporan Excel baru, dan pembuatan dokumen Berita Acara (BA).
+# Kini menggunakan logika Rolling Pipeline terintegrasi (Rule Engine, Proteksi).
 # ==============================================================================
 
 import os
 import re
 import zipfile
 import pandas as pd
+from datetime import datetime
 from openpyxl import Workbook
 
-from domain.constants import get_olo_info, get_olo_area
-from infrastructure.excel_reader import load_raw, find_raw_sheet, load_alamat_lookup
-from infrastructure.history_repo import read_history_data
-from infrastructure.excel_writer import build_customer_sheet, create_summary_sheet
+from domain.constants import (
+    TARGET_OLO_SHORT_NAMES, get_olo_area, get_olo_info,
+    KET_TETAP, KET_UPDATE, KET_OTC_DIABAIKAN,
+    KET_INDIKASI_CABUT, KET_INDIKASI_HILANG, KET_PASANG_BARU,
+)
+from infrastructure.excel_reader import load_master_xlsx, load_raw, load_alamat_lookup
+from infrastructure.rolling_writer import (
+    build_rolling_olo_sheet,
+    build_summary_tif4_sheet,
+    build_churn_sheet,
+    build_catatan_sheet,
+)
 from infrastructure.doc_generator import generate_all_olo_docs
 
+def _norm_noint(val) -> str:
+    """Normalisasi NO_INTERNET: strip spasi, hapus trailing .0, jadikan string."""
+    if val is None:
+        return ""
+    s = str(val).strip()
+    if s.endswith(".0"):
+        s = s[:-2]
+    if s in ("nan", "None", "<NA>", ""):
+        return ""
+    return s
+
+
+def _safe_num(val) -> float:
+    try:
+        return float(val) if val not in (None, "") else 0.0
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def _build_alamat_from_raw(row: pd.Series) -> str:
+    """Rekonstruksi ALAMAT best-effort dari kolom data mentah."""
+    parts = []
+    for col in ("CUSTOMER NAME",):
+        v = str(row.get(col, "")).strip()
+        if v and v not in ("nan", "None"):
+            parts.append(v)
+    phone = str(row.get("PHONE", "")).strip()
+    if phone and phone not in ("nan", "None"):
+        parts.append(phone)
+    lat = str(row.get("LATITUDE", "")).strip()
+    lon = str(row.get("LONGITUDE", "")).strip()
+    if lat and lon and lat not in ("nan", "None") and lon not in ("nan", "None"):
+        parts.append(f"Tikor: {lat},{lon}")
+    district = str(row.get("DISTRICT", "")).strip()
+    if district and district not in ("nan", "None"):
+        parts.append(district)
+    bw = str(row.get("BW", "")).strip()
+    if bw and bw not in ("nan", "None"):
+        parts.append(f"{bw}M")
+    host = str(row.get("HOST", "")).strip()
+    if host and host not in ("nan", "None"):
+        parts.append(f"ODP: {host}")
+    return " | ".join(parts)
+
+
+def _map_raw_row_to_record(raw_row: pd.Series, olo_short: str) -> dict:
+    """Petakan kolom data mentah ke dict standar."""
+    tgl_ps = raw_row.get("TANGGAL PS")
+    if pd.notna(tgl_ps):
+        try:
+            tgl_ps = pd.to_datetime(tgl_ps).to_pydatetime()
+        except Exception:
+            tgl_ps = None
+    else:
+        tgl_ps = None
+
+    bulan = ""
+    if isinstance(tgl_ps, datetime):
+        bulan = tgl_ps.strftime("%Y%m")
+
+    no_internet = _norm_noint(raw_row.get("NO INTERNET", ""))
+    sid = _norm_noint(raw_row.get("SID", ""))
+
+    return {
+        "OLO":              olo_short,
+        "NO_ORDER":         str(raw_row.get("EXTERNAL ID", "")).strip(),
+        "LAYANAN":          str(raw_row.get("PAKET", "")).strip(),
+        "BW_MBPS":          None,
+        "OTC":              _safe_num(raw_row.get("BIAYA AKTIVASI", 0)),
+        "MRC":              _safe_num(raw_row.get("BIAYA BERLANGGANAN", 0)),
+        "SID":              sid,
+        "NO_INTERNET":      no_internet,
+        "TANGGAL_AKTIVASI": tgl_ps,
+        "TAGIHAN_OTC":      _safe_num(raw_row.get("BILL OTC", 0)),
+        "RECURRING_RAPEL":  _safe_num(raw_row.get("BILL MRC/PRORATED", 0)),
+        "ADD_ON":           0.0,
+        "SUB_TOTAL":        _safe_num(raw_row.get("NILAI TAGIHAN", 0)),
+        "LOKASI":           str(raw_row.get("DISTRICT", "")).strip(),
+        "ALAMAT":           _build_alamat_from_raw(raw_row),
+        "BULAN":            bulan,
+        "KETERANGAN":       "",
+        # metadata untuk rule engine (tidak masuk output final)
+        "_nilai_tagihan":   _safe_num(raw_row.get("NILAI TAGIHAN", 0)),
+        "_bill_otc":        _safe_num(raw_row.get("BILL OTC", 0)),
+        "_raw_layanan":     str(raw_row.get("PAKET", "")).strip(),
+        "_raw_mrc":         _safe_num(raw_row.get("BIAYA BERLANGGANAN", 0)),
+    }
+
+
+# ─────────────────────────────────────────────────────────
+#  MAIN SERVICE CLASS
+# ─────────────────────────────────────────────────────────
 
 class ReconciliationService:
     """
-    Service Class yang merangkum business logic dan workflow proses rekonsiliasi TIF-4.
-    Semua metode di dalamnya bersifat static agar mudah dipanggil tanpa perlu inisialisasi stateful object.
+    Service pipeline rekonsiliasi billing TIF-4 dengan Rule Engine (eks Rolling Pipeline).
     """
 
     @staticmethod
-    def process_reconciliation(raw_path, out_path, history_path=None, period_label="", alamat_lookup_file=None, templates_dir=None, generate_ba=True):
+    def load_master(master_path: str) -> dict:
         """
-        Use case utama rekonsiliasi billing bulanan TIF-4.
-        
-        Alur Proses (Junior Programmer Workflow):
-        1. Memuat seluruh data mentah Excel ke dalam pandas DataFrame (load_raw).
-        2. Membaca arsip histori bulan sebelumnya (N-1) untuk perbandingan (read_history_data).
-        3. Menghitung total tagihan mentah sebelum dilakukan pembersihan duplikasi.
-        4. Melakukan proses deduplikasi berdasarkan nomor layanan (NO INTERNET / SID).
-        5. Melakukan komparasi dengan data bulan N-1 untuk menentukan mutasi (Existing, Upgrade, Downgrade, Cabut, atau Baru).
-        6. Memfilter agar hanya baris data OLO yang terdaftar di master data yang diproses.
-        7. Membuat worksheet terpisah per OLO dan Executive Summary di file Excel keluaran (openpyxl).
-        8. (Opsional) Mengaktifkan pembuatan dokumen Word/PDF Berita Acara (BA) jika generate_ba=True.
-        9. Membungkus hasil (Excel + Berita Acara) ke dalam file arsip ZIP siap unduh.
-        
-        Parameter:
-            raw_path (str): Path file Excel mentah yang diunggah oleh user.
-            out_path (str): Path tujuan file output (.xlsx atau .zip).
-            history_path (Optional[str]): Path file riwayat (ZIP bulan sebelumnya) jika ada.
-            period_label (str): Label periode penagihan (misal: "PERIODE PENAGIHAN - USAGE APRIL 2026 -").
-            alamat_lookup_file (Optional[str]): Path file lookup alamat jika disediakan.
-            templates_dir (Optional[str]): Path folder template Word.
-            generate_ba (bool): Apakah perlu men-generate dokumen BA secara otomatis (default: True).
-        
+        Baca file Master (format TIF-4 per-OLO sheet) dan normalisasi seluruh NO_INTERNET.
+        Return: dict[olo_short → dict[no_internet → row_dict]]
+        """
+        raw = load_master_xlsx(master_path)
+        normalized = {}
+        for short, pool in raw.items():
+            norm_pool = {}
+            for key, val in pool.items():
+                nk = _norm_noint(key)
+                if nk:
+                    norm_pool[nk] = val
+            if norm_pool:
+                normalized[short.upper()] = norm_pool
+        return normalized
+
+    # ----------------------------------------------------------
+    #  STEP 2: Load & Filter Raw
+    # ----------------------------------------------------------
+    @staticmethod
+    def load_and_filter_raw(raw_path: str) -> dict:
+        """
+        Baca file mentah, filter 10 OLO target, dedup NO_INTERNET (simpan TANGGAL PS terbaru).
+        Return: dict[olo_short → pd.DataFrame] (1 row per NO_INTERNET)
+        """
+        df = load_raw(raw_path)
+        if df.empty or "OLO" not in df.columns:
+            return {}
+
+        # Normalisasi NO INTERNET
+        if "NO INTERNET" in df.columns:
+            df["_no_int_norm"] = df["NO INTERNET"].astype(str).apply(_norm_noint)
+        else:
+            df["_no_int_norm"] = ""
+
+        # Parse tanggal PS untuk sorting dedup
+        df["_tgl_ps_dt"] = pd.to_datetime(df.get("TANGGAL PS", pd.NaT), errors="coerce")
+
+        result = {}
+        for olo_short in TARGET_OLO_SHORT_NAMES:
+            mask = df["OLO"].astype(str).str.upper().str.strip() == olo_short.upper()
+            df_olo = df[mask].copy()
+            if df_olo.empty:
+                result[olo_short] = pd.DataFrame()
+                continue
+
+            # Dedup: simpan baris TANGGAL PS terbaru per NO_INTERNET
+            df_olo = df_olo.sort_values("_tgl_ps_dt", ascending=False)
+            df_olo = df_olo.drop_duplicates(subset=["_no_int_norm"], keep="first")
+            df_olo = df_olo.set_index("_no_int_norm", drop=False)
+            result[olo_short] = df_olo
+
+        return result
+
+    # ----------------------------------------------------------
+    #  STEP 3: Rule Engine
+    # ----------------------------------------------------------
+    @staticmethod
+    def run_rule_engine(master_pool: dict, raw_pool: dict) -> dict:
+        """
+        Jalankan rule engine untuk semua OLO.
+
         Return:
-            dict: Summary hasil pengolahan (total mentah, total dedup, total hasil, per_olo).
+            dict: {
+                olo_short: {
+                    "existing":  [list of row_dict],   # Tabel A
+                    "baru":      [list of row_dict],   # Tabel B
+                    "churn":     [list of row_dict],   # Pelanggan Cabut (Rule D)
+                    "stats":     dict                  # ringkasan per kategori
+                }
+            }
         """
-        # 1. Tentukan folder template bawaan jika caller tidak menyediakan
+        result = {}
+
+        for olo_short in sorted(set(master_pool.keys()) | set(raw_pool.keys())):
+            master = dict(master_pool.get(olo_short, {}))   # shallow copy agar bisa di-mutate
+            raw_df = raw_pool.get(olo_short, pd.DataFrame())
+
+            existing_rows = []
+            baru_rows     = []
+            churn_rows    = []
+            stats = {
+                "tetap": 0, "update": 0, "otc_diabaikan": 0,
+                "indikasi_cabut": 0, "indikasi_hilang": 0,
+                "pasang_baru": 0, "churn_eksekusi": 0,
+            }
+
+            raw_keys = set()
+            if not raw_df.empty and "_no_int_norm" in raw_df.columns:
+                raw_keys = set(raw_df.index.tolist())
+
+            # ── RULE D: Eksekusi Churn (PERTAMA, sebelum kategorisasi lain) ─────
+            churn_candidates = [
+                nk for nk, mrow in master.items()
+                if str(mrow.get("KETERANGAN", "")).strip() == KET_INDIKASI_CABUT
+            ]
+            for nk in churn_candidates:
+                mrow = master.pop(nk)
+                churn_entry = {**mrow, "OLO": olo_short, "KETERANGAN_CHURN": "Eksekusi Churn dari bulan lalu"}
+                # Cek apakah mentah bulan ini masih ada tagihan > 0
+                if nk in raw_keys:
+                    try:
+                        rrow = raw_df.loc[nk]
+                        nilai = _safe_num(rrow.get("NILAI TAGIHAN", 0))
+                        if nilai > 0:
+                            churn_entry["PERHATIAN"] = (
+                                f"⚠️ MASIH ADA DI DATA MENTAH dengan tagihan Rp {nilai:,.0f}. "
+                                "Tetap di-churn sesuai Rule D. Mohon CEK MANUAL."
+                            )
+                    except Exception:
+                        pass
+                churn_rows.append(churn_entry)
+                stats["churn_eksekusi"] += 1
+
+            # ── Kategorisasi Utama ─────────────────────────────────────────────
+            all_keys = set(master.keys()) | raw_keys
+
+            for nk in all_keys:
+                in_master = nk in master
+                in_raw    = nk in raw_keys
+
+                # Ambil data raw
+                raw_row = None
+                raw_nilai = 0.0
+                raw_bill_otc = 0.0
+                if in_raw:
+                    try:
+                        raw_row_pd = raw_df.loc[nk]
+                        raw_nilai    = _safe_num(raw_row_pd.get("NILAI TAGIHAN", 0))
+                        raw_bill_otc = _safe_num(raw_row_pd.get("BILL OTC", 0))
+                        raw_row = _map_raw_row_to_record(raw_row_pd, olo_short)
+                    except Exception:
+                        in_raw = False
+
+                if not in_master and in_raw:
+                    rec = dict(raw_row)
+                    # Hindari penggunaan NILAI TAGIHAN mentah, hitung ulang berdasarkan OTC + MRC
+                    rec["TAGIHAN_OTC"]     = raw_bill_otc
+                    rec["RECURRING_RAPEL"] = raw_mrc
+                    rec["SUB_TOTAL"]       = raw_bill_otc + raw_mrc
+                    rec["KETERANGAN"]      = KET_PASANG_BARU
+                    baru_rows.append(rec)
+                    stats["pasang_baru"] += 1
+                    continue
+
+                # ── TABEL A — Existing ─────────────────────────────────────────
+                if in_master and in_raw and raw_nilai > 0:
+                    mrow = master[nk]
+                    master_layanan = str(mrow.get("LAYANAN", "")).strip()
+                    master_mrc     = _safe_num(mrow.get("MRC", 0))
+                    raw_layanan    = str(raw_row.get("_raw_layanan", "")).strip()
+                    raw_mrc        = _safe_num(raw_row.get("_raw_mrc", 0))
+
+                    # Tentukan status Tetap vs Update
+                    if raw_layanan == master_layanan and abs(raw_mrc - master_mrc) < 1:
+                        base_ket = KET_TETAP
+                        stats["tetap"] += 1
+                    else:
+                        base_ket = KET_UPDATE
+                        stats["update"] += 1
+
+                    rec = dict(raw_row)
+                    # Anomali OTC: BILL OTC > 0 untuk existing → abaikan, tagih MRC flat
+                    if raw_bill_otc > 0:
+                        rec["TAGIHAN_OTC"]     = 0.0
+                        rec["RECURRING_RAPEL"] = raw_mrc
+                        rec["SUB_TOTAL"]       = raw_mrc
+                        rec["KETERANGAN"]      = base_ket + KET_OTC_DIABAIKAN
+                        stats["otc_diabaikan"] += 1
+                    else:
+                        rec["TAGIHAN_OTC"]     = 0.0
+                        rec["RECURRING_RAPEL"] = raw_mrc
+                        rec["SUB_TOTAL"]       = raw_mrc
+                        rec["KETERANGAN"]      = base_ket
+
+                    # Bersihkan metadata internal
+                    for k in ["_nilai_tagihan","_bill_otc","_raw_layanan","_raw_mrc"]:
+                        rec.pop(k, None)
+                    existing_rows.append(rec)
+                    continue
+
+                # ── Proteksi Harga 0 ──────────────────────────────────────────
+                if in_master and in_raw and raw_nilai == 0:
+                    mrow = master[nk]
+                    rec = dict(mrow)
+                    rec["KETERANGAN"] = KET_INDIKASI_CABUT
+                    rec.setdefault("OLO", olo_short)
+                    existing_rows.append(rec)
+                    stats["indikasi_cabut"] += 1
+                    continue
+
+                # ── Proteksi Data Hilang ───────────────────────────────────────
+                if in_master and not in_raw:
+                    mrow = master[nk]
+                    rec = dict(mrow)
+                    rec["KETERANGAN"] = KET_INDIKASI_HILANG
+                    rec.setdefault("OLO", olo_short)
+                    existing_rows.append(rec)
+                    stats["indikasi_hilang"] += 1
+                    continue
+
+            result[olo_short] = {
+                "existing": existing_rows,
+                "baru":     baru_rows,
+                "churn":    churn_rows,
+                "stats":    stats,
+            }
+
+        return result
+
+    # ----------------------------------------------------------
+    #  STEP 4: Write Output Excel
+    # ----------------------------------------------------------
+
+    @staticmethod
+    def process_reconciliation(raw_path, out_path, history_path=None, period_label="", alamat_lookup_file=None, templates_dir=None, generate_ba=True):
         if templates_dir is None:
             templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
 
-        # 2. Baca file Excel mentah dan histori N-1
-        df = load_raw(raw_path)
-        history_data = read_history_data(history_path)
-        has_history = len(history_data) > 0  # Cek apakah data histori berhasil dibaca
-
-        # 3. Hitung total nilai tagihan mentah (sebelum deduplikasi)
-        total_mentah = 0
-        if "NILAI TAGIHAN" in df.columns:
-            total_mentah = pd.to_numeric(df["NILAI TAGIHAN"], errors="coerce").sum()
-
-        # Simpan indeks asli untuk pelacakan baris sebelum di-sort
-        df["_original_index"] = df.index
-        # Konversi kolom tanggal aktivasi/PS ke tipe datetime untuk perbandingan tanggal terbaru
-        df["TANGGAL PS_DT"] = pd.to_datetime(df.get("TANGGAL PS"), errors="coerce")
-
-        # 4. PROSES DEDUPLIKASI BARIS DATA
-        # Jika kolom NO INTERNET tersedia, kita gunakan sebagai kunci deduplikasi utama
-        if "NO INTERNET" in df.columns:
-            # Bersihkan nilai NO INTERNET dari format kosong/NaN
-            df["_dedup_key"] = df["NO INTERNET"].astype(str).replace(["nan", "<NA>", ""], pd.NA)
-            # Jika NO INTERNET kosong, gunakan indeks asli agar tidak tertukar/terhapus keliru
-            df["_dedup_key"] = df["_dedup_key"].fillna(df["_original_index"].astype(str) + "_uniq")
-
-            # Urutkan berdasarkan kunci dedup dan tanggal terbaru di atas, sehingga baris terbaru dipertahankan
-            df = df.sort_values(by=["_dedup_key", "TANGGAL PS_DT", "_original_index"], ascending=[True, False, False])
-            df_dedup = df.drop_duplicates(subset=["_dedup_key"], keep="first")
-
-            # Hitung statistik berapa banyak baris duplikat yang dibuang (dropped) per OLO
-            dropped_indices = set(df["_original_index"]) - set(df_dedup["_original_index"])
-            df_dropped = df[df["_original_index"].isin(dropped_indices)]
-            dropped_per_olo = df_dropped.groupby("OLO").size().to_dict() if "OLO" in df_dropped.columns else {}
-
-            # Kembalikan urutan baris sesuai urutan awal di file Excel
-            df = df_dedup.sort_values(by="_original_index")
-        else:
-            dropped_per_olo = {}
-
-        # 5. DETEKSI MUTASI: Bandingkan dengan N-1 (jika ada riwayat)
-        # Cari kolom identifier yang tepat (SID atau NO INTERNET)
-        if has_history:
-            sid_col = "SID" if "SID" in df.columns else None
-            noint_col = "NO_INTERNET" if "NO_INTERNET" in df.columns else ("NO INTERNET" if "NO INTERNET" in df.columns else None)
-            
-            if (sid_col or noint_col) and "NILAI TAGIHAN" in df.columns:
-                tipe_layanan = []
-                ket_mutasi = []
-                for idx, row in df.iterrows():
-                    sid_val = str(row.get(sid_col, "")).strip().replace(".0", "") if sid_col else ""
-                    noint_val = str(row.get(noint_col, "")).strip().replace(".0", "") if noint_col else ""
-                    curr_tagihan = pd.to_numeric(row.get("NILAI TAGIHAN", 0), errors="coerce")
-                    if pd.isna(curr_tagihan):
-                        curr_tagihan = 0.0
-
-                    # Cek apakah SID atau NO_INTERNET ini sudah pernah ada di histori N-1
-                    matched_key = sid_val if (sid_val and sid_val in history_data) else (noint_val if (noint_val and noint_val in history_data) else None)
-                    if matched_key:
-                        prev_entry = history_data[matched_key]
-                        prev_tagihan = prev_entry.get("SUB_TOTAL", prev_entry.get("MRC", 0)) if isinstance(prev_entry, dict) else prev_entry
-                        try:
-                            prev_tagihan = float(prev_tagihan)
-                        except Exception:
-                            prev_tagihan = 0.0
-
-                        tipe_layanan.append("Layanan Existing")
-                        # Jika selisih tagihan melebihi ambang batas Rp 100, kategorikan sebagai Upgrade / Downgrade
-                        if abs(curr_tagihan - prev_tagihan) > 100:
-                            if curr_tagihan > prev_tagihan:
-                                diff = curr_tagihan - prev_tagihan
-                                ket_mutasi.append(f"Upgrade Layanan (+Rp {diff:,.0f})".replace(",", "."))
-                            else:
-                                diff = prev_tagihan - curr_tagihan
-                                ket_mutasi.append(f"Downgrade Layanan (-Rp {diff:,.0f})".replace(",", "."))
-                        else:
-                            ket_mutasi.append("Tetap / Sesuai")
-                    else:
-                        # Jika belum pernah muncul di bulan N-1, tandai sebagai Layanan Baru (Add-On / AO Baru)
-                        tipe_layanan.append("Layanan Baru")
-                        ket_mutasi.append("AO Baru (Tidak ada di N-1)")
-                df["TIPE LAYANAN"] = tipe_layanan
-                df["KETERANGAN MUTASI"] = ket_mutasi
-                df["KETERANGAN_PERUBAHAN"] = ket_mutasi
+        if not history_path or not os.path.exists(history_path):
+            history_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "history", "TIF_4 Januari 2026 - Template.xlsx")
+            if not os.path.exists(history_path):
+                master_pool = {}
             else:
-                df["TIPE LAYANAN"] = "Layanan Existing"
-                df["KETERANGAN MUTASI"] = "-"
-                df["KETERANGAN_PERUBAHAN"] = "-"
+                master_pool = ReconciliationService.load_master(history_path)
         else:
-            # Jika tidak ada file riwayat N-1, anggap semua sebagai Layanan Existing
-            df["TIPE LAYANAN"] = "Layanan Existing"
-            df["KETERANGAN MUTASI"] = "Data N-1 Tidak Tersedia"
-            df["KETERANGAN_PERUBAHAN"] = "-"
+            master_pool = ReconciliationService.load_master(history_path)
 
-        # 6. PENANDAAN AREA WILAYAH OLO: Kalimantan (10 OLO Existing) vs Kawasan Timur Indonesia (KTI)
-        # Sesuai arahan baru, seluruh OLO dipertahankan (tidak dibuang/filter), dan dinotasikan wilayahnya.
-        if "OLO" in df.columns:
-            df["AREA"] = df["OLO"].apply(lambda x: get_olo_area(str(x)))
+        if isinstance(raw_path, list):
+            raw_pool = {}
+            for p in raw_path:
+                rp = ReconciliationService.load_and_filter_raw(p)
+                for k, v in rp.items():
+                    if k not in raw_pool:
+                        raw_pool[k] = v
+                    else:
+                        import pandas as pd
+                        raw_pool[k] = pd.concat([raw_pool[k], v]).drop_duplicates(subset=["_no_int_norm"], keep="first")
+        else:
+            raw_pool = ReconciliationService.load_and_filter_raw(raw_path)
 
-        # 7. Hitung total setelah deduplikasi
-        total_setelah_dedup = 0
-        if "NILAI TAGIHAN" in df.columns:
-            total_setelah_dedup = pd.to_numeric(df["NILAI TAGIHAN"], errors="coerce").sum()
+        engine_result = ReconciliationService.run_rule_engine(master_pool, raw_pool)
 
-        if not period_label:
-            period_label = "PERIODE PENAGIHAN - USAGE -"
-
-        # Muat referensi alamat lookup (jika tersedia)
-        alamat_map = load_alamat_lookup(alamat_lookup_file)
-
-        # 8. PERSIAPAN WORKBOOK EXCEL OUTPUT (OPENPYXL)
+        out_dir = os.path.dirname(out_path)
         wb = Workbook()
-        wb.remove(wb.active)  # Hapus default sheet kosong
+        wb.remove(wb.active)
 
-        summary_rows = []
-        total_hasil = 0
+        summary_rows  = []
+        all_churn_rows = []
         files_to_zip = []
+        total_hasil = 0
 
-        # Kelompokkan data per OLO dan buat worksheet tersendiri untuk tiap mitra
-        if "OLO" in df.columns:
-            for olo, df_olo in df.groupby("OLO", sort=True):
-                df_a = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Existing"]
-                df_b = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Baru"]
-                df_c = pd.DataFrame(columns=df_olo.columns)
+        alamat_map = load_alamat_lookup(alamat_lookup_file)
+        
+        for olo_short in sorted(engine_result.keys()):
+            olo_data = engine_result.get(olo_short, {})
+            existing = olo_data.get("existing", [])
+            baru     = olo_data.get("baru", [])
+            churn    = olo_data.get("churn", [])
+            
+            sub_a = sum(_safe_num(r.get("SUB_TOTAL", 0)) for r in existing)
+            sub_b = sum(_safe_num(r.get("SUB_TOTAL", 0)) for r in baru)
+            total_hasil += sub_a + sub_b
 
-                # Bangun worksheet khusus pelanggan untuk OLO ini
-                info = build_customer_sheet(wb, str(olo), df_a, df_b, df_c, alamat_map, period_label)
-                info["olo"] = str(olo)
-                info["area"] = get_olo_area(str(olo))
-                info["dropped"] = int(dropped_per_olo.get(olo, 0))
-                summary_rows.append(info)
-
-                out_dir = os.path.dirname(out_path)
-                # 9. GENERATE BERITA ACARA (DOCX / PDF): Hanya untuk 10 OLO Area KALIMANTAN
-                if generate_ba and get_olo_area(str(olo)) == "KALIMANTAN":
+            info = build_rolling_olo_sheet(wb, olo_short, existing, baru, period_label)
+            info["olo"] = str(olo_short)
+            info["area"] = get_olo_area(str(olo_short))
+            info["dropped"] = 0
+            info["record_ao"] = info.get("record_baru", 0)
+            info["record_existing"] = info.get("record_existing", 0)
+            info["upgrade"] = 0
+            info["downgrade"] = 0
+            info["deactivate"] = 0
+            
+            summary_rows.append(info)
+            
+            for c in churn:
+                c_copy = dict(c)
+                c_copy["OLO"] = olo_short
+                all_churn_rows.append(c_copy)
+                
+            if generate_ba and get_olo_area(str(olo_short)) == "KALIMANTAN":
+                import pandas as pd
+                df_a = pd.DataFrame(existing)
+                df_b = pd.DataFrame(baru)
+                dfs_to_concat = []
+                if not df_a.empty: dfs_to_concat.append(df_a)
+                if not df_b.empty: dfs_to_concat.append(df_b)
+                df_olo = pd.concat(dfs_to_concat, ignore_index=True) if dfs_to_concat else pd.DataFrame()
+                
+                if not df_olo.empty:
+                    df_olo["TIPE LAYANAN"] = df_olo["KETERANGAN"].apply(lambda x: "Layanan Baru" if KET_PASANG_BARU in str(x) else "Layanan Existing")
                     docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
                     files_to_zip.extend(docs)
 
-                # Hitung subtotal untuk dilaporkan ke summary akhir
-                sub_a = pd.to_numeric(df_a.get("NILAI TAGIHAN"), errors="coerce").sum() if "NILAI TAGIHAN" in df_a.columns else 0
-                sub_b = pd.to_numeric(df_b.get("NILAI TAGIHAN"), errors="coerce").sum() if "NILAI TAGIHAN" in df_b.columns else 0
-                total_hasil += sub_a + sub_b
-
-        # Buat sheet utama "Executive Summary" di posisi paling depan Workbook
-        create_summary_sheet(wb, summary_rows)
-
-        # 10. EKSPOR DATA KE EXCEL ATAU ZIP
-        out_dir = os.path.dirname(out_path)
-        yyyymm = ""
-        try:
-            months_map = {"JANUARI": "01", "FEBRUARI": "02", "MARET": "03", "APRIL": "04", "MEI": "05", "JUNI": "06", "JULI": "07", "AGUSTUS": "08", "SEPTEMBER": "09", "OKTOBER": "10", "NOVEMBER": "11", "DESEMBER": "12"}
-            match = re.search(r"USAGE\s+([A-Z]+)\s+(\d{4})", period_label.upper())
-            if match:
-                m_str = match.group(1)
-                y_str = match.group(2)
-                if m_str in months_map:
-                    yyyymm = f"_{y_str}{months_map[m_str]}"
-        except Exception:
-            pass
-
-        # Jika hanya meminta .xlsx tanpa BA, simpan langsung file Excel
+        build_summary_tif4_sheet(wb, summary_rows, period_label)
+        build_churn_sheet(wb, all_churn_rows)
+        build_catatan_sheet(wb, period_label=period_label)
+        
         if not generate_ba and out_path.endswith(".xlsx"):
             wb.save(out_path)
         else:
-            # Simpan Excel sementara ke disk untuk dimasukkan ke dalam ZIP
-            excel_filename = f"Hasil_TIF4_Olah{yyyymm}.xlsx"
+            excel_filename = "Hasil_TIF4_Olah.xlsx"
             temp_xlsx = os.path.join(out_dir, excel_filename)
             wb.save(temp_xlsx)
             files_to_zip.append(temp_xlsx)
 
-            # Bungkus semua file (Excel + Berita Acara Word/PDF) ke dalam 1 file .zip
             zip_out_path = out_path if out_path.endswith(".zip") else out_path.replace(".xlsx", ".zip")
             with zipfile.ZipFile(zip_out_path, "w") as zf:
                 for fpath in files_to_zip:
                     if os.path.exists(fpath):
                         zf.write(fpath, os.path.basename(fpath))
 
-            # Hapus file sementara setelah dimasukkan ke dalam ZIP agar disk tetap bersih
             for fpath in files_to_zip:
-                try:
-                    os.remove(fpath)
-                except Exception:
-                    pass
+                try: os.remove(fpath)
+                except: pass
 
-        # 11. Kembalikan kamus ringkasan hasil untuk di-render di antarmuka pengguna
         return {
-            "total_mentah": float(total_mentah),
-            "total_setelah_dedup": float(total_setelah_dedup),
+            "total_mentah": float(total_hasil),
+            "total_setelah_dedup": float(total_hasil),
             "total_hasil": float(total_hasil),
             "per_olo": summary_rows,
         }
+
 
     @staticmethod
     def generate_ba_for_report(excel_path, selected_olos=None, period_label="", alamat_lookup_file=None, templates_dir=None, out_dir=None):
@@ -348,11 +552,11 @@ class ReconciliationService:
                         val_b = ws_open.cell(r, 2).value
                         
                         if val_a:
-                            val_a_str = str(val_a).strip()
-                            if 'A. Layanan Existing' in val_a_str:
+                            val_a_str = str(val_a).strip().upper()
+                            if val_a_str.startswith('A.') and ('LAYANAN' in val_a_str or 'EXISTING' in val_a_str):
                                 current_section = 'Layanan Existing'
                                 continue
-                            elif 'B. Penambahan SSL Baru' in val_a_str or 'B. Layanan Baru' in val_a_str:
+                            elif val_a_str.startswith('B.') and ('PENAMBAHAN' in val_a_str or 'LAYANAN' in val_a_str or 'BARU' in val_a_str):
                                 current_section = 'Layanan Baru'
                                 continue
                                 
@@ -406,4 +610,5 @@ class ReconciliationService:
             shutil.rmtree(tmp_extract_dir, ignore_errors=True)
 
         return zip_out_path
+
 

@@ -385,14 +385,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.switchInfranexiaView = function(viewName) {
-        const mDash = document.getElementById('menu-dashboard');
-        const mAuto = document.getElementById('menu-automation');
-        const mDoc = document.getElementById('menu-docgen');
-        const mHist = document.getElementById('menu-history');
-        const vDash = document.getElementById('view-dashboard');
-        const vAuto = document.getElementById('view-automation');
-        const vDoc = document.getElementById('view-docgen');
-        const vHist = document.getElementById('view-history');
+        const mDash    = document.getElementById('menu-dashboard');
+        const mAuto    = document.getElementById('menu-automation');
+        const mDoc     = document.getElementById('menu-docgen');
+        const mHist    = document.getElementById('menu-history');
+        const vDash    = document.getElementById('view-dashboard');
+        const vAuto    = document.getElementById('view-automation');
+        const vDoc     = document.getElementById('view-docgen');
+        const vHist    = document.getElementById('view-history');
 
         if (viewName === 'dashboard') {
             switchView(mDash || menuDashboard, vDash || viewDashboard);
@@ -700,7 +700,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 scales: {
                     y: {
+                        beginAtZero: true,
                         ticks: {
+                            stepSize: 100000000,
                             callback: function(val) {
                                 if (val >= 1000000000) return 'Rp ' + (val / 1000000000).toFixed(1) + ' M';
                                 if (val >= 1000000) return 'Rp ' + (val / 1000000).toFixed(0) + ' Jt';
@@ -821,7 +823,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 scales: {
                     x: { stacked: false },
-                    y: { beginAtZero: true }
+                    y: { 
+                        beginAtZero: true,
+                        ticks: { stepSize: 50 }
+                    }
                 }
             }
         });
@@ -1220,31 +1225,86 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('Gagal memuat riwayat BA:', err);
         }
 
-        try {
-            const resOlo = await fetch('/api/olos');
-            const dataOlo = await resOlo.json();
-            const rawOlos = Array.isArray(dataOlo) ? dataOlo : (dataOlo.olos || []);
-            if (oloCheckboxGrid && oloCheckboxGrid.children.length === 0) {
-                oloCheckboxGrid.innerHTML = '';
-                rawOlos.forEach(item => {
-                    const oloName = typeof item === 'string' ? item : (item.name || '');
-                    if (!oloName) return;
-                    const label = document.createElement('label');
-                    label.className = 'olo-checkbox-item checked';
-                    label.innerHTML = `
-                        <input type="checkbox" name="selected_olo" value="${oloName}" checked>
-                        <span>${oloName}</span>
-                    `;
-                    const chk = label.querySelector('input');
-                    chk.addEventListener('change', () => {
-                        label.classList.toggle('checked', chk.checked);
-                    });
-                    oloCheckboxGrid.appendChild(label);
-                });
-            }
-        } catch (err) {
-            console.error('Gagal memuat daftar OLO:', err);
+        if (oloCheckboxGrid && oloCheckboxGrid.children.length === 0) {
+            oloCheckboxGrid.innerHTML = '<p style="color:var(--text-secondary); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Silakan pilih file dari riwayat atau unggah file Excel untuk memuat daftar OLO.</p>';
         }
+    }
+
+    function updateOloCheckboxes(olosList) {
+        if (!oloCheckboxGrid) return;
+        oloCheckboxGrid.innerHTML = '';
+        if (olosList.length === 0) {
+            oloCheckboxGrid.innerHTML = '<p style="color:var(--text-secondary); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Tidak ada OLO yang terdeteksi di dalam file ini.</p>';
+            return;
+        }
+        olosList.forEach(oloName => {
+            if (!oloName) return;
+            const label = document.createElement('label');
+            label.className = 'olo-checkbox-item checked';
+            label.innerHTML = `
+                <input type="checkbox" name="selected_olo" value="${oloName}" checked>
+                <span>${oloName}</span>
+            `;
+            const chk = label.querySelector('input');
+            chk.addEventListener('change', () => {
+                label.classList.toggle('checked', chk.checked);
+            });
+            oloCheckboxGrid.appendChild(label);
+        });
+    }
+
+    if (docgenHistorySelect) {
+        docgenHistorySelect.addEventListener('change', async (e) => {
+            const filename = e.target.value;
+            if (docgenFileInput) docgenFileInput.value = '';
+            if (!filename) {
+                if (oloCheckboxGrid) oloCheckboxGrid.innerHTML = '<p style="color:var(--text-secondary); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Silakan pilih file dari riwayat atau unggah file Excel untuk memuat daftar OLO.</p>';
+                return;
+            }
+            if (oloCheckboxGrid) oloCheckboxGrid.innerHTML = '<p style="color:var(--text-secondary); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Memuat daftar OLO...</p>';
+            try {
+                const res = await fetch(`/api/history/summary/${encodeURIComponent(filename)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const olos = (data.per_olo || []).map(row => row.olo);
+                    updateOloCheckboxes(olos);
+                } else {
+                    if (oloCheckboxGrid) oloCheckboxGrid.innerHTML = '<p style="color:var(--error); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Ringkasan file tidak ditemukan. Daftar OLO gagal dimuat.</p>';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    }
+
+    if (docgenFileInput) {
+        docgenFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (docgenHistorySelect) docgenHistorySelect.value = '';
+            if (!file) {
+                if (oloCheckboxGrid) oloCheckboxGrid.innerHTML = '<p style="color:var(--text-secondary); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Silakan pilih file dari riwayat atau unggah file Excel untuk memuat daftar OLO.</p>';
+                return;
+            }
+            if (oloCheckboxGrid) oloCheckboxGrid.innerHTML = '<p style="color:var(--text-secondary); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Memindai file Excel untuk mencari OLO...</p>';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            try {
+                const res = await fetch('/api/inspect-excel', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    updateOloCheckboxes(data.olos);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (err) {
+                console.error(err);
+                if (oloCheckboxGrid) oloCheckboxGrid.innerHTML = '<p style="color:var(--error); width:100%; grid-column:1/-1; text-align:center; padding: 2rem 0;">Gagal membaca isi file Excel.</p>';
+            }
+        });
     }
 
     if (btnSelectAllOlo) {
@@ -1890,3 +1950,5 @@ window.handleDeleteBaTemplate = async function(filename) {
         alert('Terjadi kesalahan koneksi saat menghapus template.');
     }
 };
+
+// ═══════════════════════════════════════════════════════════════════

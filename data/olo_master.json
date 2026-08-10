@@ -245,6 +245,1186 @@
         "PAPATEL"
       ],
       "status": "VERIFIED"
+    },
+    {
+      "name": "MYREPUBLIC",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "MYREPUBLIC"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PC24",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PC24"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GOGIGA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GOGIGA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "AYONET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "AYONET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "DCITY",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "DCITY"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "CIFO",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CIFO"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "HYPERNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "HYPERNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ZITLINE",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ZITLINE"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "INET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "INET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GAYATRI",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GAYATRI"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "LDP",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "LDP"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GASTRANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GASTRANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "FILLTECH",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "FILLTECH"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PDU",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PDU"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "TORSADA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "TORSADA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "TERABIT",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "TERABIT"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "KGSNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "KGSNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GESITNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GESITNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "MMS DIGICOM",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "MMS DIGICOM"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "CPDN",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CPDN"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "CAPOENG",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CAPOENG"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "BESTFIBER",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "BESTFIBER"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "B-NET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "B-NET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "STRONGNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "STRONGNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "RAJASANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "RAJASANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "WADMANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "WADMANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "NETINDO",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "NETINDO"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JDP",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JDP"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "TERRANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "TERRANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "VTNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "VTNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GLOBALNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GLOBALNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ERA-VULA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ERA-VULA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "URBAN ACCESS",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "URBAN ACCESS"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "DESSO",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "DESSO"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "AFNALINK",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "AFNALINK"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "NUSANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "NUSANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PRIME",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PRIME"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ANDIRA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ANDIRA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "FIBERTRUST",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "FIBERTRUST"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PALINDO",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PALINDO"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "AQSAAID",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "AQSAAID"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "NEXA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "NEXA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "WIZNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "WIZNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GADINGNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GADINGNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "DIFUSI",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "DIFUSI"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PLB",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PLB"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "MYNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "MYNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "CINOX",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CINOX"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ARTHANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ARTHANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ARTAMEDIA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ARTAMEDIA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "MAX",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "MAX"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "APEX",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "APEX"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "OPTICORE",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "OPTICORE"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "SIDNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SIDNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GMS",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GMS"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "MEGADATA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "MEGADATA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JINDE",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JINDE"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "BBT",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "BBT"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "KUANTANNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "KUANTANNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GLS",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GLS"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JOGJARINGAN",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JOGJARINGAN"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "SUKMA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SUKMA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "TIDARNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "TIDARNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "RSTNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "RSTNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "SIMS",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SIMS"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "AQRAPANA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "AQRAPANA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "RINGNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "RINGNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GMEDIA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GMEDIA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "UNIVERSAL",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "UNIVERSAL"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "TRIKA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "TRIKA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GELAMNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GELAMNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "RUNSNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "RUNSNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "MGN",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "MGN"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "NURANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "NURANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "CMDJ",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CMDJ"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "SATUID",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SATUID"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JDN",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JDN"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "OCTANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "OCTANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "SMOOTH",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SMOOTH"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GHADHENET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GHADHENET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "HARZNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "HARZNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "GDAP",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "GDAP"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PAGLO",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PAGLO"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "HUMANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "HUMANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ROUTELINK",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ROUTELINK"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JKS",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JKS"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "INFRANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "INFRANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "WNG",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "WNG"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "DINGKLIK",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "DINGKLIK"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "MSS",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "MSS"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "NET.PRO",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "NET.PRO"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "CITRANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CITRANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JAVALINK",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JAVALINK"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "PANGLIMANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "PANGLIMANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JATARA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JATARA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "KEJORANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "KEJORANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "DATELINDO",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "DATELINDO"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "DIGI-NET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "DIGI-NET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "FISNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "FISNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "INTEK",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "INTEK"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "99.72720797489316",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "99.72720797489316"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "REUEUS",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "REUEUS"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "IKM",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "IKM"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "NETMEDIA",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "NETMEDIA"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ANEKANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ANEKANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "INSTANET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "INSTANET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "AGTI",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "AGTI"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "G-FIBER",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "G-FIBER"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "SISNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SISNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "FLASHNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "FLASHNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "INTERGATE",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "INTERGATE"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ALUSNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ALUSNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "SARANALINK",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "SARANALINK"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "CROSSNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "CROSSNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "BIMATEK",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "BIMATEK"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "JINOMNET",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "JINOMNET"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ADF",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ADF"
+      ],
+      "status": "PENDING_REVIEW"
+    },
+    {
+      "name": "ADIP",
+      "area": "-",
+      "kontrak": "Belum Diisi",
+      "account": "Belum Diisi",
+      "aliases": [
+        "ADIP"
+      ],
+      "status": "PENDING_REVIEW"
     }
   ]
 }

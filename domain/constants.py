@@ -38,6 +38,10 @@ FILL_TOTAL = PatternFill("solid", fgColor="FFFFE699")   # Soft Yellow untuk Bari
 FILL_C_EXTRA = PatternFill("solid", fgColor="FFC00000") # Dark Red untuk Penanda Data Khusus / Perhatian
 FILL_EVEN = PatternFill("solid", fgColor="FFF2F2F2")    # Light Grey untuk baris genap (Zebra Striping)
 FILL_ODD = PatternFill("solid", fgColor="FFFFFFFF")     # Putih untuk baris ganjil (Zebra Striping)
+FILL_CHURN = PatternFill("solid", fgColor="FFFFCCCC")  # Merah muda untuk baris Pelanggan Cabut
+FILL_WARN = PatternFill("solid", fgColor="FFFFFF99")   # Kuning pekat untuk baris Warning/Perhatian
+FILL_BARU = PatternFill("solid", fgColor="FFE8F5E9")   # Hijau muda untuk baris Pasang Baru
+FILL_INDIKASI = PatternFill("solid", fgColor="FFFFF3E0") # Oranye muda untuk Indikasi Cabut/Hilang
 
 # ------------------------------------------------------------------------------
 # DEFINISI BORDER (GARIS TEPI SEL EXCEL)
@@ -110,6 +114,58 @@ OLO_INFO_MAP = {
         "aliases": ["UWAIS"]
     }
 }
+
+# ------------------------------------------------------------------------------
+# TARGET 10 OLO TIF-4 (SHORT NAME dari kolom OLO di data mentah)
+# ------------------------------------------------------------------------------
+TARGET_OLO_SHORT_NAMES = [
+    "AULIANET",
+    "BAGUSNET",
+    "CYBERNET",
+    "KHAMSANET",
+    "LINTASMAYA",
+    "NEXPLUS",
+    "UWAIS",
+    "TEENNET",
+    "COMTEL",
+    "TIGAPILAR",
+]
+
+# Mapping short name (kolom OLO di mentah) → nama resmi lengkap perusahaan
+SHORT_NAME_TO_FULL = {
+    "AULIANET":    "PT Aulia Sentral Multidata",
+    "BAGUSNET":    "PT Borneo Broadband Technology",
+    "CYBERNET":    "PT Cyberindo Telekomunikasi Borneo",
+    "KHAMSANET":   "PT Khazanah Media Network Nusantara",
+    "LINTASMAYA":  "PT Lintasmaya Multi Media",
+    "NEXPLUS":     "PT Nexus Indonesia Plus",
+    "UWAIS":       "PT Uwais Borneo Group",
+    "TEENNET":     "PT Telekomunikasi Network Nusantara",
+    "COMTEL":      "PT Comtelindo",
+    "TIGAPILAR":   "PT Tiga Pilar Banua",
+}
+
+# Mapping short name → info kontrak dan account (digunakan di rolling writer)
+SHORT_NAME_TO_INFO = {
+    "AULIANET":    {"kontrak": "K.Tel.0716/HK810/JIFC-0400000/VII/2025", "account": "2-2498471966"},
+    "BAGUSNET":    {"kontrak": "K.Tel.03/HK810/JIFC-0400000/III/2025",  "account": "2-2407473781"},
+    "CYBERNET":    {"kontrak": "K.Tel.0718/HK810/JIFC-0400000/VII/2025", "account": "2-2499768894"},
+    "KHAMSANET":   {"kontrak": "K.Tel.04/HK810/JIFC-0400000/III/2025",  "account": "2-2407473849"},
+    "LINTASMAYA":  {"kontrak": "K.Tel.01/HK810/JIFC-0400000/III/2025",  "account": "2-2407473915"},
+    "NEXPLUS":     {"kontrak": "K.Tel.0717/HK810/JIFC-0400000/VII/2025", "account": "2-2499768738"},
+    "UWAIS":       {"kontrak": "K.Tel.0722/HK810/JIFC-0400000/VII/2025", "account": "2-2498471911"},
+    "TEENNET":     {"kontrak": "K.Tel.05/HK810/JIFC-0400000/III/2025",  "account": "2-2407473980"},
+    "COMTEL":      {"kontrak": "K.Tel.0719/HK810/JIFC-0400000/VII/2025", "account": "2-2499667093"},
+    "TIGAPILAR":   {"kontrak": "K.Tel.02/HK810/JIFC-04000000/III/2025", "account": "2-2407474045"},
+}
+
+# Nilai-nilai KETERANGAN yang valid sesuai spec System Prompt
+KET_TETAP              = "Tabel A - Tetap"
+KET_UPDATE             = "Tabel A - Update (Upgrade/Downgrade)"
+KET_OTC_DIABAIKAN      = " (OTC Diabaikan)"  # suffix, digabung ke KET_TETAP/KET_UPDATE
+KET_INDIKASI_CABUT     = "Tabel A - Indikasi Cabut (Sistem 0)"
+KET_INDIKASI_HILANG    = "Tabel A - Indikasi Hilang (Sistem Miss)"
+KET_PASANG_BARU        = "Tabel B - Pasang Baru"
 
 
 import os
@@ -198,20 +254,32 @@ def get_olo_info(olo_name: str):
 
     olos = load_dynamic_olo_list()
     
+    # PASS 1: Exact Matches (Highest Priority)
     for item in olos:
         name = str(item.get("name", "")).upper().strip()
-        area = item.get("area", "-")
         aliases = [str(a).upper().strip() for a in item.get("aliases", [])]
         
-        if name and (name == olo_upper or name in olo_upper or olo_upper in name):
+        if name == olo_upper or olo_upper in aliases:
             res = dict(item)
-            res["area"] = area
+            res["area"] = item.get("area", "-")
             return res
+            
+    # PASS 2: Substring Matches (Fallback)
+    for item in olos:
+        name = str(item.get("name", "")).upper().strip()
+        aliases = [str(a).upper().strip() for a in item.get("aliases", [])]
+        
+        # Avoid greedy substring matches for very short aliases
         for alias in aliases:
-            if alias and (alias == olo_upper or alias in olo_upper or olo_upper in alias):
+            if alias and len(alias) >= 3 and (alias in olo_upper or olo_upper in alias):
                 res = dict(item)
-                res["area"] = area
+                res["area"] = item.get("area", "-")
                 return res
+                
+        if name and len(name) >= 3 and (name in olo_upper or olo_upper in name):
+            res = dict(item)
+            res["area"] = item.get("area", "-")
+            return res
                 
     # Auto-register OLO baru jika belum terdaftar
     register_unrecognized_olo(olo_upper)
