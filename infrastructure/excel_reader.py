@@ -210,3 +210,172 @@ def load_raw_input(source):
         return merge_raw_excel_files(source)
     return load_raw(source)
 
+
+
+def load_master_xlsx(master_path: str) -> dict:
+    """
+    Membaca file Master TIF-4 format lama (satu sheet per OLO, berisi section A & B).
+
+    Format sheet Master:
+    - Row 1-6: header info (kontrak, periode, dll) — SKIP
+    - Baris "A. Layanan Existing" — tandai section
+    - Baris header kolom (NO_ORDER, LAYANAN, ...) — SKIP
+    - Baris data valid: kolom pertama (NO) berisi integer > 0
+    - Baris SUBTOTAL / JUMLAH — SKIP
+    - Baris "B. Penambahan SSL Baru" — tandai section
+
+    Return:
+        dict: {
+            short_name (str): {
+                no_internet (str): {
+                    'NO_ORDER', 'LAYANAN', 'BW_MBPS', 'OTC', 'MRC', 'SID', 'NO_INTERNET',
+                    'TANGGAL_AKTIVASI', 'TAGIHAN_OTC', 'RECURRING_RAPEL', 'ADD_ON',
+                    'SUB_TOTAL', 'LOKASI', 'ALAMAT', 'BULAN', 'KETERANGAN', 'SECTION'
+                }
+            }
+        }
+    """
+    import openpyxl
+    from datetime import datetime
+
+    if not master_path or not os.path.exists(master_path):
+        return {}
+
+    # Kolom posisi sesuai HEADER_COLS = [NO, NO_ORDER, LAYANAN, BW_MBPS, OTC, MRC, SID,
+    #   NO_INTERNET, TANGGAL_AKTIVASI, TAGIHAN_OTC, RECURRING_RAPEL, ADD_ON, SUB_TOTAL,
+    #   LOKASI, ALAMAT, BULAN, KETERANGAN]
+    COL_NO         = 1
+    COL_NO_ORDER   = 2
+    COL_LAYANAN    = 3
+    COL_BW_MBPS    = 4
+    COL_OTC        = 5
+    COL_MRC        = 6
+    COL_SID        = 7
+    COL_NO_INT     = 8
+    COL_TGL_AKT    = 9
+    COL_TAG_OTC    = 10
+    COL_RECURRING  = 11
+    COL_ADD_ON     = 12
+    COL_SUB_TOTAL  = 13
+    COL_LOKASI     = 14
+    COL_ALAMAT     = 15
+    COL_BULAN      = 16
+    COL_KET        = 17
+
+    SKIP_KEYWORDS = {
+        "NO_ORDER", "NO ORDER", "SUBTOTAL", "SUB_TOTAL", "JUMLAH", "TOTAL",
+        "LAYANAN EXISTING", "LAYANAN", "KETERANGAN",
+    }
+
+    result = {}
+
+    try:
+        wb = openpyxl.load_workbook(master_path, data_only=True, read_only=True)
+    except Exception as e:
+        print(f"[load_master_xlsx] Gagal buka {master_path}: {e}")
+        return {}
+
+    for sheet_name in wb.sheetnames:
+        upper = sheet_name.upper().strip()
+        # Skip sheet summary / catatan
+        if any(kw in upper for kw in ("SUMMARY", "CATATAN", "CHURN", "CABUT", "PELANGGAN CABUT")):
+            continue
+
+        # Ekstrak short name dari nama sheet "TIF-4 AULIANET" → "AULIANET"
+        if upper.startswith("TIF-4 "):
+            short_name = upper.replace("TIF-4 ", "").strip()
+        else:
+            short_name = upper
+
+        ws = wb[sheet_name]
+        pool = {}        # no_internet → row_dict
+        current_section = "A"  # default section A
+
+        for row in ws.iter_rows():
+            val_no = row[COL_NO - 1].value if len(row) >= COL_NO else None
+            val_b  = row[COL_NO_ORDER - 1].value if len(row) >= COL_NO_ORDER else None
+
+            # Deteksi header section
+            val_no_str = str(val_no).strip().upper() if val_no is not None else ""
+            val_b_str  = str(val_b).strip().upper()  if val_b  is not None else ""
+
+            if val_no_str.startswith("A.") or "LAYANAN EXISTING" in val_no_str:
+                current_section = "A"
+                continue
+            if val_no_str.startswith("B.") or "PENAMBAHAN" in val_no_str or "SSL BARU" in val_no_str:
+                current_section = "B"
+                continue
+
+            # Skip baris header atau subtotal
+            if val_b_str in SKIP_KEYWORDS or "TOTAL" in val_b_str or "JUMLAH" in val_b_str:
+                continue
+
+            # Baris valid: kolom NO harus berisi angka bulat positif
+            try:
+                no_num = int(float(str(val_no)))
+                if no_num <= 0:
+                    continue
+            except (ValueError, TypeError):
+                continue
+
+            def _cell(col_idx):
+                return row[col_idx - 1].value if len(row) >= col_idx else None
+
+            def _safe_str(v):
+                s = str(v).strip() if v is not None else ""
+                if s.endswith(".0"):
+                    s = s[:-2]
+                return s if s not in ("nan", "None", "") else ""
+
+            def _safe_num(v):
+                try:
+                    return float(v) if v is not None and str(v) not in ("", "nan", "None") else 0.0
+                except (ValueError, TypeError):
+                    return 0.0
+
+            no_internet = _safe_str(_cell(COL_NO_INT))
+            sid         = _safe_str(_cell(COL_SID))
+
+            if not no_internet and not sid:
+                continue
+
+            # Normalize TANGGAL_AKTIVASI
+            tgl_raw = _cell(COL_TGL_AKT)
+            tgl_akt = None
+            if tgl_raw is not None:
+                if isinstance(tgl_raw, datetime):
+                    tgl_akt = tgl_raw
+                else:
+                    try:
+                        tgl_akt = pd.to_datetime(str(tgl_raw)).to_pydatetime()
+                    except Exception:
+                        tgl_akt = None
+
+            row_dict = {
+                "NO_ORDER":         _safe_str(_cell(COL_NO_ORDER)),
+                "LAYANAN":          _safe_str(_cell(COL_LAYANAN)),
+                "BW_MBPS":          _cell(COL_BW_MBPS),
+                "OTC":              _safe_num(_cell(COL_OTC)),
+                "MRC":              _safe_num(_cell(COL_MRC)),
+                "SID":              sid,
+                "NO_INTERNET":      no_internet,
+                "TANGGAL_AKTIVASI": tgl_akt,
+                "TAGIHAN_OTC":      _safe_num(_cell(COL_TAG_OTC)),
+                "RECURRING_RAPEL":  _safe_num(_cell(COL_RECURRING)),
+                "ADD_ON":           _safe_num(_cell(COL_ADD_ON)),
+                "SUB_TOTAL":        _safe_num(_cell(COL_SUB_TOTAL)),
+                "LOKASI":           _safe_str(_cell(COL_LOKASI)),
+                "ALAMAT":           _safe_str(_cell(COL_ALAMAT)),
+                "BULAN":            _safe_str(_cell(COL_BULAN)),
+                "KETERANGAN":       _safe_str(_cell(COL_KET)),
+                "SECTION":          current_section,
+            }
+
+            key = no_internet if no_internet else sid
+            pool[key] = row_dict
+
+        if pool:
+            result[short_name] = pool
+
+    wb.close()
+    return result

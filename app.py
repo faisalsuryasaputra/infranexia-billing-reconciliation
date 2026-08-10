@@ -8,7 +8,7 @@ from service import ReconciliationService, HistoryService
 
 app = Flask(__name__)
 # Max content length: 16MB
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = 128 * 1024 * 1024  # 128 MB (multi-file rolling pipeline)
 
 # Create static/history on startup
 if not os.path.exists(app.static_folder):
@@ -201,6 +201,7 @@ def generate_ba_route():
             tmp_custom = os.path.join(tmp_dir, f"ba_input_{next(tempfile._get_candidate_names())}.xlsx")
             f.save(tmp_custom)
             excel_path = tmp_custom
+            source_name = f.filename
         else:
             filename = request.form.get('filename') or (request.json.get('filename') if request.is_json else None)
             if not filename:
@@ -208,6 +209,28 @@ def generate_ba_route():
             excel_path = os.path.join(history_dir, os.path.basename(filename))
             if not os.path.exists(excel_path):
                 return jsonify({'error': f'File {filename} tidak ditemukan di riwayat'}), 404
+            source_name = filename
+
+        # Parse period_label dari nama file (misal: Hasil_TIF4_Januari_2026.xlsx)
+        import re
+        match = re.search(r'(?:Hasil_TIF4_|Hasil_Rekon_TIF4_)?([A-Za-z]+)_(\d{4})', source_name)
+        if match:
+            months = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+            try:
+                curr_month_str = match.group(1).capitalize()
+                curr_year = int(match.group(2))
+                curr_month_idx = months.index(curr_month_str)
+                
+                if curr_month_idx == 11:
+                    bill_month_str = "Januari"
+                    bill_year = curr_year + 1
+                else:
+                    bill_month_str = months[curr_month_idx + 1]
+                    bill_year = curr_year
+                    
+                period_label = f"PERIODE PENAGIHAN {bill_month_str.upper()} {bill_year} USAGE {curr_month_str.upper()} {curr_year}"
+            except ValueError:
+                pass
 
         zip_path = ReconciliationService.generate_ba_for_report(
             excel_path=excel_path,
@@ -261,6 +284,63 @@ def get_history_summary(name):
             summary = json.load(f)
         return jsonify(summary)
     return jsonify({'error': 'Summary not found'}), 404
+
+@app.route('/api/inspect-excel', methods=['POST'])
+def inspect_excel():
+    """
+    API Endpoint: Membaca file Excel yang diunggah dan mengembalikan daftar OLO yang terdeteksi
+    berdasarkan nama sheet-nya. Berguna untuk menu Generator BA.
+    """
+    if 'file' not in request.files:
+        return jsonify({'error': 'Tidak ada file yang diunggah'}), 400
+    
+    f = request.files['file']
+    if f.filename == '':
+        return jsonify({'error': 'Nama file kosong'}), 400
+        
+    try:
+        import pandas as pd
+        from domain.constants import load_dynamic_olo_list, get_olo_info
+        
+        tmp_dir = tempfile.gettempdir()
+        tmp_path = os.path.join(tmp_dir, f"inspect_{next(tempfile._get_candidate_names())}.xlsx")
+        f.save(tmp_path)
+        
+        eng = "openpyxl" if str(tmp_path).endswith(".xlsx") else "calamine"
+        xl = pd.ExcelFile(tmp_path, engine=eng)
+        sheet_names = xl.sheet_names
+        
+        detected_olos = set()
+        master_olos = load_dynamic_olo_list()
+        for sname in sheet_names:
+            sname_upper = sname.upper().strip()
+            sname_clean = sname_upper.replace("TIF-4 ", "").strip()
+            
+            for olo_dict in master_olos:
+                olo = olo_dict['name']
+                info = get_olo_info(olo)
+                aliases = [a.upper().strip() for a in info.get("aliases", [])]
+                olo_name_upper = olo.upper().strip()
+                
+                if (sname_upper == olo_name_upper or 
+                    sname_clean == olo_name_upper or 
+                    olo_name_upper in sname_upper or 
+                    sname_clean in olo_name_upper or
+                    any(al in sname_upper for al in aliases) or
+                    any(al in sname_clean for al in aliases)):
+                    
+                    detected_olos.add(olo)
+                    break
+                    
+        if os.path.exists(tmp_path):
+            try: os.remove(tmp_path)
+            except: pass
+            
+        return jsonify({'success': True, 'olos': sorted(list(detected_olos))})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
 
 def cleanup_orphaned_history_json():
     """
@@ -636,6 +716,7 @@ def delete_ba_template(filename):
         return jsonify({'error': f'Gagal menghapus template: {str(e)}'}), 500
 
 
+
 if __name__ == '__main__':
-    # Running locally (menggunakan port 5050 untuk menghindari konflik dengan macOS AirPlay Receiver di port 5000)
-    app.run(debug=True, host='127.0.0.1', port=5050)
+    # Running locally (menggunakan port 5051)
+    app.run(debug=True, host='127.0.0.1', port=5051)

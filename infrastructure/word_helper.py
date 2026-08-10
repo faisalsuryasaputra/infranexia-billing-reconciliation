@@ -120,6 +120,8 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
                             val_str = val.strftime("%d/%m/%Y")
                         except:
                             val_str = str(val)
+                    elif header == "KETERANGAN":
+                        val_str = ""
                     else:
                         val_str = str(val)
                         
