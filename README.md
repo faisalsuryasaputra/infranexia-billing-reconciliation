@@ -29,7 +29,7 @@ Sistem ini didesain khusus agar dapat dioperasikan dengan mudah oleh pengguna **
 * **Desain UI/UX Premium**: Menggunakan palet *Infranexia Navy Blue* (`#002046`) & *Red* (`#ED1C24`) dengan gaya *Bento Box* modern (sudut melengkung halus `rounded-2xl`, tanpa *glassmorphism* berlebihan) agar terlihat profesional dan bersih.
 * **Multi-Filter Periode & Wilayah**: Pilihan per-bulan penagihan atau Agregat Total, dikelompokkan berdasarkan wilayah operasional mitra OLO (**KALIMANTAN** vs **KTI**).
 * **Ringkasan Metrik KPI**: Kartu statistik real-time untuk *Total Hasil Tagihan*, *Total Layanan Active*, *Efisiensi Deduplikasi*, dan *Statistik Mutasi*.
-* **Top 10 Mitra OLO**: Peringkat dinamis untuk menyoroti kontributor SID terbesar.
+* **Top 20 Mitra OLO**: Peringkat dinamis untuk menyoroti kontributor SID terbesar.
 * **Grafik Proporsional (Chart.js)**: Tren Pendapatan & Efisiensi (Mentah vs Hasil) dengan sumbu Y yang diskalakan secara objektif dan Diagram Mutasi Layanan.
 
 ### 3. Auto-Discovery & Review Workflow Mitra OLO Baru

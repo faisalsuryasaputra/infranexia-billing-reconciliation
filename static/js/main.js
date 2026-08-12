@@ -970,7 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }));
 
         oloList.sort((a, b) => b.total - a.total);
-        const top5 = oloList.slice(0, 10);
+        const top5 = oloList.slice(0, 20);
         const maxVal = top5.length > 0 ? top5[0].total : 1;
 
         container.innerHTML = '';
