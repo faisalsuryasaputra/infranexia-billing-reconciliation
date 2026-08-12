@@ -171,28 +171,18 @@ KET_PASANG_BARU        = "Tabel B - Pasang Baru"
 import os
 import json
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
-MASTER_JSON_PATH = os.path.join(DATA_DIR, "olo_master.json")
-
 def load_dynamic_olo_list():
-    if os.path.exists(MASTER_JSON_PATH):
-        try:
-            with open(MASTER_JSON_PATH, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                return data.get("olos", [])
-        except Exception:
-            pass
-    result = []
-    for k, v in OLO_INFO_MAP.items():
-        entry = dict(v)
-        entry["name"] = k
-        entry["area"] = "KALIMANTAN"
-        result.append(entry)
-    return result
+    try:
+        from infrastructure.models import MasterOlo
+        olos = MasterOlo.query.all()
+        return [o.to_dict() for o in olos]
+    except Exception as e:
+        print(f"Error loading OLOs from DB: {e}")
+        return []
 
 def register_unrecognized_olo(olo_name: str):
     """
-    Otomatis mendaftarkan OLO baru yang terdeteksi dari file Excel ke data/olo_master.json
+    Otomatis mendaftarkan OLO baru yang terdeteksi dari file Excel ke database
     dengan status 'PENDING_REVIEW' dan area '-' agar dapat direview oleh Admin.
     """
     if not olo_name:
@@ -206,32 +196,36 @@ def register_unrecognized_olo(olo_name: str):
     if not clean_name or clean_name in ignored or len(clean_name) < 2:
         return
 
-    olos = load_dynamic_olo_list()
-    for item in olos:
-        name = str(item.get("name", "")).upper().strip()
-        aliases = [str(a).upper().strip() for a in item.get("aliases", [])]
+    from infrastructure.models import MasterOlo
+    from infrastructure.database import db
+
+    existing = MasterOlo.query.filter_by(name=clean_name).first()
+    if existing:
+        return
+
+    # Check aliases
+    all_olos = MasterOlo.query.all()
+    for item in all_olos:
+        aliases = item.aliases or []
+        name = item.name.upper().strip()
         if clean_name == name or clean_name in aliases or any(a and a in clean_name for a in aliases if len(a) > 3):
             return
 
-    new_entry = {
-        "name": clean_name,
-        "area": "-",
-        "kontrak": "Belum Diisi",
-        "account": "Belum Diisi",
-        "aliases": [clean_name],
-        "status": "PENDING_REVIEW"
-    }
-    
-    olos.append(new_entry)
-    os.makedirs(DATA_DIR, exist_ok=True)
     try:
-        tmp_json = MASTER_JSON_PATH + ".tmp"
-        with open(tmp_json, "w", encoding="utf-8") as f:
-            json.dump({"olos": olos}, f, indent=2)
-        os.replace(tmp_json, MASTER_JSON_PATH)
-        print(f"[Auto-Discovery] Registered new OLO '{clean_name}' into olo_master.json as PENDING_REVIEW.")
+        new_entry = MasterOlo(
+            name=clean_name,
+            area="-",
+            kontrak="Belum Diisi",
+            account="Belum Diisi",
+            aliases=[clean_name],
+            status="PENDING_REVIEW"
+        )
+        db.session.add(new_entry)
+        db.session.commit()
+        print(f"[Auto-Discovery] Registered new OLO '{clean_name}' into database as PENDING_REVIEW.")
     except Exception as e:
         print(f"Error registering new OLO {clean_name}: {e}")
+        db.session.rollback()
 
 
 def get_olo_area(olo_name: str) -> str:

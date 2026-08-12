@@ -16,19 +16,20 @@ Sistem ini didesain khusus agar dapat dioperasikan dengan mudah oleh pengguna **
 
 ## 🚀 Fitur Utama & Penjelasan Logic Sistem
 
-### 1. Otomasi Rekonsiliasi Sheet Excel (Clean Pipeline)
-* **Pembersihan Data Mentah & Normalisasi**: Membaca sheet mentah Excel menggunakan engine performa tinggi (`python-calamine` / `openpyxl`). Membuang duplikat SID (*deduplication*), merapikan whitespace, serta mengelompokkan data berdasarkan Mitra OLO.
-* **Kategorisasi Layanan**:
-  - **A. Layanan Existing**: Layanan yang aktif sejak bulan sebelumnya ($N-1$). Aturan bisnis: *OTC otomatis diset Rp 0*, MRC mengikuti tarif riwayat.
-  - **B. Penambahan SSL Baru (AO)**: Layanan baru yang pertama kali aktif pada bulan berjalan.
-  - **C. Adjustment / Rapel**: Penyesuaian tagihan prorata.
-* **Deteksi Mutasi $N-1$**: Otomatis membandingkan data berjalan terhadap arsip bulan sebelumnya ($N-1$) untuk mendeteksi *Upgrade*, *Downgrade*, *Deaktivasi / Cabut*, dan *Cabut Rp 0*.
+### 1. Otomasi Rekonsiliasi & *Rolling Rule Engine* (Proteksi Tagihan)
+* **Pembersihan Data Mentah & Normalisasi**: Membaca sheet mentah Excel menggunakan engine performa tinggi (`python-calamine` / `openpyxl`). Membuang duplikat SID (*deduplication*), merapikan whitespace, serta mengelompokkan data berdasarkan Mitra OLO secara dinamis.
+* **Rolling Rule Engine (Master vs Mentah)**: 
+  Sistem secara otomatis membaca *History* bulan sebelumnya sebagai "Master File" dan membandingkannya dengan data mentah bulan berjalan. Ini mencegah kebocoran atau pembengkakan tagihan (misal dari data BSS yang kotor).
+* **Kategorisasi Layanan Akurat**:
+  - **A. Layanan Existing (Tabel A)**: Layanan yang aktif sejak bulan sebelumnya. *Rule Engine* akan memproteksi harga MRC sesuai riwayat dan mengabaikan nilai OTC (Rp 0).
+  - **B. Pasang Baru (Tabel B)**: Layanan baru yang pertama kali aktif pada bulan berjalan.
+  - **C. Churn / Deaktivasi (Rule D)**: Layanan yang cabut dipertahankan di riwayat untuk bulan berjalan dengan proteksi harga Rp 0 dan *warning* khusus.
 
-### 2. Dashboard Analytics Multi-Filter (Periode & Wilayah)
-* **Multi-Filter Periode**: Pilihan per-bulan penagihan atau **Total Semua Bulan (Agregat)**.
-* **Sub-Filter Wilayah**: Pengelompokan real-time berdasarkan wilayah operasional mitra OLO (**KALIMANTAN** vs **KTI - Kawasan Timur Indonesia**).
+### 2. Dashboard Analytics & *Infranexia Bento Box UI*
+* **Desain UI/UX Premium**: Menggunakan palet *Infranexia Navy Blue* (`#002046`) & *Red* (`#ED1C24`) dengan gaya *Bento Box* modern (sudut melengkung halus `rounded-2xl`, tanpa *glassmorphism* berlebihan) agar terlihat profesional dan bersih.
+* **Multi-Filter Periode & Wilayah**: Pilihan per-bulan penagihan atau Agregat Total, dikelompokkan berdasarkan wilayah operasional mitra OLO (**KALIMANTAN** vs **KTI**).
 * **Ringkasan Metrik KPI**: Kartu statistik real-time untuk *Total Hasil Tagihan*, *Total Layanan Active*, *Efisiensi Deduplikasi*, dan *Statistik Mutasi*.
-* **Grafik Interaktif (Chart.js)**: Tren Pendapatan & Efisiensi (Mentah vs Hasil), Komposisi SSL per OLO (Doughnut Chart), serta Diagram Mutasi Layanan (Bar Chart).
+* **Grafik Proporsional (Chart.js)**: Tren Pendapatan & Efisiensi (Mentah vs Hasil) dengan sumbu Y yang diskalakan secara objektif (interval per Rp 100 Juta) dan Diagram Mutasi Layanan dengan skala per 50 baris.
 
 ### 3. Auto-Discovery & Review Workflow Mitra OLO Baru
 * **Deteksi Otomatis dari Excel**: Ketika mengunggah file Excel yang memuat nama Mitra OLO baru yang belum terdaftar di database Master OLO, sistem **secara otomatis mendaftarkannya sebagai draft**.

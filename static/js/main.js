@@ -414,6 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let chartRevInstance = null;
     let chartOloInstance = null;
     let chartMutInstance = null;
+    let chartAreaInstance = null;
 
     function formatRupiah(num) {
         if (num === undefined || num === null) return 'Rp 0';
@@ -452,7 +453,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const oloAggMap = {};
 
-            periods.forEach(p => {
+            periods.forEach((p, index) => {
+                const isLatest = index === periods.length - 1;
                 const perOlo = p.per_olo || [];
                 const filteredOlo = perOlo.filter(o => selectedOloArea === 'ALL' || (o.area || 'KALIMANTAN') === selectedOloArea);
                 
@@ -472,9 +474,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     aggTotalDeactivate += (o.deactivate || 0);
 
                     const name = o.olo || 'OLO';
-                    if (!oloAggMap[name]) {
-                        oloAggMap[name] = {
-                            olo: name,
+                    const key = name.toUpperCase();
+                    if (!oloAggMap[key]) {
+                        oloAggMap[key] = {
+                            olo: key,
                             area: o.area || 'KALIMANTAN',
                             record_existing: 0,
                             record_ao: 0,
@@ -484,12 +487,16 @@ document.addEventListener('DOMContentLoaded', () => {
                             dropped: 0
                         };
                     }
-                    oloAggMap[name].record_existing += (o.record_existing || 0);
-                    oloAggMap[name].record_ao += (o.record_ao || 0);
-                    oloAggMap[name].upgrade += (o.upgrade || 0);
-                    oloAggMap[name].downgrade += (o.downgrade || 0);
-                    oloAggMap[name].deactivate += (o.deactivate || 0);
-                    oloAggMap[name].dropped += (o.dropped || 0);
+                    
+                    if (isLatest) {
+                        oloAggMap[key].record_existing = (o.record_existing || 0);
+                        oloAggMap[key].record_ao = (o.record_ao || 0);
+                    }
+                    
+                    oloAggMap[key].upgrade += (o.upgrade || 0);
+                    oloAggMap[key].downgrade += (o.downgrade || 0);
+                    oloAggMap[key].deactivate += (o.deactivate || 0);
+                    oloAggMap[key].dropped += (o.dropped || 0);
                 });
             });
 
@@ -498,27 +505,34 @@ document.addEventListener('DOMContentLoaded', () => {
             const latestFilteredOlo = (latestP.per_olo || []).filter(o => selectedOloArea === 'ALL' || (o.area || 'KALIMANTAN') === selectedOloArea);
             const activeSslCount = latestFilteredOlo.reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
 
-            if (elTotalHasil) elTotalHasil.textContent = formatRupiah(aggTotalHasil);
+            const hasilText = formatRupiah(aggTotalHasil);
+            const sslText = `${activeSslCount} SID`;
+            const dedupText = `${aggTotalDropped} Record`;
+            const mutText = `${aggTotalUpgrade + aggTotalDowngrade + aggTotalDeactivate} Perubahan`;
+
+            animateCountUp(elTotalHasil, hasilText);
             if (elGrowthBadge) {
                 elGrowthBadge.className = 'kpi-badge badge-success';
                 elGrowthBadge.innerHTML = `<span>Akumulasi ${periods.length} Periode</span>`;
             }
-            if (elTotalSsl) elTotalSsl.textContent = `${activeSslCount} SID (Terkini)`;
-            if (elAoBadge) elAoBadge.innerHTML = `<span>+${aggTotalAo} Penambahan Baru (AO)</span>`;
+            animateCountUp(elTotalSsl, sslText);
+            if (elAoBadge) elAoBadge.innerHTML = `<span>+${aggTotalAo} Penambahan Baru</span>`;
 
-            if (elDedupCount) elDedupCount.textContent = `${aggTotalDropped} Record`;
+            animateCountUp(elDedupCount, dedupText);
             if (elDedupSaving) {
-                const saving = Math.max(0, aggTotalMentah - aggTotalSetelahDedup);
-                elDedupSaving.innerHTML = `<span>Penghematan ${formatRupiah(saving)}</span>`;
+                elDedupSaving.innerHTML = `<span>Deduplikasi</span>`;
             }
 
-            const totalMut = aggTotalUpgrade + aggTotalDowngrade + aggTotalDeactivate;
-            if (elMutationCount) elMutationCount.textContent = `${totalMut} Perubahan`;
+            animateCountUp(elMutationCount, mutText);
             if (elMutationDetail) elMutationDetail.innerHTML = `<span>${aggTotalUpgrade} Upgrade • ${aggTotalDowngrade} Downgrade</span>`;
 
             const aggOloList = Object.values(oloAggMap);
             renderOloChart(aggOloList);
             renderOloLeaderboard(aggOloList, `Total Semua Bulan (${periods.length} Periode)`);
+            renderAreaComparisonChart(aggOloList);
+            renderStatsSummary(aggOloList, periods, `Total Semua Bulan (${periods.length} Periode)`);
+            renderTop5Olo(aggOloList);
+            updatePeriodBadge(`Semua Periode (${periods.length})`);
 
         } else {
             // --- SINGLE PERIOD SELECTED ---
@@ -561,7 +575,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const totDe = filteredOlo.reduce((sum, o) => sum + (o.deactivate || 0), 0);
             const totDr = filteredOlo.reduce((sum, o) => sum + (o.dropped || 0), 0);
 
-            if (elTotalHasil) elTotalHasil.textContent = formatRupiah(totalHasil);
+            const hasilTextS = formatRupiah(totalHasil);
+            const sslTextS = `${totEx + totAo} SID`;
+            const dedupTextS = `${totDr} Record`;
+            const mutTextS = `${totUp + totDw + totDe} Perubahan`;
+
+            animateCountUp(elTotalHasil, hasilTextS);
             if (elGrowthBadge) {
                 const isPositive = growth >= 0;
                 elGrowthBadge.className = isPositive ? 'kpi-badge badge-success' : 'kpi-badge badge-warning';
@@ -573,26 +592,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const totalSsl = totEx + totAo;
-            if (elTotalSsl) elTotalSsl.textContent = `${totalSsl} SID`;
-            if (elAoBadge) elAoBadge.innerHTML = `<span>+${totAo} Penambahan Baru (AO)</span>`;
+            animateCountUp(elTotalSsl, sslTextS);
+            if (elAoBadge) elAoBadge.innerHTML = `<span>+${totAo} Penambahan Baru</span>`;
 
-            if (elDedupCount) elDedupCount.textContent = `${totDr} Record`;
+            animateCountUp(elDedupCount, dedupTextS);
             if (elDedupSaving) {
-                const saving = Math.max(0, totalMentah - totalSetelahDedup);
-                elDedupSaving.innerHTML = `<span>Penghematan ${formatRupiah(saving)}</span>`;
+                elDedupSaving.innerHTML = `<span>Deduplikasi</span>`;
             }
 
-            const totalMut = totUp + totDw + totDe;
-            if (elMutationCount) elMutationCount.textContent = `${totalMut} Perubahan`;
+            animateCountUp(elMutationCount, mutTextS);
             if (elMutationDetail) elMutationDetail.innerHTML = `<span>${totUp} Upgrade • ${totDw} Downgrade</span>`;
 
             renderOloChart(filteredOlo);
             renderOloLeaderboard(filteredOlo, selected.period_label);
+            renderAreaComparisonChart(filteredOlo, selected.period_label);
+            renderStatsSummary(filteredOlo, periods, selected.period_label);
+            renderTop5Olo(filteredOlo);
+            updatePeriodBadge(selected.period_label);
         }
 
         renderRevenueChart(periods, selectedOloArea);
         renderMutationChart(periods, selectedOloArea);
+        renderAllSparklines(periods, selectedOloArea);
     }
 
     function loadLiveAnalytics() {
@@ -610,13 +631,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const selector = document.getElementById('analytic-period-selector');
                 if (selector) {
                     const currentVal = selector.value;
-                    selector.innerHTML = `<option value="ALL_PERIODS">Total Semua Bulan (Agregat)</option>`;
+                    selector.innerHTML = `<option value="ALL_PERIODS">Total Semua Bulan</option>`;
 
                     for (let i = periods.length - 1; i >= 0; i--) {
                         const opt = document.createElement('option');
                         opt.value = periods[i].filename;
                         const isLatest = (i === periods.length - 1);
-                        opt.textContent = periods[i].period_label + (isLatest ? ' (Terkini)' : '');
+                        opt.textContent = periods[i].period_label;
                         selector.appendChild(opt);
                     }
                     if (currentVal) {
@@ -662,17 +683,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 labels: labels,
                 datasets: [
                     {
-                        label: 'Total Tagihan Mentah',
-                        data: dataMentah,
-                        borderColor: '#94a3b8',
-                        backgroundColor: 'rgba(148, 163, 184, 0.1)',
-                        borderWidth: 2,
-                        borderDash: [5, 5],
-                        tension: 0.3,
-                        fill: true
-                    },
-                    {
-                        label: 'Hasil Rekonsiliasi (Valid)',
+                        label: 'Hasil Rekonsiliasi',
                         data: dataHasil,
                         borderColor: '#e11d48',
                         backgroundColor: 'rgba(225, 29, 72, 0.15)',
@@ -781,6 +792,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return filteredOlo.reduce((sum, o) => sum + (o.record_ao || 0), 0);
         });
 
+        const upData = periods.map(p => {
+            const perOlo = p.per_olo || [];
+            const filteredOlo = perOlo.filter(o => area === 'ALL' || (o.area || 'KALIMANTAN') === area);
+            return filteredOlo.reduce((sum, o) => sum + (o.upgrade || 0), 0);
+        });
+
         const dwData = periods.map(p => {
             const perOlo = p.per_olo || [];
             const filteredOlo = perOlo.filter(o => area === 'ALL' || (o.area || 'KALIMANTAN') === area);
@@ -799,9 +816,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         borderRadius: 6
                     },
                     {
-                        label: 'Layanan Baru (AO)',
+                        label: 'Layanan Baru',
                         data: aoData,
                         backgroundColor: '#e11d48',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Upgrade',
+                        data: upData,
+                        backgroundColor: '#10b981',
                         borderRadius: 6
                     },
                     {
@@ -830,6 +853,304 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         });
+    }
+
+    /* =====================================================================
+       DASHBOARD ENHANCEMENT: NEW RENDERING FUNCTIONS
+       ===================================================================== */
+
+    // --- Area Comparison Horizontal Bar Chart ---
+    function renderAreaComparisonChart(perOlo, periodLabel) {
+        const ctx = document.getElementById('chartAreaComparison');
+        if (!ctx) return;
+        if (chartAreaInstance) chartAreaInstance.destroy();
+
+        // Aggregate SID counts per area
+        let kalSID = 0, ktiSID = 0;
+        (perOlo || []).forEach(o => {
+            const total = (o.record_existing || 0) + (o.record_ao || 0);
+            if ((o.area || 'KALIMANTAN') === 'KALIMANTAN') {
+                kalSID += total;
+            } else {
+                ktiSID += total;
+            }
+        });
+
+        chartAreaInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Kalimantan', 'KTI'],
+                datasets: [{
+                    label: 'Jumlah SID Aktif',
+                    data: [kalSID, ktiSID],
+                    backgroundColor: ['#1e293b', '#e11d48'],
+                    borderRadius: 6,
+                    barThickness: 32
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = kalSID + ktiSID;
+                                const pct = total > 0 ? ((context.raw / total) * 100).toFixed(1) : 0;
+                                return `${context.raw.toLocaleString('id-ID')} SID (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(val) { return val.toLocaleString('id-ID'); }
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            font: { family: 'Outfit', weight: '600', size: 13 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // --- Stats Summary Panel ---
+    function renderStatsSummary(perOlo, periods, periodLabel) {
+        const elTotalOlo = document.getElementById('stats-total-olo');
+        const elAvgSid = document.getElementById('stats-avg-sid');
+        const elTopOlo = document.getElementById('stats-top-olo');
+        const elBottomOlo = document.getElementById('stats-bottom-olo');
+        const elTotalPeriods = document.getElementById('stats-total-periods');
+        const elOloKal = document.getElementById('stats-olo-kal');
+        const elSubtitle = document.getElementById('stats-summary-subtitle');
+
+        if (!elTotalOlo) return;
+
+        const oloList = (perOlo || []).filter(o => (o.record_existing || 0) + (o.record_ao || 0) > 0);
+        const totalSID = oloList.reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
+        const avgSid = oloList.length > 0 ? Math.round(totalSID / oloList.length) : 0;
+
+        // Sort to find top and bottom
+        const sorted = [...oloList].sort((a, b) => {
+            const aTotal = (a.record_existing || 0) + (a.record_ao || 0);
+            const bTotal = (b.record_existing || 0) + (b.record_ao || 0);
+            return bTotal - aTotal;
+        });
+
+        const topOlo = sorted.length > 0 ? sorted[0] : null;
+        const bottomOlo = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+
+        const kalCount = oloList.filter(o => (o.area || 'KALIMANTAN') === 'KALIMANTAN').length;
+
+        elTotalOlo.textContent = oloList.length;
+        elAvgSid.textContent = avgSid.toLocaleString('id-ID');
+        elTopOlo.textContent = topOlo ? `${topOlo.olo} (${((topOlo.record_existing || 0) + (topOlo.record_ao || 0))})` : '—';
+        elBottomOlo.textContent = bottomOlo ? `${bottomOlo.olo} (${((bottomOlo.record_existing || 0) + (bottomOlo.record_ao || 0))})` : '—';
+        elTotalPeriods.textContent = (periods || []).length;
+        elOloKal.textContent = kalCount;
+        if (elSubtitle && periodLabel) elSubtitle.textContent = periodLabel;
+    }
+
+    // --- Top 5 OLO List ---
+    function renderTop5Olo(perOlo) {
+        const container = document.getElementById('top5-olo-list');
+        if (!container) return;
+
+        const oloList = (perOlo || []).map(o => ({
+            name: o.olo || 'OLO',
+            area: o.area || 'KALIMANTAN',
+            total: (o.record_existing || 0) + (o.record_ao || 0)
+        }));
+
+        oloList.sort((a, b) => b.total - a.total);
+        const top5 = oloList.slice(0, 10);
+        const maxVal = top5.length > 0 ? top5[0].total : 1;
+
+        container.innerHTML = '';
+        top5.forEach((o, i) => {
+            const barWidth = Math.max(8, Math.round((o.total / maxVal) * 100));
+            const row = document.createElement('div');
+            row.className = 'top5-row';
+            row.innerHTML = `
+                <div class="top5-rank rank-${i + 1}">${i + 1}</div>
+                <div class="top5-info">
+                    <div class="top5-name">${o.name}</div>
+                    <div class="top5-area">${o.area}</div>
+                </div>
+                <div class="top5-count">${o.total} SID</div>
+                <div class="top5-bar-wrapper">
+                    <div class="top5-bar" style="width: ${barWidth}%"></div>
+                </div>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    // --- KPI Sparkline Renderer ---
+    function renderSparkline(canvasId, data, color) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || !data || data.length < 2) {
+            if (canvas) canvas.style.display = 'none';
+            return;
+        }
+        canvas.style.display = 'block';
+
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        ctx.scale(dpr, dpr);
+
+        const maxVal = Math.max(...data, 1);
+        const minVal = Math.min(...data, 0);
+        const range = maxVal - minVal || 1;
+        const padding = 2;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Draw gradient fill
+        const gradient = ctx.createLinearGradient(0, 0, 0, h);
+        gradient.addColorStop(0, color + '30');
+        gradient.addColorStop(1, color + '05');
+
+        ctx.beginPath();
+        data.forEach((val, i) => {
+            const x = padding + (i / (data.length - 1)) * (w - padding * 2);
+            const y = h - padding - ((val - minVal) / range) * (h - padding * 2);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        // Close for fill
+        ctx.lineTo(w - padding, h - padding);
+        ctx.lineTo(padding, h - padding);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // Draw line
+        ctx.beginPath();
+        data.forEach((val, i) => {
+            const x = padding + (i / (data.length - 1)) * (w - padding * 2);
+            const y = h - padding - ((val - minVal) / range) * (h - padding * 2);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Draw end dot
+        const lastX = w - padding;
+        const lastY = h - padding - ((data[data.length - 1] - minVal) / range) * (h - padding * 2);
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    function renderAllSparklines(periods, area) {
+        if (!periods || periods.length < 2) return;
+
+        const revenueData = periods.map(p => {
+            const perOlo = p.per_olo || [];
+            const filtered = perOlo.filter(o => area === 'ALL' || (o.area || 'KALIMANTAN') === area);
+            const allActive = perOlo.reduce((s, o) => s + (o.record_existing || 0) + (o.record_ao || 0), 0);
+            const areaActive = filtered.reduce((s, o) => s + (o.record_existing || 0) + (o.record_ao || 0), 0);
+            const ratio = allActive > 0 ? (areaActive / allActive) : (area === 'ALL' ? 1 : 0);
+            return Math.round((p.total_hasil || 0) * ratio);
+        });
+
+        const sslData = periods.map(p => {
+            const filtered = (p.per_olo || []).filter(o => area === 'ALL' || (o.area || 'KALIMANTAN') === area);
+            return filtered.reduce((s, o) => s + (o.record_existing || 0) + (o.record_ao || 0), 0);
+        });
+
+        const dedupData = periods.map(p => {
+            const filtered = (p.per_olo || []).filter(o => area === 'ALL' || (o.area || 'KALIMANTAN') === area);
+            return filtered.reduce((s, o) => s + (o.dropped || 0), 0);
+        });
+
+        const mutationData = periods.map(p => {
+            const filtered = (p.per_olo || []).filter(o => area === 'ALL' || (o.area || 'KALIMANTAN') === area);
+            return filtered.reduce((s, o) => s + (o.upgrade || 0) + (o.downgrade || 0) + (o.deactivate || 0), 0);
+        });
+
+        renderSparkline('sparkline-revenue', revenueData, '#e11d48');
+        renderSparkline('sparkline-ssl', sslData, '#3b82f6');
+        renderSparkline('sparkline-dedup', dedupData, '#10b981');
+        renderSparkline('sparkline-mutation', mutationData, '#f59e0b');
+    }
+
+    // --- Count-Up Animation ---
+    function animateCountUp(element, targetText) {
+        if (!element) return;
+        // Extract number from text like "Rp 515.442.065" or "1264 SID"
+        const numMatch = targetText.replace(/[Rp\s]/g, '').match(/[\d.,]+/);
+        if (!numMatch) {
+            element.textContent = targetText;
+            return;
+        }
+
+        const numStr = numMatch[0].replace(/\./g, '').replace(',', '.');
+        const target = parseFloat(numStr);
+        if (isNaN(target) || target === 0) {
+            element.textContent = targetText;
+            return;
+        }
+
+        const duration = 800;
+        const startTime = performance.now();
+        const startVal = 0;
+
+        function update(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            // Ease-out cubic
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = Math.round(startVal + (target - startVal) * eased);
+
+            // Reconstruct formatted text
+            if (targetText.startsWith('Rp')) {
+                element.textContent = 'Rp ' + current.toLocaleString('id-ID');
+            } else if (targetText.includes('SID')) {
+                element.textContent = current.toLocaleString('id-ID') + ' SID';
+            } else if (targetText.includes('Record')) {
+                element.textContent = current.toLocaleString('id-ID') + ' Record';
+            } else if (targetText.includes('Perubahan')) {
+                element.textContent = current.toLocaleString('id-ID') + ' Perubahan';
+            } else {
+                element.textContent = current.toLocaleString('id-ID');
+            }
+
+            if (progress < 1) {
+                requestAnimationFrame(update);
+            } else {
+                element.textContent = targetText;
+            }
+        }
+
+        requestAnimationFrame(update);
+    }
+
+    // --- Period Badge ---
+    function updatePeriodBadge(periodLabel) {
+        const badge = document.getElementById('active-period-label');
+        if (badge) {
+            badge.textContent = periodLabel || '—';
+        }
     }
 
     let currentLeaderboardData = [];
@@ -880,11 +1201,13 @@ document.addEventListener('DOMContentLoaded', () => {
             tr.innerHTML = `
                 <td><strong>${o.olo || '-'}</strong></td>
                 <td style="text-align: center;">${o.record_existing || 0}</td>
-                <td style="text-align: center;"><span style="color: #10b981; font-weight: 600;">+${o.record_ao || 0}</span></td>
+                <td style="text-align: center;"><span style="color: #0f172a; font-weight: 600;">+${o.record_ao || 0}</span></td>
                 <td style="text-align: center;">${o.upgrade || 0}</td>
                 <td style="text-align: center;">${o.downgrade || 0}</td>
                 <td style="text-align: center;">${o.dropped || 0}</td>
-                <td style="text-align: center;"><span class="badge-status-verified">Verified ✓</span></td>
+                <td style="text-align: center;">
+                    <span class="badge-status-verified">Verified</span>
+                </td>
             `;
             tbody.appendChild(tr);
         });
@@ -1041,9 +1364,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Badge type
             let badgeHtml = '';
             if (file.filename.endsWith('.zip')) {
-                badgeHtml = `<span style="display:inline-block; margin-left: 8px; font-size: 0.72rem; background: #eff6ff; color: #2563eb; padding: 2px 6px; border-radius: 4px; font-weight: 600;">ZIP / BA</span>`;
+                badgeHtml = `<span style="display:inline-block; margin-left: 8px; font-size: 0.68rem; background: transparent; border: 1px solid #cbd5e1; color: #475569; padding: 2px 6px; border-radius: 6px; font-weight: 600; letter-spacing: 0.5px;">ZIP / BA</span>`;
             } else if (file.filename.endsWith('.xlsx')) {
-                badgeHtml = `<span style="display:inline-block; margin-left: 8px; font-size: 0.72rem; background: #ecfdf5; color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 600;">EXCEL</span>`;
+                badgeHtml = `<span style="display:inline-block; margin-left: 8px; font-size: 0.68rem; background: transparent; border: 1px solid #cbd5e1; color: #475569; padding: 2px 6px; border-radius: 6px; font-weight: 600; letter-spacing: 0.5px;">EXCEL</span>`;
             }
 
             row.innerHTML = `
@@ -1084,9 +1407,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.btn-table-delete').forEach(button => {
             button.addEventListener('click', (e) => {
                 const filename = button.getAttribute('data-filename');
-                if (confirm(`Apakah Anda yakin ingin menghapus laporan "${filename}" dari riwayat?`)) {
-                    deleteHistoryItem(filename);
-                }
+                deleteHistoryItem(filename);
             });
         });
 
@@ -1124,20 +1445,53 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function deleteHistoryItem(filename) {
-        fetch(`/api/history/delete/${encodeURIComponent(filename)}`, { method: 'DELETE' })
-            .then(res => {
-                if (!res.ok) throw new Error('Gagal menghapus file.');
-                return res.json();
-            })
-            .then(data => {
-                if (data.success) {
-                    loadHistory();
-                    loadLiveAnalytics();
-                }
-            })
-            .catch(err => {
-                alert(`Error: ${err.message}`);
-            });
+        Swal.fire({
+            title: 'Hapus Riwayat?',
+            html: `Anda akan menghapus laporan <b>${filename}</b> beserta data analitiknya dari sistem.<br><br><span style="color:#ef4444;font-size:0.9em;">Tindakan ini tidak dapat dibatalkan.</span>`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#374151',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal',
+            background: '#1a1f2e',
+            color: '#f8fafc'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Menghapus...',
+                    text: 'Mohon tunggu sebentar',
+                    allowOutsideClick: false,
+                    background: '#1a1f2e',
+                    color: '#f8fafc',
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                fetch(`/api/history/delete/${encodeURIComponent(filename)}`, { method: 'DELETE' })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                title: 'Terhapus!',
+                                text: data.message || 'Riwayat berhasil dihapus.',
+                                icon: 'success',
+                                background: '#1a1f2e',
+                                color: '#f8fafc'
+                            }).then(() => {
+                                loadHistory();
+                                loadLiveAnalytics();
+                            });
+                        } else {
+                            throw new Error(data.error || 'Gagal menghapus riwayat');
+                        }
+                    })
+                    .catch(err => {
+                        Swal.fire('Error', err.message, 'error');
+                    });
+            }
+        });
     }
 
     function viewHistorySummary(filename) {
@@ -1337,7 +1691,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const fileManual = (docgenFileInput && docgenFileInput.files.length > 0) ? docgenFileInput.files[0] : null;
 
             if (!selectedHistory && !fileManual) {
-                showError('Silakan pilih file dari riwayat atau unggah file Excel hasil rekonsiliasi (.xlsx).');
+                showError('Silakan pilih file dari riwayat atau unggah file Excel hasil rekonsiliasi.');
                 return;
             }
 
@@ -1374,7 +1728,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (docgenSuccessCard) {
                     docgenSuccessCard.classList.remove('hidden');
                     if (docgenSuccessMessage) {
-                        docgenSuccessMessage.textContent = result.message || 'Berita Acara (.DOCX & .PDF) siap diunduh!';
+                        docgenSuccessMessage.textContent = result.message || 'Berita Acara siap diunduh!';
                     }
                     if (btnDownloadBaZip) {
                         btnDownloadBaZip.href = result.download_url;
@@ -1474,31 +1828,34 @@ function renderMasterOloTable(olos) {
         let badgeBg = '#f1f5f9';
         let badgeColor = '#475569';
         let badgeText = areaVal;
+        let badgeBorder = 'none';
 
-        if (isPending) {
-            badgeBg = '#fef3c7';
-            badgeColor = '#b45309';
-            badgeText = '⚠️ Belum Ada (-)';
-            tr.style.background = 'rgba(254, 243, 199, 0.25)';
+        if (areaVal === '-') {
+            badgeText = 'Belum Ada';
+            badgeBg = 'transparent';
+            badgeColor = '#64748b';
+            badgeBorder = '1px dashed #cbd5e1';
         } else if (areaVal === 'KALIMANTAN') {
-            badgeBg = '#ffe4e6';
-            badgeColor = '#e11d48';
+            badgeBg = '#ffffff';
+            badgeColor = '#0f172a';
+            badgeBorder = '1px solid #e2e8f0';
         } else if (areaVal === 'KTI') {
-            badgeBg = '#e0f2fe';
-            badgeColor = '#0284c7';
+            badgeBg = '#ffffff';
+            badgeColor = '#0f172a';
+            badgeBorder = '1px solid #e2e8f0';
         }
 
         const editBtnStyle = isPending
-            ? 'background: #f59e0b; border: none; color: #ffffff; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-right: 4px;'
-            : 'background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer; margin-right: 4px;';
+            ? 'background: #334155; border: 1px solid #334155; color: #ffffff; padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-right: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);'
+            : 'background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.75rem; font-weight: 500; cursor: pointer; margin-right: 4px;';
         
         tr.innerHTML = `
             <td>
-                <strong>${item.name || '-'}</strong>
-                ${isPending ? '<span style="display: inline-block; margin-left: 6px; background: #ef4444; color: #fff; font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px;">Perlu Review</span>' : ''}
+                <strong style="color: #0f172a;">${item.name || '-'}</strong>
+                ${isPending ? '<span style="display: inline-block; margin-left: 8px; background: #fff1f2; border: 1px solid #fecaca; color: #e11d48; font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.5px;">PERLU REVIEW</span>' : ''}
             </td>
             <td style="text-align: center;">
-                <span style="display: inline-block; background: ${badgeBg}; color: ${badgeColor}; padding: 0.2rem 0.6rem; border-radius: 50px; font-size: 0.75rem; font-weight: 700;">
+                <span style="display: inline-block; background: ${badgeBg}; color: ${badgeColor}; border: ${badgeBorder || 'none'}; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600;">
                     ${badgeText}
                 </span>
             </td>
@@ -1506,7 +1863,7 @@ function renderMasterOloTable(olos) {
             <td style="font-size: 0.82rem; color: #475569;">${item.account || '-'}</td>
             <td style="text-align: center;">
                 <button type="button" onclick="handleEditOlo('${item.name}')" style="${editBtnStyle}">${isPending ? 'Review & Edit' : 'Edit'}</button>
-                <button type="button" onclick="handleDeleteOlo('${item.name}')" style="background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer;">Hapus</button>
+                <button type="button" onclick="handleDeleteOlo('${item.name}')" style="background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 0.3rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer;" onmouseover="this.style.color='#ef4444'; this.style.background='#fef2f2';" onmouseout="this.style.color='#94a3b8'; this.style.background='transparent';">Hapus</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -1850,7 +2207,7 @@ function renderBaTemplateTable(templates) {
 
     tbody.innerHTML = '';
     if (!templates || templates.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 1.5rem;">Belum ada template Word BA (.docx) yang diunggah.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 1.5rem;">Belum ada template Word BA yang diunggah.</td></tr>';
         return;
     }
 
@@ -1859,28 +2216,28 @@ function renderBaTemplateTable(templates) {
         const isMaster = item.filename === 'MASTER_BA_TEMPLATE.docx';
 
         if (isMaster) {
-            tr.style.background = 'rgba(240, 253, 244, 0.6)';
+            tr.style.background = '#f8fafc';
             tr.innerHTML = `
                 <td>
-                    <strong style="color: #166534;">✨ UNIVERSAL MASTER TEMPLATE</strong>
-                    <span style="display: block; font-size: 0.72rem; color: #15803d;">Fallback otomatis untuk seluruh OLO Baru</span>
+                    <strong style="color: #0f172a; font-weight: 700; letter-spacing: 0.5px;">UNIVERSAL MASTER TEMPLATE</strong>
+                    <span style="display: block; font-size: 0.72rem; color: #64748b; margin-top: 2px;">Fallback otomatis untuk seluruh OLO Baru</span>
                 </td>
-                <td style="font-size: 0.82rem; color: #166534; font-family: monospace; font-weight: 600;">${item.filename}</td>
-                <td style="text-align: center; font-size: 0.82rem;">${item.size_kb} KB</td>
+                <td style="font-size: 0.82rem; color: #475569; font-family: monospace; font-weight: 600;">${item.filename}</td>
+                <td style="text-align: center; font-size: 0.82rem; color: #475569;">${item.size_kb} KB</td>
                 <td style="text-align: center; font-size: 0.82rem; color: #64748b;">${item.updated_at}</td>
                 <td style="text-align: center;">
-                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="area-filter-btn" style="background: #dcfce7; border: 1px solid #86efac; color: #15803d; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; text-decoration: none; font-weight: 600; display: inline-block;">Unduh Master</a>
+                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download style="background: #334155; border: none; color: #ffffff; padding: 0.3rem 0.75rem; border-radius: 6px; font-size: 0.75rem; text-decoration: none; font-weight: 600; display: inline-block; transition: background 0.2s;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='#334155'">Unduh Master</a>
                 </td>
             `;
         } else {
             tr.innerHTML = `
-                <td><strong>${item.olo || item.alias}</strong></td>
-                <td style="font-size: 0.82rem; color: #334155; font-family: monospace;">${item.filename}</td>
-                <td style="text-align: center; font-size: 0.82rem;">${item.size_kb} KB</td>
+                <td><strong style="color: #1e293b;">${item.olo || item.alias}</strong></td>
+                <td style="font-size: 0.82rem; color: #475569; font-family: monospace;">${item.filename}</td>
+                <td style="text-align: center; font-size: 0.82rem; color: #475569;">${item.size_kb} KB</td>
                 <td style="text-align: center; font-size: 0.82rem; color: #64748b;">${item.updated_at}</td>
                 <td style="text-align: center;">
-                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="area-filter-btn" style="background: #e0f2fe; border: 1px solid #bae6fd; color: #0284c7; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; text-decoration: none; margin-right: 4px; display: inline-block;">Unduh</a>
-                    <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" style="background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer;">Hapus</button>
+                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download style="background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 500; text-decoration: none; margin-right: 4px; display: inline-block; transition: all 0.2s;" onmouseover="this.style.background='#f8fafc'; this.style.borderColor='#cbd5e1'" onmouseout="this.style.background='#ffffff'; this.style.borderColor='#e2e8f0'">Unduh</a>
+                    <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" style="background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.color='#ef4444'; this.style.background='#fef2f2';" onmouseout="this.style.color='#94a3b8'; this.style.background='transparent';">Hapus</button>
                 </td>
             `;
         }
@@ -1899,13 +2256,13 @@ window.handleUploadBaTemplate = async function(event) {
     }
 
     if (!fileInputEl || !fileInputEl.files || fileInputEl.files.length === 0) {
-        alert('Silakan pilih berkas file template (.docx)!');
+        alert('Silakan pilih berkas file template!');
         return;
     }
 
     const file = fileInputEl.files[0];
     if (!file.name.endsWith('.docx')) {
-        alert('File template harus berformat Word (.docx)!');
+        alert('File template harus berformat Word!');
         return;
     }
 
