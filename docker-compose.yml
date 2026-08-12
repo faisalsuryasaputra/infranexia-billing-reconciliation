@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: infranexia_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: infranexia
+      MYSQL_USER: infranexia_user
+      MYSQL_PASSWORD: infranexia_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password
+
+  db_backup:
+    image: mysql:8.0
+    container_name: infranexia_db_backup
+    depends_on:
+      - db
+    volumes:
+      - ./backups:/backups
+      - ./scripts_and_tests/backup_scheduler.sh:/app/backup_scheduler.sh
+    environment:
+      MYSQL_PWD: infranexia_password
+    restart: unless-stopped
+    command: bash /app/backup_scheduler.sh
+
+  web:
+    build: .
+    container_name: infranexia_web
+    ports:
+      - "8000:5000"
+    environment:
+      DATABASE_URL: "mysql+pymysql://infranexia_user:infranexia_password@db:3306/infranexia"
+      FLASK_ENV: "production"
+    volumes:
+      # Keep the static directory accessible and persistent if needed
+      - ./static:/app/static
+      - ./templates:/app/templates
+      # Keep the data directory persistent
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_started
+    # Override command to run migrations before starting gunicorn
+    command: bash -c "python scripts_and_tests/init_docker_db.py && gunicorn --bind 0.0.0.0:5000 --workers 3 --timeout 120 app:app"
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

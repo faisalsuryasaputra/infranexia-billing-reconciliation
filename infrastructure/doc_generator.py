@@ -182,23 +182,20 @@ def convert_docx_to_pdf(docx_path, out_dir):
 
 
 def load_pihak1_config():
-    """Membaca konfigurasi Pejabat Pihak 1 (Telkom) dari data/pihak1_config.json."""
-    import json
-    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    config_path = os.path.join(root_dir, "data", "pihak1_config.json")
+    """Membaca konfigurasi Pejabat Pihak 1 (Telkom) dari Database SQLite."""
     defaults = {
         "nama": "Affandhi Arief",
         "jabatan": "Manager Sales Support & Commercial Kalimantan",
         "perusahaan": "PT TELKOM INFRASTRUKTUR INDONESIA",
         "alamat": "Jl. MT Haryono No.169 Balikpapan"
     }
-    if os.path.exists(config_path):
-        try:
-            with open(config_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                return {**defaults, **data}
-        except Exception:
-            pass
+    try:
+        from infrastructure.models import Pihak1Config
+        config = Pihak1Config.query.first()
+        if config:
+            return config.to_dict()
+    except Exception as e:
+        print(f"Error loading Pihak1Config from DB: {e}")
     return defaults
 
 

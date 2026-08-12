@@ -212,6 +212,7 @@ class ReconciliationService:
                 "tetap": 0, "update": 0, "otc_diabaikan": 0,
                 "indikasi_cabut": 0, "indikasi_hilang": 0,
                 "pasang_baru": 0, "churn_eksekusi": 0,
+                "upgrade": 0, "downgrade": 0,
             }
 
             raw_keys = set()
@@ -287,6 +288,10 @@ class ReconciliationService:
                     else:
                         base_ket = KET_UPDATE
                         stats["update"] += 1
+                        if raw_mrc > master_mrc:
+                            stats["upgrade"] += 1
+                        elif raw_mrc < master_mrc:
+                            stats["downgrade"] += 1
 
                     rec = dict(raw_row)
                     # Anomali OTC: BILL OTC > 0 untuk existing → abaikan, tagih MRC flat
@@ -386,6 +391,8 @@ class ReconciliationService:
             existing = olo_data.get("existing", [])
             baru     = olo_data.get("baru", [])
             churn    = olo_data.get("churn", [])
+            stats    = olo_data.get("stats", {})
+
             
             sub_a = sum(_safe_num(r.get("SUB_TOTAL", 0)) for r in existing)
             sub_b = sum(_safe_num(r.get("SUB_TOTAL", 0)) for r in baru)
@@ -394,12 +401,12 @@ class ReconciliationService:
             info = build_rolling_olo_sheet(wb, olo_short, existing, baru, period_label)
             info["olo"] = str(olo_short)
             info["area"] = get_olo_area(str(olo_short))
-            info["dropped"] = 0
+            info["dropped"] = stats.get("indikasi_cabut", 0) + stats.get("indikasi_hilang", 0) + stats.get("churn_eksekusi", 0)
             info["record_ao"] = info.get("record_baru", 0)
             info["record_existing"] = info.get("record_existing", 0)
-            info["upgrade"] = 0
-            info["downgrade"] = 0
-            info["deactivate"] = 0
+            info["upgrade"] = stats.get("upgrade", 0)
+            info["downgrade"] = stats.get("downgrade", 0)
+            info["deactivate"] = info["dropped"]
             
             summary_rows.append(info)
             
