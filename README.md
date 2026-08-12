@@ -6,6 +6,13 @@ Sistem ini didesain khusus agar dapat dioperasikan dengan mudah oleh pengguna **
 
 ---
 
+## 🔒 Akses Login (Private Repository)
+Karena ini adalah sistem internal, halaman web dilindungi oleh sistem autentikasi. Gunakan kredensial default berikut untuk masuk pertama kali:
+* **Username**: `admin`
+* **Password**: `admin123`
+
+---
+
 ## 👨‍💻 Penulis & Hak Cipta (Author Credit)
 
 * **Penulis / Lead Developer**: **Faisal Surya Saputra**
@@ -14,37 +21,46 @@ Sistem ini didesain khusus agar dapat dioperasikan dengan mudah oleh pengguna **
 
 ---
 
-## 🚀 Fitur Utama & Penjelasan Logic Sistem
+## 🚀 Fitur Utama & Cara Penggunaan
 
-### 1. Otomasi Rekonsiliasi & *Rolling Rule Engine* (Proteksi Tagihan)
-* **Pembersihan Data Mentah & Normalisasi**: Membaca sheet mentah Excel menggunakan engine performa tinggi (`python-calamine` / `openpyxl`). Membuang duplikat SID (*deduplication*), merapikan whitespace, serta mengelompokkan data berdasarkan Mitra OLO secara dinamis.
-* **Rolling Rule Engine (Master vs Mentah)**: 
-  Sistem secara otomatis membaca *History* bulan sebelumnya sebagai "Master File" dan membandingkannya dengan data mentah bulan berjalan. Ini mencegah kebocoran atau pembengkakan tagihan (misal dari data BSS yang kotor).
-* **Kategorisasi Layanan Akurat**:
-  - **A. Layanan Existing (Tabel A)**: Layanan yang aktif sejak bulan sebelumnya. *Rule Engine* akan memproteksi harga MRC sesuai riwayat dan mengabaikan nilai OTC (Rp 0).
-  - **B. Pasang Baru (Tabel B)**: Layanan baru yang pertama kali aktif pada bulan berjalan.
-  - **C. Churn / Deaktivasi (Rule D)**: Layanan yang cabut dipertahankan di riwayat untuk bulan berjalan dengan proteksi harga Rp 0 dan *warning* khusus.
+### 1. Dashboard Analytics & *Infranexia Bento Box UI*
+Dashboard menyediakan ringkasan interaktif dari seluruh performa rekonsiliasi yang dilakukan sistem.
+* **Cara Pakai**: Setelah login, Anda akan langsung diarahkan ke Dashboard. Gunakan dropdown filter di pojok kanan atas untuk memfilter data berdasarkan periode bulan tertentu atau melihat **Total Semua Periode**. Anda juga bisa memfilter berdasarkan area operasional (Kalimantan/KTI).
+* **Fitur Utama**:
+  * **Top 20 Mitra OLO**: Peringkat dinamis untuk menyoroti 20 mitra kontributor SID terbesar.
+  * **Ringkasan Metrik KPI**: Kartu statistik *real-time* untuk *Total Tagihan*, *Total Layanan Aktif*, *Efisiensi Deduplikasi*, dan *Statistik Mutasi*.
+  * **Grafik Proporsional (Chart.js)**: Visualisasi tren pendapatan dan perbandingan mutasi layanan.
 
-### 2. Dashboard Analytics & *Infranexia Bento Box UI*
-* **Desain UI/UX Premium**: Menggunakan palet *Infranexia Navy Blue* (`#002046`) & *Red* (`#ED1C24`) dengan gaya *Bento Box* modern (sudut melengkung halus `rounded-2xl`, tanpa *glassmorphism* berlebihan) agar terlihat profesional dan bersih.
-* **Multi-Filter Periode & Wilayah**: Pilihan per-bulan penagihan atau Agregat Total, dikelompokkan berdasarkan wilayah operasional mitra OLO (**KALIMANTAN** vs **KTI**).
-* **Ringkasan Metrik KPI**: Kartu statistik real-time untuk *Total Hasil Tagihan*, *Total Layanan Active*, *Efisiensi Deduplikasi*, dan *Statistik Mutasi*.
-* **Top 20 Mitra OLO**: Peringkat dinamis untuk menyoroti kontributor SID terbesar.
-* **Grafik Proporsional (Chart.js)**: Tren Pendapatan & Efisiensi (Mentah vs Hasil) dengan sumbu Y yang diskalakan secara objektif dan Diagram Mutasi Layanan.
+### 2. Otomasi Rekonsiliasi & *Rolling Rule Engine*
+Fitur inti untuk memproses data mentah tagihan dari sistem BSS (Business Support System) agar menjadi data bersih yang dikelompokkan per OLO.
+* **Cara Pakai**: Buka menu **Otomasi TIF-4**. Unggah file excel tagihan mentah Anda (dukung *multiple files* / satu per satu). Sistem akan langsung membaca, memilah, mendeduplikasi, dan mencocokkan data mentah dengan arsip bulan lalu (*Rolling Rule Engine*).
+* **Fitur Utama**: 
+  * **Auto-Kategorisasi Layanan**: Memilah otomatis mana SID yang *Existing* (Tabel A), *Pasang Baru* (Tabel B), dan *Churn/Cabut* (Rule D).
+  * Harga layanan *existing* otomatis mengikuti bulan lalu. OTC (Biaya pasang baru) otomatis di-nol-kan jika layanan sudah ada di bulan lalu.
 
-### 3. Auto-Discovery & Review Workflow Mitra OLO Baru
-* **Deteksi Otomatis dari Excel**: Ketika mengunggah file Excel yang memuat nama Mitra OLO baru yang belum terdaftar di database Master OLO, sistem **secara otomatis mendaftarkannya sebagai draft**.
-* **Status `⚠️ Perlu Review (Area '-')`**: OLO baru akan ditandai dengan status `PENDING_REVIEW` dan area `"-"`.
-* **Notifikasi Banner & Review Admin**: Admin dapat langsung mengklik tombol **Review & Edit** pada modal **Kelola OLO** untuk menentukan wilayah operasional (**KALIMANTAN** / **KTI**), nomor kontrak, dan rekening. Status OLO otomatis berubah menjadi `VERIFIED`.
+### 3. Auto-Discovery & Kelola Master OLO
+Mengelola database Mitra OLO untuk keperluan surat menyurat (Berita Acara).
+* **Cara Pakai**: Buka menu **Kelola OLO**. Anda bisa mengubah area operasi, nomor kontrak, serta data penanggung jawab (Pihak 2) untuk OLO terkait.
+* **Fitur Utama**: Jika Anda mengunggah excel tagihan TIF-4 yang mengandung nama Mitra OLO baru yang belum terdaftar, sistem akan **otomatis mendaftarkannya sebagai draft** (Status: `PENDING_REVIEW`). Admin cukup me-review dan melengkapinya.
 
-### 4. Universal Master BA Template System (`MASTER_BA_TEMPLATE.docx`)
-* **1 Master Template untuk Semua OLO Baru**: Admin tidak perlu lagi membuat atau mengunggah berkas Word `.docx` baru secara manual untuk setiap OLO baru.
-* **Backward Compatibility**: 10 OLO Kalimantan existing yang sudah memiliki template khusus tetap menggunakan template fisiknya (`TIF4_BA-REKON_<ALIAS>_TEMPLATE.docx`).
-* **Format Berita Acara Presisi**: Mengikuti standar dokumen resmi Telkom Infranexia (Berita Acara Rekonsiliasi, Data Project, Data Teknis, Kolom Tanda Tangan Kiri-Kanan, serta Halaman Lampiran Tabel Existing & Baru).
+### 4. Generator Berita Acara Rekonsiliasi (Word & PDF)
+Sistem memiliki 1 Universal Master Template (`MASTER_BA_TEMPLATE.docx`) yang bisa digunakan untuk memproduksi dokumen Berita Acara Rekonsiliasi secara massal untuk semua OLO secara otomatis.
+* **Cara Pakai**: Buka menu **Generator BA**. Pilih file hasil rekonsiliasi dari menu dropdown (Riwayat). Centang mitra OLO yang ingin dibuatkan suratnya, klik *Generate*. Sistem akan mengunduh sebuah `.zip` berisi dokumen Word `.docx` dan `.pdf` yang sudah lengkap dengan tabel rincian, tanda tangan, nilai tagihan, dan data proyek.
 
 ### 5. Management & Self-Healing History Sync
-* **Manajemen Riwayat Tanpa Batas**: Menyimpan arsip `.xlsx`, `.zip`, dan metadata `.json` (didukung oleh database SQLite) tanpa batasan jumlah riwayat.
-* **Pembersihan Otomatis (Self-Healing)**: Ketika pengguna menghapus satu item di History, sistem backend otomatis membersihkan seluruh berkas berpasangan (`.xlsx`, `.zip`, database record) dan langsung memicu auto-refresh Dashboard secara real-time.
+* **Cara Pakai**: Buka menu **Riwayat Hasil**. Di sini Anda bisa mengunduh kembali file `.xlsx` atau `.zip` yang pernah diproses di masa lampau. Jika file dihapus di sini, seluruh statistik di Dashboard akan otomatis terkalkulasi ulang (*Self-Healing*).
+
+---
+
+## 🛠️ Tech Stack & Dependensi
+
+* **Backend Framework**: Python 3.10+, Flask, Flask-Blueprints (MVC Architecture)
+* **Database & ORM**: SQLite3, SQLAlchemy (Flask-SQLAlchemy), Alembic (Flask-Migrate)
+* **Data Processing & Parser**: Pandas, OpenPyXL, Python-Calamine (Rust Engine untuk baca Excel super cepat)
+* **Document Engine**: python-docx, docxtpl, LibreOffice CLI (`soffice --headless`)
+* **Containerization**: Docker & Docker Compose
+* **Frontend**: HTML5, Vanilla CSS3 (*Telkom Enterprise Design System*), JavaScript ES6+
+* **Visualization**: Chart.js 4.x
 
 ---
 
@@ -99,50 +115,63 @@ graph TD
 
 ---
 
-## 🛠️ Tech Stack & Dependensi
+## 📥 Panduan Deployment (Server & Lokal)
 
-* **Backend Engine**: Python 3.10+, Flask, Flask-Blueprints
-* **Database**: SQLite3, SQLAlchemy (Flask-SQLAlchemy), Alembic (Flask-Migrate)
-* **Data Processing & Parser**: Pandas, OpenPyXL, Python-Calamine (Rust Engine)
-* **Document Engine**: python-docx, docxtpl, LibreOffice CLI (`soffice --headless`)
-* **Frontend**: HTML5, Vanilla CSS3 (*Telkom Enterprise Design System*), JavaScript ES6+
-* **Visualization**: Chart.js 4.x
+Aplikasi ini sangat mudah di-deploy baik menggunakan lingkungan bare-metal maupun menggunakan Docker.
 
----
+### Opsi 1: Deployment via Docker Compose (Rekomendasi untuk Server)
+Ini adalah cara terbaik untuk mendeploy aplikasi ke Server Linux (Ubuntu/CentOS). Docker sudah menyertakan instalasi LibreOffice sehingga Anda tidak perlu repot mengaturnya di level OS.
 
-## 📥 Instalasi & Cara Jalankan Manual
+1. **Persyaratan**: Pastikan server sudah terinstal `docker` dan `docker-compose`.
+2. **Clone Repositori**:
+   ```bash
+   git clone https://github.com/faisalsuryasaputra/website-generate-tif.git
+   cd website-generate-tif
+   ```
+3. **Build & Run (Detached Mode)**:
+   ```bash
+   docker-compose up -d --build
+   ```
+4. **Setup Database Pertama Kali**:
+   ```bash
+   docker-compose exec web python scripts_and_tests/init_docker_db.py
+   ```
+   *Note: Skrip ini akan otomatis melakukan migrasi skema tabel dan menanamkan (seeding) default user admin.*
+5. **Selesai!** Aplikasi berjalan di port `5050` pada server Anda. Akses menggunakan alamat IP server Anda (e.g. `http://IP_SERVER:5050`).
 
-### 1. Clone Repositori
-```bash
-git clone https://github.com/faisalsuryasaputra/website-generate-tif.git
-cd website-generate-tif
-```
+### Opsi 2: Instalasi Manual (Lokal Development)
+Cocok untuk pengembangan atau jika dijalankan di laptop Windows/macOS.
 
-### 2. Buat & Aktifkan Virtual Environment (.venv)
-```bash
-python3 -m venv .venv
-source .venv/bin/activate  # macOS / Linux
-# .venv\Scripts\activate   # Windows
-```
+1. **Clone Repositori & Buat Virtual Environment**:
+   ```bash
+   git clone https://github.com/faisalsuryasaputra/website-generate-tif.git
+   cd website-generate-tif
+   python3 -m venv .venv
+   source .venv/bin/activate  # macOS / Linux
+   # .venv\Scripts\activate   # Windows
+   ```
 
-### 3. Instal Dependensi
-```bash
-pip install -r requirements.txt
-```
+2. **Instal Dependensi**:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-### 4. Setup Database
-```bash
-flask db upgrade
-```
+3. **Setup Database**:
+   ```bash
+   flask db upgrade
+   python scripts_and_tests/seed_db.py
+   ```
 
-### 5. Prasyarat Konversi PDF (LibreOffice)
-Pastikan **LibreOffice** terinstal pada sistem Anda agar konversi Berita Acara ke format PDF berjalan otomatis (`/Applications/LibreOffice.app/Contents/MacOS/soffice` pada macOS atau dalam `PATH` sistem pada Linux/Windows).
+4. **Prasyarat Konversi PDF (LibreOffice)**:
+   Pastikan **LibreOffice** terinstal pada sistem Anda agar fitur *Generate BA (PDF)* berjalan normal.
+   - macOS: LibreOffice terdeteksi otomatis di `/Applications/LibreOffice.app/Contents/MacOS/soffice`
+   - Linux/Windows: Pastikan `soffice` ada di dalam `PATH` sistem Anda.
 
-### 6. Jalankan Web Server
-```bash
-python app.py
-```
-Aplikasi web akan berjalan pada: **[http://127.0.0.1:5052](http://127.0.0.1:5052)**.
+5. **Jalankan Web Server**:
+   ```bash
+   python app.py
+   ```
+   Aplikasi web berjalan pada: **[http://127.0.0.1:5052](http://127.0.0.1:5052)**.
 
 ---
 
@@ -157,8 +186,10 @@ website-generate-tif/
 │   └── web_controller.py       # Halaman Web & Upload File
 │
 ├── requirements.txt            # Dependensi Pustaka Python
+├── docker-compose.yml          # Konfigurasi Docker Compose
+├── Dockerfile                  # Konfigurasi Docker Image
 ├── README.md                   # Dokumentasi Utama Proyek
-├── issue.md                    # Buku Panduan Rekayasa Teknikal & Logic Sistem
+├── issue.md                    # Buku Panduan Rekayasa Teknikal
 │
 ├── data/                       # Data Store Terpusat
 │   └── infranexia.db           # SQLite Database Utama
@@ -167,36 +198,14 @@ website-generate-tif/
 │
 ├── scripts_and_tests/          # File skrip pembantu (Scratch/Cron)
 │   ├── backup_scheduler.sh     # Auto Backup Database Script
-│   └── remove_parens.py        # Helper script
+│   ├── init_docker_db.py       # Script setup db untuk Docker
+│   └── seed_db.py              # Script penyemaian data awal
 │
 ├── domain/                     # Layer 3: Core Domain & Aturan Bisnis
-│   ├── constants.py            # Loader Master OLO, get_olo_area, Styling Excel
-│   └── models.py               # (Lama, pindah ke infrastructure/models.py)
-│
 ├── service/                    # Layer 2: Application Use Cases / Services
-│   ├── analytics_service.py    # Agregasi Dashboard Analytics & SQL Queries
-│   ├── history_service.py      # Manajemen Retensi Riwayat Laporan
-│   └── reconciliation.py       # Pipeline Utama Rekonsiliasi TIF-4
-│
-├── infrastructure/             # Layer 4: Infrastructure & File I/O
-│   ├── database.py             # Instansiasi SQLAlchemy db
-│   ├── models.py               # ORM Models (User, MasterOlo, HistoryReport, dll)
-│   ├── excel_reader.py         # Multi-engine loader (Calamine / Openpyxl)
-│   ├── excel_writer.py         # Pembuat Worksheet Detail per OLO & SUMMARY
-│   ├── doc_generator.py        # Generator Berita Acara Word & Konverter PDF
-│   └── word_helper.py          # Formatter Tabel Lampiran Docx
-│
+├── infrastructure/             # Layer 4: Infrastructure, ORM, & File I/O
 ├── templates/                  # Frontend Templates & Word Master Files
-│   ├── index.html              # UI Web Utama (Dashboard, Master OLO, dll)
-│   ├── login.html              # Halaman Autentikasi
-│   ├── MASTER_BA_TEMPLATE.docx # Universal Master BA Template
-│   └── TIF4_BA-REKON_*.docx    # Template BA Fisik Khusus
-│
-└── static/                     # Static Assets & Storage
-    ├── css/style.css           # Telkom Enterprise Vanilla CSS
-    ├── js/main.js              # Client-side Interactive Script & Chart.js
-    ├── images/                 # Favicon & Asset Gambar
-    └── history/                # Directory Penyimpanan File Arsip Hasil (.xlsx, .zip)
+└── static/                     # CSS, JS, Images, dan Folder History Hasil
 ```
 
 ---
