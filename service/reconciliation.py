@@ -274,21 +274,25 @@ class ReconciliationService:
                 raw_nilai = 0.0
                 raw_bill_otc = 0.0
                 raw_mrc = 0.0
+                raw_bill_prorate = 0.0
                 if in_raw:
                     try:
                         raw_row_pd = raw_df.loc[nk]
-                        raw_nilai    = _safe_num(raw_row_pd.get("NILAI TAGIHAN", 0))
-                        raw_bill_otc = _safe_num(raw_row_pd.get("BILL OTC", 0))
-                        raw_mrc      = _safe_num(raw_row_pd.get("BIAYA BERLANGGANAN", 0))
+                        raw_nilai        = _safe_num(raw_row_pd.get("NILAI TAGIHAN", 0))
+                        raw_bill_otc     = _safe_num(raw_row_pd.get("BILL OTC", 0))
+                        raw_bill_prorate = _safe_num(raw_row_pd.get("BILL MRC/PRORATED", 0))
+                        raw_mrc          = _safe_num(raw_row_pd.get("BIAYA BERLANGGANAN", 0))
                         raw_row = _map_raw_row_to_record(raw_row_pd, olo_short)
                     except Exception:
                         in_raw = False
 
+                # ── TABEL B — Pasang Baru (Add Order / AO) ────────────────────
                 if not in_master and in_raw:
                     rec = dict(raw_row)
                     rec["TAGIHAN_OTC"]     = raw_bill_otc
-                    rec["RECURRING_RAPEL"] = raw_mrc
-                    rec["SUB_TOTAL"]       = raw_bill_otc + raw_mrc
+                    # Pada bulan pasang baru, gunakan nilai tagihan prorata jika tersedia, fallback ke MRC
+                    rec["RECURRING_RAPEL"] = raw_bill_prorate if raw_bill_prorate > 0 else raw_mrc
+                    rec["SUB_TOTAL"]       = rec["TAGIHAN_OTC"] + rec["RECURRING_RAPEL"]
                     
                     ket_suffix = ""
                     if nk in api_act:
@@ -306,6 +310,7 @@ class ReconciliationService:
                     master_layanan = str(mrow.get("LAYANAN", "")).strip()
                     master_mrc     = _safe_num(mrow.get("MRC", 0))
                     raw_layanan    = str(raw_row.get("_raw_layanan", "")).strip()
+                    was_new_last_month = (str(mrow.get("SECTION", "")).upper() == "B") or (KET_PASANG_BARU in str(mrow.get("KETERANGAN", "")))
 
                     # Tentukan status Tetap vs Update
                     if raw_layanan == master_layanan and abs(raw_mrc - master_mrc) < 1:
@@ -333,18 +338,19 @@ class ReconciliationService:
                         rec["PERHATIAN"] = f"PERHATIAN: MASIH DITAGIH (Rp {raw_nilai:,.0f}) tetapi status DEAKTIVASI di SC MAPS API ({ext_id})"
                         stats["api_deact_alert"] += 1
 
-                    # Anomali OTC: BILL OTC > 0 untuk existing → abaikan, tagih MRC flat
-                    if raw_bill_otc > 0:
-                        rec["TAGIHAN_OTC"]     = 0.0
-                        rec["RECURRING_RAPEL"] = raw_mrc
-                        rec["SUB_TOTAL"]       = raw_mrc
-                        rec["KETERANGAN"]      = base_ket + KET_OTC_DIABAIKAN + api_mod_tag
+                    # Logika Tagihan Existing (termasuk yang bulan lalu adalah Pasang Baru):
+                    # 1. TAGIHAN_OTC di-nolkan (0.0) karena OTC hanya ditagih di bulan aktivasi awal
+                    # 2. RECURRING_RAPEL menjadi tarif flat bulanan penuh (raw_mrc), bukan harga prorate bulan lalu
+                    # 3. SUB_TOTAL menjadi sama dengan raw_mrc flat
+                    rec["TAGIHAN_OTC"]     = 0.0
+                    rec["RECURRING_RAPEL"] = raw_mrc
+                    rec["SUB_TOTAL"]       = raw_mrc
+
+                    if raw_bill_otc > 0 and not was_new_last_month:
+                        rec["KETERANGAN"] = base_ket + KET_OTC_DIABAIKAN + api_mod_tag
                         stats["otc_diabaikan"] += 1
                     else:
-                        rec["TAGIHAN_OTC"]     = 0.0
-                        rec["RECURRING_RAPEL"] = raw_mrc
-                        rec["SUB_TOTAL"]       = raw_mrc
-                        rec["KETERANGAN"]      = base_ket + api_mod_tag
+                        rec["KETERANGAN"] = base_ket + api_mod_tag
 
                     # Bersihkan metadata internal
                     for k in ["_nilai_tagihan","_bill_otc","_raw_layanan","_raw_mrc"]:
