@@ -405,14 +405,42 @@ class ReconciliationService:
         if templates_dir is None:
             templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
 
-        if not history_path or not os.path.exists(history_path):
-            history_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "history", "TIF_4 Januari 2026 - Template.xlsx")
-            if not os.path.exists(history_path):
-                master_pool = {}
-            else:
-                master_pool = ReconciliationService.load_master(history_path)
+        # 1. Master Pool dari SC MAPS Retail Orders API (Primary Master Baseline)
+        api_master = {}
+        try:
+            from service.scmaps_api_service import SCMapsAPIService
+            api_master = SCMapsAPIService.build_master_from_retail_orders()
+        except Exception as e:
+            print(f"[RECONCILIATION] Info: Gagal build master dari Retail Orders API: {e}")
+
+        # 2. Master Pool dari History Excel (Rolling Month N-1 jika ada)
+        excel_master = {}
+        if history_path and os.path.exists(history_path):
+            excel_master = ReconciliationService.load_master(history_path)
         else:
-            master_pool = ReconciliationService.load_master(history_path)
+            default_template = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "history", "TIF_4 Januari 2026 - Template.xlsx")
+            if os.path.exists(default_template):
+                excel_master = ReconciliationService.load_master(default_template)
+
+        # 3. Gabungkan: Retail Orders API sebagai MASTER UTAMA
+        master_pool = {}
+        for olo, pool in excel_master.items():
+            master_pool[olo] = dict(pool)
+            
+        for olo, pool in api_master.items():
+            if olo not in master_pool:
+                master_pool[olo] = {}
+            for inet, rec in pool.items():
+                if inet in master_pool[olo]:
+                    if rec.get("BW_MBPS"): master_pool[olo][inet]["BW_MBPS"] = rec["BW_MBPS"]
+                    if rec.get("NO_ORDER"): master_pool[olo][inet]["NO_ORDER"] = rec["NO_ORDER"]
+                    if rec.get("LAYANAN"): master_pool[olo][inet]["LAYANAN"] = rec["LAYANAN"]
+                    if rec.get("ALAMAT"): master_pool[olo][inet]["ALAMAT"] = rec["ALAMAT"]
+                    if rec.get("LOKASI"): master_pool[olo][inet]["LOKASI"] = rec["LOKASI"]
+                    if rec.get("KETERANGAN"): master_pool[olo][inet]["KETERANGAN"] = rec["KETERANGAN"]
+                    master_pool[olo][inet]["_source"] = "SC_MAPS_RETAIL_ORDERS"
+                else:
+                    master_pool[olo][inet] = rec
 
         if isinstance(raw_path, list):
             raw_pool = {}

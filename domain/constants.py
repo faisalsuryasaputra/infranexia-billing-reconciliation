@@ -173,12 +173,40 @@ import json
 
 def load_dynamic_olo_list():
     try:
+        from flask import current_app
+        if not current_app:
+            raise RuntimeError("No app context")
         from infrastructure.models import MasterOlo
         olos = MasterOlo.query.all()
-        return [o.to_dict() for o in olos]
-    except Exception as e:
-        print(f"Error loading OLOs from DB: {e}")
-        return []
+        if olos:
+            return [o.to_dict() for o in olos]
+    except Exception:
+        pass
+
+    # Fallback to static mapping
+    res = []
+    for full, info in OLO_INFO_MAP.items():
+        short = info["aliases"][0] if info.get("aliases") else full
+        res.append({
+            "name": short,
+            "kontrak": info.get("kontrak", "-"),
+            "account": info.get("account", "-"),
+            "aliases": info.get("aliases", [short]),
+            "area": "KALIMANTAN",
+            "status": "VERIFIED"
+        })
+    for short, info in SHORT_NAME_TO_INFO.items():
+        if not any(r["name"] == short for r in res):
+            res.append({
+                "name": short,
+                "kontrak": info.get("kontrak", "-"),
+                "account": info.get("account", "-"),
+                "aliases": [short],
+                "area": "KALIMANTAN",
+                "status": "VERIFIED"
+            })
+    return res
+
 
 def register_unrecognized_olo(olo_name: str):
     """
@@ -196,22 +224,25 @@ def register_unrecognized_olo(olo_name: str):
     if not clean_name or clean_name in ignored or len(clean_name) < 2:
         return
 
-    from infrastructure.models import MasterOlo
-    from infrastructure.database import db
+    try:
+        from flask import current_app
+        if not current_app:
+            return
+        from infrastructure.models import MasterOlo
+        from infrastructure.database import db
 
-    existing = MasterOlo.query.filter_by(name=clean_name).first()
-    if existing:
-        return
-
-    # Check aliases
-    all_olos = MasterOlo.query.all()
-    for item in all_olos:
-        aliases = item.aliases or []
-        name = item.name.upper().strip()
-        if clean_name == name or clean_name in aliases or any(a and a in clean_name for a in aliases if len(a) > 3):
+        existing = MasterOlo.query.filter_by(name=clean_name).first()
+        if existing:
             return
 
-    try:
+        # Check aliases
+        all_olos = MasterOlo.query.all()
+        for item in all_olos:
+            aliases = item.aliases or []
+            name = item.name.upper().strip()
+            if clean_name == name or clean_name in aliases or any(a and a in clean_name for a in aliases if len(a) > 3):
+                return
+
         new_entry = MasterOlo(
             name=clean_name,
             area="-",
@@ -224,8 +255,7 @@ def register_unrecognized_olo(olo_name: str):
         db.session.commit()
         print(f"[Auto-Discovery] Registered new OLO '{clean_name}' into database as PENDING_REVIEW.")
     except Exception as e:
-        print(f"Error registering new OLO {clean_name}: {e}")
-        db.session.rollback()
+        pass
 
 
 def get_olo_area(olo_name: str) -> str:

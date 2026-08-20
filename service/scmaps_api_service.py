@@ -146,3 +146,133 @@ class SCMapsAPIService:
                 "is_connected": is_connected
             }
         }
+
+    @staticmethod
+    def build_master_from_retail_orders() -> dict:
+        """
+        Membangun Master Data Baseline lengkap langsung dari API Retail Orders SC MAPS:
+        - Mengintegrasikan seluruh order Aktivasi (Pasang Baru resmi)
+        - Menerapkan pembaruan dari Modifikasi (Upgrade / Downgrade paket & bandwidth)
+        - Menandai data Deaktivasi (Cabut / Churn)
+        
+        Return:
+            dict[olo_short -> dict[no_internet -> record_dict]]
+        """
+        from domain.constants import get_olo_info
+
+        activations_raw = SCMapsAPIService.fetch_activations()
+        modifications_raw = SCMapsAPIService.fetch_modifications()
+        deactivations_raw = SCMapsAPIService.fetch_deactivations()
+
+        deact_inets = set()
+        for d in deactivations_raw:
+            inet = str(d.get("internet_id") or "").strip()
+            if inet.endswith(".0"):
+                inet = inet[:-2]
+            if inet:
+                deact_inets.add(inet)
+
+        master_pool = {}
+
+        # 1. Base dari Aktivasi Resmi SC MAPS
+        for act in activations_raw:
+            inet = str(act.get("internet_id") or "").strip()
+            if inet.endswith(".0"):
+                inet = inet[:-2]
+            if not inet:
+                continue
+
+            olo_raw = str(act.get("olo") or "").strip()
+            olo_info = get_olo_info(olo_raw)
+            olo_short = str(olo_info.get("name", olo_raw)).upper().strip()
+
+            # Parse bandwidth Mbps (download_speed dalam kbps / 1024)
+            bw = None
+            ds = act.get("download_speed")
+            if ds:
+                try:
+                    bw = int(ds) // 1024
+                except Exception:
+                    bw = None
+
+            tgl = act.get("tgl_milestone") or act.get("tanggal")
+            is_deact = inet in deact_inets
+            ket = "Tabel A - Indikasi Cabut (Sistem 0)" if is_deact else "Tabel A - Tetap"
+
+            rec = {
+                "NO_ORDER": act.get("external_id", ""),
+                "LAYANAN": act.get("layanan", "BITSTREAM"),
+                "BW_MBPS": bw,
+                "OTC": 0.0,
+                "MRC": 0.0,
+                "SID": str(act.get("service_id") or ""),
+                "NO_INTERNET": inet,
+                "TANGGAL_AKTIVASI": tgl,
+                "TAGIHAN_OTC": 0.0,
+                "RECURRING_RAPEL": 0.0,
+                "ADD_ON": 0.0,
+                "SUB_TOTAL": 0.0,
+                "LOKASI": act.get("district") or act.get("city") or "",
+                "ALAMAT": act.get("street") or "",
+                "BULAN": "",
+                "KETERANGAN": ket,
+                "_source": "SC_MAPS_RETAIL_ORDERS"
+            }
+
+            if olo_short not in master_pool:
+                master_pool[olo_short] = {}
+            master_pool[olo_short][inet] = rec
+
+        # 2. Update dari Modifikasi Resmi SC MAPS
+        for mod in modifications_raw:
+            inet = str(mod.get("internet_id") or "").strip()
+            if inet.endswith(".0"):
+                inet = inet[:-2]
+            if not inet:
+                continue
+
+            olo_raw = str(mod.get("olo") or "").strip()
+            olo_info = get_olo_info(olo_raw)
+            olo_short = str(olo_info.get("name", olo_raw)).upper().strip()
+
+            bw = None
+            ds = mod.get("download_speed")
+            if ds:
+                try:
+                    bw = int(ds) // 1024
+                except Exception:
+                    bw = None
+
+            if olo_short in master_pool and inet in master_pool[olo_short]:
+                if bw:
+                    master_pool[olo_short][inet]["BW_MBPS"] = bw
+                if mod.get("layanan"):
+                    master_pool[olo_short][inet]["LAYANAN"] = mod.get("layanan")
+                if mod.get("external_id"):
+                    master_pool[olo_short][inet]["NO_ORDER"] = mod.get("external_id")
+                master_pool[olo_short][inet]["KETERANGAN"] = "Tabel A - Update (Upgrade/Downgrade)"
+            else:
+                rec = {
+                    "NO_ORDER": mod.get("external_id", ""),
+                    "LAYANAN": mod.get("layanan", "BITSTREAM"),
+                    "BW_MBPS": bw,
+                    "OTC": 0.0,
+                    "MRC": 0.0,
+                    "SID": str(mod.get("service_id") or ""),
+                    "NO_INTERNET": inet,
+                    "TANGGAL_AKTIVASI": mod.get("tgl_milestone") or mod.get("tanggal"),
+                    "TAGIHAN_OTC": 0.0,
+                    "RECURRING_RAPEL": 0.0,
+                    "ADD_ON": 0.0,
+                    "SUB_TOTAL": 0.0,
+                    "LOKASI": mod.get("district") or mod.get("city") or "",
+                    "ALAMAT": mod.get("street") or "",
+                    "BULAN": "",
+                    "KETERANGAN": "Tabel A - Update (Upgrade/Downgrade)",
+                    "_source": "SC_MAPS_RETAIL_ORDERS"
+                }
+                if olo_short not in master_pool:
+                    master_pool[olo_short] = {}
+                master_pool[olo_short][inet] = rec
+
+        return master_pool
