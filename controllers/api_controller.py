@@ -392,7 +392,7 @@ def get_ba_templates():
                     
                     matched_olo = "-"
                     if fname == "MASTER_BA_TEMPLATE.docx":
-                        matched_olo = "✨ UNIVERSAL MASTER TEMPLATE"
+                        matched_olo = "UNIVERSAL MASTER TEMPLATE"
                     else:
                         for o in olos:
                             name_str = str(o.get('name', '')).upper()
@@ -471,3 +471,19 @@ def delete_ba_template(filename):
         return jsonify({'error': 'File template tidak ditemukan'}), 404
     except Exception as e:
         return jsonify({'error': f'Gagal menghapus template: {str(e)}'}), 500
+
+@api_bp.route('/scmaps/status', methods=['GET'])
+def get_scmaps_status():
+    """
+    API Endpoint: Mengecek status koneksi & jumlah record dari SC MAPS Retail Orders API.
+    """
+    try:
+        from service.scmaps_api_service import SCMapsAPIService
+        baseline = SCMapsAPIService.get_api_baseline_maps()
+        return jsonify({
+            'success': True,
+            'status': baseline.get('stats', {})
+        })
+    except Exception as e:
+        return jsonify({'error': f'Gagal mengecek SC MAPS API: {str(e)}'}), 500
+

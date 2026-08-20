@@ -11,43 +11,70 @@ from .excel_reader import load_alamat_lookup
 from .excel_writer import build_detail_row
 
 
+def number_to_words(n):
+    """
+    Mengonversi angka menjadi teks terbilang dalam bahasa Indonesia.
+    """
+    units = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"]
+    if n < 12: return units[n]
+    if n < 20: return units[n - 10] + " Belas"
+    if n < 100: return units[n // 10] + " Puluh" + (" " + units[n % 10] if n % 10 != 0 else "")
+    if n < 200: return "Seratus" + (" " + number_to_words(n - 100) if n != 100 else "")
+    if n < 1000: return units[n // 100] + " Ratus" + (" " + number_to_words(n % 100) if n % 100 != 0 else "")
+    if n < 2000: return "Seribu" + (" " + number_to_words(n - 1000) if n != 1000 else "")
+    if n < 1000000: return number_to_words(n // 1000) + " Ribu" + (" " + number_to_words(n % 1000) if n % 1000 != 0 else "")
+    return str(n)
+
+
+def get_first_monday_info(period_label):
+    """
+    Mengekstrak bulan dan tahun penagihan dari label periode, lalu menghitung
+    tanggal hari Senin pertama beserta representasi terbilang kata bahasa Indonesia.
+    """
+    months = {
+        "JANUARI": 1, "FEBRUARI": 2, "MARET": 3, "APRIL": 4,
+        "MEI": 5, "JUNI": 6, "JULI": 7, "AGUSTUS": 8,
+        "SEPTEMBER": 9, "OKTOBER": 10, "NOVEMBER": 11, "DESEMBER": 12
+    }
+    month_names = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+    days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+
+    match = re.search(r"PENAGIHAN\s+([A-Z]+)\s+(\d{4})", period_label.upper())
+    if match:
+        bill_month_str = match.group(1)
+        bill_year = int(match.group(2))
+    else:
+        match_any = re.search(r"([A-Za-z]+)\s+(\d{4})", period_label)
+        if match_any and match_any.group(1).upper() in months:
+            bill_month_str = match_any.group(1).upper()
+            bill_year = int(match_any.group(2))
+        else:
+            now = dt.datetime.now()
+            bill_month_str = list(months.keys())[now.month - 1]
+            bill_year = now.year
+
+    m = months.get(bill_month_str, 1)
+    d = dt.datetime(bill_year, m, 1)
+    while d.weekday() != 0:
+        d += dt.timedelta(days=1)
+
+    return {
+        "HARI": days[d.weekday()],
+        "TANGGAL_TEKS": number_to_words(d.day),
+        "BULAN_TEKS": month_names[d.month],
+        "TAHUN_TEKS": number_to_words(d.year),
+        "TANGGAL_ANGKA": d.strftime("%d-%m-%Y"),
+        "TANGGAL_SENIN_PERTAMA": f"{d.day} {month_names[d.month]} {d.year}",
+        "date_obj": d
+    }
+
+
 def get_first_monday(period_string):
     """
     Menghitung tanggal hari Senin pertama dari suatu bulan penagihan.
-    Biasanya digunakan pada Berita Acara sebagai tanggal resmi rekonsiliasi.
-    
-    Cara Kerja:
-    1. Mengurai string bulan dan tahun (misal: 'April 2026').
-    2. Mulai dari tanggal 1 bulan tersebut, maju satu hari hingga weekday() == 0 (Hari Senin).
-    
-    Parameter:
-        period_string (str): Label periode bulan & tahun.
-    
-    Return:
-        str: Tanggal terformat bahasa Indonesia (misal: '6 April 2026').
     """
-    months = {
-        "januari": 1, "februari": 2, "maret": 3, "april": 4,
-        "mei": 5, "juni": 6, "juli": 7, "agustus": 8,
-        "september": 9, "oktober": 10, "november": 11, "desember": 12
-    }
-    parts = period_string.strip().lower().split()
-    try:
-        if len(parts) >= 2:
-            month = months.get(parts[0], 1)
-            year = int(parts[1])
-        else:
-            month = dt.datetime.now().month
-            year = dt.datetime.now().year
-
-        d = dt.date(year, month, 1)
-        while d.weekday() != 0:
-            d += dt.timedelta(days=1)
-
-        month_names = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
-        return f"{d.day} {month_names[d.month - 1]} {d.year}"
-    except Exception:
-        return "1 Januari 2026"
+    info = get_first_monday_info(period_string)
+    return info["TANGGAL_SENIN_PERTAMA"]
 
 
 def replace_dates_in_doc(doc, period_label):
@@ -55,87 +82,62 @@ def replace_dates_in_doc(doc, period_label):
     Mengganti tag/placeholder tanggal dan nominal dalam dokumen Word (python-docx / docxtpl)
     serta merender teks terbilang (huruf) untuk bulan dan tahun secara otomatis.
     """
-    def number_to_words(n):
-        units = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"]
-        if n < 12: return units[n]
-        if n < 20: return units[n - 10] + " Belas"
-        if n < 100: return units[n // 10] + " Puluh" + (" " + units[n % 10] if n % 10 != 0 else "")
-        if n < 200: return "Seratus" + (" " + number_to_words(n - 100) if n != 100 else "")
-        if n < 1000: return units[n // 100] + " Ratus" + (" " + number_to_words(n % 100) if n % 100 != 0 else "")
-        if n < 2000: return "Seribu" + (" " + number_to_words(n - 1000) if n != 1000 else "")
-        if n < 1000000: return number_to_words(n // 1000) + " Ribu" + (" " + number_to_words(n % 1000) if n % 1000 != 0 else "")
-        return str(n)
+    date_info = get_first_monday_info(period_label)
+    day_name = date_info["HARI"]
+    day_word = date_info["TANGGAL_TEKS"]
+    month_word = date_info["BULAN_TEKS"]
+    year_word = date_info["TAHUN_TEKS"]
+    date_formatted = date_info["TANGGAL_ANGKA"]
 
-    match = re.search(r"PENAGIHAN\s+([A-Z]+)\s+(\d{4})", period_label.upper())
-    if not match: return
+    regex_hari = re.compile(r"Pada hari ini .*?\(\d{2}-\d{2}-\d{4}\)", re.IGNORECASE)
+    regex_periode = re.compile(r"PERIODE PENAGIHAN [A-Z]+ \d{4} USAGE [A-Z]+ \d{4}", re.IGNORECASE)
 
-    months = {"JANUARI": 1, "FEBRUARI": 2, "MARET": 3, "APRIL": 4, "MEI": 5, "JUNI": 6, "JULI": 7, "AGUSTUS": 8, "SEPTEMBER": 9, "OKTOBER": 10, "NOVEMBER": 11, "DESEMBER": 12}
-    month_names = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
-    days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+    def process_paragraphs(paragraphs):
+        for p in paragraphs:
+            full_text = p.text
+            if regex_hari.search(full_text):
+                orig_name = p.runs[0].font.name if p.runs else None
+                orig_size = p.runs[0].font.size if p.runs else None
+                p.clear()
 
-    bill_month_str = match.group(1)
-    bill_year = int(match.group(2))
-
-    if bill_month_str in months:
-        m = months[bill_month_str]
-        d = dt.datetime(bill_year, m, 1)
-        while d.weekday() != 0:
-            d += dt.timedelta(days=1)
-
-        day_name = days[d.weekday()]
-        day_word = number_to_words(d.day)
-        month_word = month_names[d.month]
-        year_word = number_to_words(d.year)
-        date_formatted = d.strftime("%d-%m-%Y")
-
-        regex_hari = re.compile(r"Pada hari ini .*?\(\d{2}-\d{2}-\d{4}\)", re.IGNORECASE)
-        regex_periode = re.compile(r"PERIODE PENAGIHAN [A-Z]+ \d{4} USAGE [A-Z]+ \d{4}", re.IGNORECASE)
-
-        def process_paragraphs(paragraphs):
-            for p in paragraphs:
-                full_text = p.text
-                if regex_hari.search(full_text):
-                    orig_name = p.runs[0].font.name if p.runs else None
-                    orig_size = p.runs[0].font.size if p.runs else None
-                    p.clear()
-
-                    def add_run(text, bold=False):
-                        r = p.add_run(text)
-                        r.bold = bold
-                        if orig_name: r.font.name = orig_name
-                        if orig_size: r.font.size = orig_size
-
-                    add_run("Pada hari ini ")
-                    add_run(f"{day_name} ", True)
-                    add_run("tanggal ")
-                    add_run(f"{day_word} ", True)
-                    add_run("bulan ")
-                    add_run(f"{month_word} ", True)
-                    add_run("tahun ")
-                    add_run(f"{year_word} ", True)
-                    add_run(f"({date_formatted}) ", True)
-                    add_run("telah dilaksanakan penandatanganan Berita Acara Siap Rekonsiliasi antara pihak-pihak :")
-                if regex_periode.search(full_text):
-                    orig_name = p.runs[0].font.name if p.runs else None
-                    orig_size = p.runs[0].font.size if p.runs else None
-                    p.clear()
-                    r = p.add_run(period_label)
-                    r.bold = True
-                    if orig_name: r.font.name = orig_name
-                    if orig_size: r.font.size = orig_size
-                elif "PERIODE PENAGIHAN" in full_text.upper() and "USAGE" in full_text.upper():
-                    p.clear()
-                    r = p.add_run(period_label)
-                    r.bold = True
+                def add_run(text, bold=False, italic=False):
+                    r = p.add_run(text)
+                    r.bold = bold
+                    r.italic = italic
                     if orig_name: r.font.name = orig_name
                     if orig_size: r.font.size = orig_size
 
-        for p in doc.paragraphs:
-            process_paragraphs([p])
-        for t in doc.tables:
-            for row in t.rows:
-                for cell in row.cells:
-                    process_paragraphs(cell.paragraphs)
+                add_run("Pada hari ini ")
+                add_run(f"{day_name} ", bold=True, italic=True)
+                add_run("tanggal ")
+                add_run(f"{day_word} ", bold=True, italic=True)
+                add_run("bulan ")
+                add_run(f"{month_word} ", bold=True, italic=True)
+                add_run("tahun ")
+                add_run(f"{year_word} ", bold=True, italic=True)
+                add_run(f"({date_formatted}) ", bold=True, italic=False)
+                add_run("telah dilaksanakan penandatanganan Berita Acara Siap Rekonsiliasi antara pihak-pihak :")
+            if regex_periode.search(full_text):
+                orig_name = p.runs[0].font.name if p.runs else None
+                orig_size = p.runs[0].font.size if p.runs else None
+                p.clear()
+                r = p.add_run(period_label)
+                r.bold = True
+                if orig_name: r.font.name = orig_name
+                if orig_size: r.font.size = orig_size
+            elif "PERIODE PENAGIHAN" in full_text.upper() and "USAGE" in full_text.upper():
+                p.clear()
+                r = p.add_run(period_label)
+                r.bold = True
+                if orig_name: r.font.name = orig_name
+                if orig_size: r.font.size = orig_size
+
+    for p in doc.paragraphs:
+        process_paragraphs([p])
+    for t in doc.tables:
+        for row in t.rows:
+            for cell in row.cells:
+                process_paragraphs(cell.paragraphs)
 
 
 def convert_docx_to_pdf(docx_path, out_dir):
@@ -203,6 +205,7 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
     """
     Generator utama Berita Acara (BA) untuk seluruh OLO yang ada dalam DataFrame.
     """
+    os.makedirs(output_dir, exist_ok=True)
     alamat_map = load_alamat_lookup(alamat_lookup_file)
     generated_files = []
 
@@ -238,12 +241,7 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
             if os.path.exists(template_path):
                 doc = DocxTemplate(template_path)
                 
-                parts = period_label.split()
-                date_input = period_label
-                if len(parts) >= 6:
-                    date_input = f"{parts[2]} {parts[3]}"
-                
-                tanggal_senin_pertama = get_first_monday(date_input)
+                date_info = get_first_monday_info(period_label)
 
                 # Context dinamis untuk Master Template
                 kontrak_no = olo_info.get("kontrak", "000/KTI/2026")
@@ -259,7 +257,7 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
                 pihak2_alamat = olo_info.get("pihak2_alamat", "Jl. Poros Utama Kalimantan")
 
                 context = {
-                    "TANGGAL_SENIN_PERTAMA": tanggal_senin_pertama,
+                    "TANGGAL_SENIN_PERTAMA": date_info["TANGGAL_SENIN_PERTAMA"],
                     "NOMOR_KONTRAK": kontrak_no,
                     "CUSTOMER_ACCOUNT": cust_account,
                     "PERIODE_TAGIHAN": period_label.upper(),
@@ -271,11 +269,11 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
                     "PIHAK2_JABATAN": pihak2_jabatan,
                     "PIHAK2_PERUSAHAAN": p2_pt,
                     "PIHAK2_ALAMAT": pihak2_alamat,
-                    "HARI": "Senin",
-                    "TANGGAL_TEKS": "Empat",
-                    "BULAN_TEKS": "Mei",
-                    "TAHUN_TEKS": "Dua Ribu Dua Puluh Enam",
-                    "TANGGAL_ANGKA": "04-05-2026"
+                    "HARI": date_info["HARI"],
+                    "TANGGAL_TEKS": date_info["TANGGAL_TEKS"],
+                    "BULAN_TEKS": date_info["BULAN_TEKS"],
+                    "TAHUN_TEKS": date_info["TAHUN_TEKS"],
+                    "TANGGAL_ANGKA": date_info["TANGGAL_ANGKA"]
                 }
 
                 doc.render(context)

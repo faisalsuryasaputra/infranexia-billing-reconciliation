@@ -185,9 +185,9 @@ class ReconciliationService:
     #  STEP 3: Rule Engine
     # ----------------------------------------------------------
     @staticmethod
-    def run_rule_engine(master_pool: dict, raw_pool: dict) -> dict:
+    def run_rule_engine(master_pool: dict, raw_pool: dict, use_api_crosscheck: bool = True) -> dict:
         """
-        Jalankan rule engine untuk semua OLO.
+        Jalankan rule engine untuk semua OLO dengan cross-checking data SC MAPS API.
 
         Return:
             dict: {
@@ -199,6 +199,18 @@ class ReconciliationService:
                 }
             }
         """
+        api_data = {}
+        if use_api_crosscheck:
+            try:
+                from service.scmaps_api_service import SCMapsAPIService
+                api_data = SCMapsAPIService.get_api_baseline_maps()
+            except Exception as e:
+                print(f"[RECONCILIATION] Warning: Gagal fetch API crosscheck: {e}")
+
+        api_act = api_data.get("activations", {})
+        api_mod = api_data.get("modifications", {})
+        api_deact = api_data.get("deactivations", {})
+
         result = {}
 
         for olo_short in sorted(set(master_pool.keys()) | set(raw_pool.keys())):
@@ -213,6 +225,7 @@ class ReconciliationService:
                 "indikasi_cabut": 0, "indikasi_hilang": 0,
                 "pasang_baru": 0, "churn_eksekusi": 0,
                 "upgrade": 0, "downgrade": 0,
+                "api_deact_alert": 0,
             }
 
             raw_keys = set()
@@ -222,11 +235,18 @@ class ReconciliationService:
             # ── RULE D: Eksekusi Churn (PERTAMA, sebelum kategorisasi lain) ─────
             churn_candidates = [
                 nk for nk, mrow in master.items()
-                if str(mrow.get("KETERANGAN", "")).strip() == KET_INDIKASI_CABUT
+                if str(mrow.get("KETERANGAN", "")).strip() == KET_INDIKASI_CABUT or nk in api_deact
             ]
             for nk in churn_candidates:
+                if nk not in master:
+                    continue
                 mrow = master.pop(nk)
                 churn_entry = {**mrow, "OLO": olo_short, "KETERANGAN_CHURN": "Eksekusi Churn dari bulan lalu"}
+                
+                if nk in api_deact:
+                    ext_id = api_deact[nk].get("external_id", "")
+                    churn_entry["KETERANGAN_CHURN"] = f"Deaktivasi Resmi SC MAPS API ({ext_id})" if ext_id else "Deaktivasi Resmi SC MAPS API"
+
                 # Cek apakah mentah bulan ini masih ada tagihan > 0
                 if nk in raw_keys:
                     try:
@@ -234,8 +254,8 @@ class ReconciliationService:
                         nilai = _safe_num(rrow.get("NILAI TAGIHAN", 0))
                         if nilai > 0:
                             churn_entry["PERHATIAN"] = (
-                                f"⚠️ MASIH ADA DI DATA MENTAH dengan tagihan Rp {nilai:,.0f}. "
-                                "Tetap di-churn sesuai Rule D. Mohon CEK MANUAL."
+                                f"PERHATIAN: MASIH ADA DI DATA MENTAH dengan tagihan Rp {nilai:,.0f}. "
+                                "Tetap di-churn sesuai Rule D / Deaktivasi API. Mohon CEK MANUAL."
                             )
                     except Exception:
                         pass
@@ -253,22 +273,29 @@ class ReconciliationService:
                 raw_row = None
                 raw_nilai = 0.0
                 raw_bill_otc = 0.0
+                raw_mrc = 0.0
                 if in_raw:
                     try:
                         raw_row_pd = raw_df.loc[nk]
                         raw_nilai    = _safe_num(raw_row_pd.get("NILAI TAGIHAN", 0))
                         raw_bill_otc = _safe_num(raw_row_pd.get("BILL OTC", 0))
+                        raw_mrc      = _safe_num(raw_row_pd.get("BIAYA BERLANGGANAN", 0))
                         raw_row = _map_raw_row_to_record(raw_row_pd, olo_short)
                     except Exception:
                         in_raw = False
 
                 if not in_master and in_raw:
                     rec = dict(raw_row)
-                    # Hindari penggunaan NILAI TAGIHAN mentah, hitung ulang berdasarkan OTC + MRC
                     rec["TAGIHAN_OTC"]     = raw_bill_otc
                     rec["RECURRING_RAPEL"] = raw_mrc
                     rec["SUB_TOTAL"]       = raw_bill_otc + raw_mrc
-                    rec["KETERANGAN"]      = KET_PASANG_BARU
+                    
+                    ket_suffix = ""
+                    if nk in api_act:
+                        act_order = api_act[nk].get("external_id", "")
+                        ket_suffix = f" (Validated via SC MAPS API: {act_order})" if act_order else " (Validated via SC MAPS API)"
+                    
+                    rec["KETERANGAN"]      = KET_PASANG_BARU + ket_suffix
                     baru_rows.append(rec)
                     stats["pasang_baru"] += 1
                     continue
@@ -279,7 +306,6 @@ class ReconciliationService:
                     master_layanan = str(mrow.get("LAYANAN", "")).strip()
                     master_mrc     = _safe_num(mrow.get("MRC", 0))
                     raw_layanan    = str(raw_row.get("_raw_layanan", "")).strip()
-                    raw_mrc        = _safe_num(raw_row.get("_raw_mrc", 0))
 
                     # Tentukan status Tetap vs Update
                     if raw_layanan == master_layanan and abs(raw_mrc - master_mrc) < 1:
@@ -294,18 +320,31 @@ class ReconciliationService:
                             stats["downgrade"] += 1
 
                     rec = dict(raw_row)
+
+                    # Cross-check Modifications API
+                    api_mod_tag = ""
+                    if nk in api_mod:
+                        mod_order = api_mod[nk].get("external_id", "")
+                        api_mod_tag = f" [Modifikasi API: {mod_order}]" if mod_order else " [Modifikasi API]"
+
+                    # Cross-check Deactivations API Alert
+                    if nk in api_deact:
+                        ext_id = api_deact[nk].get("external_id", "")
+                        rec["PERHATIAN"] = f"PERHATIAN: MASIH DITAGIH (Rp {raw_nilai:,.0f}) tetapi status DEAKTIVASI di SC MAPS API ({ext_id})"
+                        stats["api_deact_alert"] += 1
+
                     # Anomali OTC: BILL OTC > 0 untuk existing → abaikan, tagih MRC flat
                     if raw_bill_otc > 0:
                         rec["TAGIHAN_OTC"]     = 0.0
                         rec["RECURRING_RAPEL"] = raw_mrc
                         rec["SUB_TOTAL"]       = raw_mrc
-                        rec["KETERANGAN"]      = base_ket + KET_OTC_DIABAIKAN
+                        rec["KETERANGAN"]      = base_ket + KET_OTC_DIABAIKAN + api_mod_tag
                         stats["otc_diabaikan"] += 1
                     else:
                         rec["TAGIHAN_OTC"]     = 0.0
                         rec["RECURRING_RAPEL"] = raw_mrc
                         rec["SUB_TOTAL"]       = raw_mrc
-                        rec["KETERANGAN"]      = base_ket
+                        rec["KETERANGAN"]      = base_ket + api_mod_tag
 
                     # Bersihkan metadata internal
                     for k in ["_nilai_tagihan","_bill_otc","_raw_layanan","_raw_mrc"]:
@@ -341,6 +380,7 @@ class ReconciliationService:
             }
 
         return result
+
 
     # ----------------------------------------------------------
     #  STEP 4: Write Output Excel

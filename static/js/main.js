@@ -76,8 +76,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dropZone) {
         dropZone.addEventListener('click', (e) => {
             // Prevent click trigger if clicking the remove button
-            if (e.target !== btnRemove) {
-                if (fileInput) fileInput.click();
+            if (e.target.closest('#btn-remove')) {
+                return;
+            }
+            if (fileInput) {
+                fileInput.value = '';
+                fileInput.click();
             }
         });
 
@@ -190,27 +194,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (elHasil) elHasil.textContent = formatRupiah(summary.total_hasil || 0);
                 
                 const tbody = document.getElementById('preview-table-body');
-                if (tbody) {
-                    tbody.innerHTML = '';
-                    
-                    if (summary.per_olo && summary.per_olo.length > 0) {
-                        summary.per_olo.forEach(olo => {
-                            const tr = document.createElement('tr');
-                            tr.innerHTML = `
-                                <td style="font-weight: 500; color: var(--text-title);">${olo.olo}</td>
-                                <td style="text-align: center;"><span class="badge-count success">${olo.record_existing} baris</span></td>
-                                <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(59, 130, 246, 0.1); color: #3b82f6;">${olo.upgrade || 0}</span></td>
-                                <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(245, 158, 11, 0.1); color: #f59e0b;">${olo.downgrade || 0}</span></td>
-                                <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">${olo.deactivate || 0}</span></td>
-                                <td style="text-align: center;"><span class="badge-count warning">${olo.record_ao} baris</span></td>
-                                <td style="text-align: center;"><span class="badge-count danger">${olo.dropped || 0} duplikat</span></td>
-                            `;
-                            tbody.appendChild(tr);
-                        });
-                    } else {
-                        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1rem;">Tidak ada data OLO ditemukan.</td></tr>';
-                    }
-                }
+                const tfoot = document.getElementById('preview-table-foot');
+                renderReconTable(tbody, tfoot, summary.per_olo || []);
                 
                 // Show Success
                 if (loadingCard) loadingCard.classList.add('hidden');
@@ -366,13 +351,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const menuId = targetMenu.id;
             if (menuId === 'menu-dashboard') {
                 topbarTitle.textContent = 'Dashboard Analitik';
-                topbarSub.textContent = 'Monitoring pendapatan OLO, statistik rekonsiliasi TIF-4 & pengelompokan wilayah Kalimantan vs KTI';
+                topbarSub.textContent = 'Monitoring pendapatan OLO, statistik rekonsiliasi TIF-4 & pengelompokan Area Kalimantan vs KTI';
             } else if (menuId === 'menu-automation') {
                 topbarTitle.textContent = 'Pengolahan Sheet Excel';
                 topbarSub.textContent = 'Unggah file mentah Excel untuk dikonversi menjadi laporan rekapitulasi secara otomatis';
             } else if (menuId === 'menu-docgen') {
                 topbarTitle.textContent = 'Generator BA';
-                topbarSub.textContent = 'Eksklusif pembuatan Berita Acara & Surat Pengantar wilayah Kalimantan';
+                topbarSub.textContent = 'Eksklusif pembuatan Berita Acara & Surat Pengantar Area Kalimantan';
             } else if (menuId === 'menu-history') {
                 topbarTitle.textContent = 'History Hasil Pengolahan';
                 topbarSub.textContent = 'Arsip & log pemrosesan rekonsiliasi TIF-4 sebelumnya';
@@ -424,6 +409,15 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedOloArea = 'ALL';
     window._latestAnalyticsPeriods = [];
 
+    function checkOloAreaMatch(areaStr, selectedFilter) {
+        if (!selectedFilter || selectedFilter === 'ALL') return true;
+        const a = (areaStr || '-').toUpperCase().trim();
+        if (selectedFilter === 'KALIMANTAN') return a === 'KALIMANTAN';
+        if (selectedFilter === 'KTI') return a === 'KTI';
+        if (selectedFilter === 'PENDING') return a === '-' || a === 'PENDING' || a === 'PENDING_REVIEW' || !a;
+        return false;
+    }
+
     function updateDashboardAnalytics() {
         const periods = window._latestAnalyticsPeriods || [];
         if (!periods || periods.length === 0) return;
@@ -456,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
             periods.forEach((p, index) => {
                 const isLatest = index === periods.length - 1;
                 const perOlo = p.per_olo || [];
-                const filteredOlo = perOlo.filter(o => selectedOloArea === 'ALL' || (o.area || 'KALIMANTAN') === selectedOloArea);
+                const filteredOlo = perOlo.filter(o => checkOloAreaMatch(o.area, selectedOloArea));
                 
                 const allActiveInP = perOlo.reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
                 const areaActiveInP = filteredOlo.reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
@@ -502,7 +496,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // For active SSL in All Periods mode, we take active SIDs from the latest period
             const latestP = periods[periods.length - 1];
-            const latestFilteredOlo = (latestP.per_olo || []).filter(o => selectedOloArea === 'ALL' || (o.area || 'KALIMANTAN') === selectedOloArea);
+            const latestFilteredOlo = (latestP.per_olo || []).filter(o => checkOloAreaMatch(o.area, selectedOloArea));
             const activeSslCount = latestFilteredOlo.reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
 
             const hasilText = formatRupiah(aggTotalHasil);
@@ -545,7 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const selected = periods[idx];
             const prev = idx > 0 ? periods[idx - 1] : null;
 
-            const filteredOlo = (selected.per_olo || []).filter(o => selectedOloArea === 'ALL' || (o.area || 'KALIMANTAN') === selectedOloArea);
+            const filteredOlo = (selected.per_olo || []).filter(o => checkOloAreaMatch(o.area, selectedOloArea));
             const allActiveInP = (selected.per_olo || []).reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
             const areaActiveInP = filteredOlo.reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
             const ratio = allActiveInP > 0 ? (areaActiveInP / allActiveInP) : (selectedOloArea === 'ALL' ? 1 : 0);
@@ -556,7 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let prevTotalHasil = 0;
             if (prev) {
-                const prevFilteredOlo = (prev.per_olo || []).filter(o => selectedOloArea === 'ALL' || (o.area || 'KALIMANTAN') === selectedOloArea);
+                const prevFilteredOlo = (prev.per_olo || []).filter(o => checkOloAreaMatch(o.area, selectedOloArea));
                 const prevAllActive = (prev.per_olo || []).reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
                 const prevAreaActive = prevFilteredOlo.reduce((sum, o) => sum + (o.record_existing || 0) + (o.record_ao || 0), 0);
                 const prevRatio = prevAllActive > 0 ? (prevAreaActive / prevAllActive) : (selectedOloArea === 'ALL' ? 1 : 0);
@@ -616,6 +610,49 @@ document.addEventListener('DOMContentLoaded', () => {
         renderAllSparklines(periods, selectedOloArea);
     }
 
+    function formatCleanMonthLabel(label, filename = '') {
+        const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        const str = `${filename || ''} ${label || ''}`.trim();
+        
+        let foundMonth = null;
+        let foundYear = null;
+        
+        // If "USAGE" in label, prefer USAGE month
+        if (str.toUpperCase().includes('USAGE')) {
+            const usageParts = str.toUpperCase().split('USAGE')[1].split(/\s+/);
+            for (const p of usageParts) {
+                const pClean = p.replace(/[^A-Za-z0-9]/g, '');
+                for (const m of months) {
+                    if (m.toUpperCase() === pClean.toUpperCase()) {
+                        foundMonth = m;
+                    }
+                }
+                if (/^\d{4}$/.test(pClean)) {
+                    foundYear = pClean;
+                }
+            }
+        }
+        
+        if (!foundMonth) {
+            const tokens = str.split(/[\s_.-]+/);
+            for (const t of tokens) {
+                for (const m of months) {
+                    if (m.toUpperCase() === t.toUpperCase()) {
+                        foundMonth = m;
+                    }
+                }
+                if (/^\d{4}$/.test(t)) {
+                    foundYear = t;
+                }
+            }
+        }
+        
+        if (foundMonth) {
+            return foundYear ? `${foundMonth} ${foundYear}` : foundMonth;
+        }
+        return label || filename || 'Periode';
+    }
+
     function loadLiveAnalytics() {
         fetch('/api/analytics')
             .then(res => res.json())
@@ -624,6 +661,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const periods = data.periods || [];
                 if (periods.length === 0) return;
+
+                periods.forEach(p => {
+                    p.period_label = formatCleanMonthLabel(p.period_label, p.filename);
+                });
 
                 window._latestAnalyticsPeriods = periods;
 
@@ -636,7 +677,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     for (let i = periods.length - 1; i >= 0; i--) {
                         const opt = document.createElement('option');
                         opt.value = periods[i].filename;
-                        const isLatest = (i === periods.length - 1);
                         opt.textContent = periods[i].period_label;
                         selector.appendChild(opt);
                     }
@@ -866,26 +906,41 @@ document.addEventListener('DOMContentLoaded', () => {
         if (chartAreaInstance) chartAreaInstance.destroy();
 
         // Aggregate SID counts per area
-        let kalSID = 0, ktiSID = 0;
+        let kalSID = 0, ktiSID = 0, pendingSID = 0;
         (perOlo || []).forEach(o => {
             const total = (o.record_existing || 0) + (o.record_ao || 0);
-            if ((o.area || 'KALIMANTAN') === 'KALIMANTAN') {
+            const a = (o.area || '-').toUpperCase().trim();
+            if (a === 'KALIMANTAN') {
                 kalSID += total;
-            } else {
+            } else if (a === 'KTI') {
                 ktiSID += total;
+            } else {
+                pendingSID += total;
             }
         });
+
+        const labels = ['Kalimantan', 'KTI'];
+        const data = [kalSID, ktiSID];
+        const bgColors = ['#1e293b', '#e11d48'];
+
+        if (pendingSID > 0) {
+            labels.push('Pending Review');
+            data.push(pendingSID);
+            bgColors.push('#f59e0b');
+        }
+
+        const totalSID = kalSID + ktiSID + pendingSID;
 
         chartAreaInstance = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: ['Kalimantan', 'KTI'],
+                labels: labels,
                 datasets: [{
                     label: 'Jumlah SID Aktif',
-                    data: [kalSID, ktiSID],
-                    backgroundColor: ['#1e293b', '#e11d48'],
+                    data: data,
+                    backgroundColor: bgColors,
                     borderRadius: 6,
-                    barThickness: 32
+                    barThickness: pendingSID > 0 ? 24 : 32
                 }]
             },
             options: {
@@ -897,8 +952,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     tooltip: {
                         callbacks: {
                             label: function(context) {
-                                const total = kalSID + ktiSID;
-                                const pct = total > 0 ? ((context.raw / total) * 100).toFixed(1) : 0;
+                                const pct = totalSID > 0 ? ((context.raw / totalSID) * 100).toFixed(1) : 0;
                                 return `${context.raw.toLocaleString('id-ID')} SID (${pct}%)`;
                             }
                         }
@@ -947,7 +1001,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const topOlo = sorted.length > 0 ? sorted[0] : null;
         const bottomOlo = sorted.length > 0 ? sorted[sorted.length - 1] : null;
 
-        const kalCount = oloList.filter(o => (o.area || 'KALIMANTAN') === 'KALIMANTAN').length;
+        const kalCount = oloList.filter(o => (o.area || '').toUpperCase().trim() === 'KALIMANTAN').length;
+        const pendingCount = oloList.filter(o => {
+            const a = (o.area || '-').toUpperCase().trim();
+            return a === '-' || a === 'PENDING' || a === 'PENDING_REVIEW' || !a;
+        }).length;
 
         elTotalOlo.textContent = oloList.length;
         elAvgSid.textContent = avgSid.toLocaleString('id-ID');
@@ -955,6 +1013,13 @@ document.addEventListener('DOMContentLoaded', () => {
         elBottomOlo.textContent = bottomOlo ? `${bottomOlo.olo} (${((bottomOlo.record_existing || 0) + (bottomOlo.record_ao || 0))})` : '—';
         elTotalPeriods.textContent = (periods || []).length;
         elOloKal.textContent = kalCount;
+        const elOloPending = document.getElementById('stats-olo-pending');
+        if (elOloPending) {
+            const masterPendingCount = (globalMasterOlos && globalMasterOlos.length > 0)
+                ? globalMasterOlos.filter(o => o.area === '-' || o.status === 'PENDING_REVIEW').length
+                : pendingCount;
+            elOloPending.textContent = masterPendingCount;
+        }
         if (elSubtitle && periodLabel) elSubtitle.textContent = periodLabel;
     }
 
@@ -1175,29 +1240,39 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const filtered = currentLeaderboardData.filter(o => {
-            const oloArea = o.area || 'KALIMANTAN';
             const oloName = (o.olo || '').toLowerCase();
-            
-            const matchArea = selectedOloArea === 'ALL' || oloArea === selectedOloArea;
+            const matchArea = checkOloAreaMatch(o.area, selectedOloArea);
             const matchSearch = !searchKeyword || oloName.includes(searchKeyword);
             return matchArea && matchSearch;
         });
 
         tbody.innerHTML = '';
         if (!filtered || filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem 1.5rem; color: var(--text-muted); font-size: 0.9rem;"><strong>Tidak ada mitra OLO yang cocok</strong><br><span style="font-size: 0.82rem; color: #94a3b8;">Coba ubah kata kunci pencarian atau filter wilayah di atas.</span></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem 1.5rem; color: var(--text-muted); font-size: 0.9rem;"><strong>Tidak ada mitra OLO yang cocok</strong><br><span style="font-size: 0.82rem; color: #94a3b8;">Coba ubah kata kunci pencarian atau filter Area di atas.</span></td></tr>';
             return;
         }
 
         const sortedOlo = [...filtered].sort((a, b) => {
-            const areaA = a.area || 'KALIMANTAN';
-            const areaB = b.area || 'KALIMANTAN';
-            if (areaA === areaB) return (a.olo || '').localeCompare(b.olo || '');
-            return areaA === 'KALIMANTAN' ? -1 : 1;
+            const aArea = (a.area || '-').toUpperCase().trim();
+            const bArea = (b.area || '-').toUpperCase().trim();
+            if (aArea === bArea) return (a.olo || '').localeCompare(b.olo || '');
+            if (aArea === 'KALIMANTAN') return -1;
+            if (bArea === 'KALIMANTAN') return 1;
+            if (aArea === 'KTI') return -1;
+            if (bArea === 'KTI') return 1;
+            return 0;
         });
 
         sortedOlo.forEach(o => {
             const tr = document.createElement('tr');
+            const a = (o.area || '-').toUpperCase().trim();
+            let areaBadge = '<span class="badge-status-pending" style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600;">Pending Review</span>';
+            if (a === 'KALIMANTAN') {
+                areaBadge = '<span class="badge-status-verified">Kalimantan</span>';
+            } else if (a === 'KTI') {
+                areaBadge = '<span class="badge-status-kti" style="background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600;">KTI</span>';
+            }
+
             tr.innerHTML = `
                 <td><strong>${o.olo || '-'}</strong></td>
                 <td style="text-align: center;">${o.record_existing || 0}</td>
@@ -1206,7 +1281,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td style="text-align: center;">${o.downgrade || 0}</td>
                 <td style="text-align: center;">${o.dropped || 0}</td>
                 <td style="text-align: center;">
-                    <span class="badge-status-verified">Verified</span>
+                    ${areaBadge}
                 </td>
             `;
             tbody.appendChild(tr);
@@ -1281,6 +1356,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Load analytics automatically on start
     loadLiveAnalytics();
+    loadMasterOlos();
 
     let allHistoryData = [];
 
@@ -1377,25 +1453,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>
                     <div class="history-actions">
                         ${file.has_summary ? `<button type="button" class="btn-table-view" title="Lihat Ringkasan" data-filename="${file.filename}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                            </svg>
+                            <span class="material-symbols-outlined" style="font-size: 17px;">visibility</span>
                         </button>` : ''}
                         <a href="${file.url}" class="btn-table-download" title="Unduh File" download="${file.filename}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="7 10 12 15 17 10"></polyline>
-                                <line x1="12" y1="15" x2="12" y2="3"></line>
-                            </svg>
+                            <span class="material-symbols-outlined" style="font-size: 17px;">download</span>
                         </a>
                         <button type="button" class="btn-table-delete" title="Hapus dari Riwayat" data-filename="${file.filename}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-                                <polyline points="3 6 5 6 21 6"></polyline>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                <line x1="10" y1="11" x2="10" y2="17"></line>
-                                <line x1="14" y1="11" x2="14" y2="17"></line>
-                            </svg>
+                            <span class="material-symbols-outlined" style="font-size: 17px;">delete</span>
                         </button>
                     </div>
                 </td>
@@ -1446,26 +1510,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function deleteHistoryItem(filename) {
         Swal.fire({
-            title: 'Hapus Riwayat?',
-            html: `Anda akan menghapus laporan <b>${filename}</b> beserta data analitiknya dari sistem.<br><br><span style="color:#ef4444;font-size:0.9em;">Tindakan ini tidak dapat dibatalkan.</span>`,
-            icon: 'warning',
+            html: `
+                <h3 class="swal2-title premium-swal-title">Hapus Laporan Rekonsiliasi</h3>
+                <p style="margin-bottom: 0.6rem; color: #475569; font-size: 0.9rem;">
+                    Apakah Anda yakin ingin menghapus berkas <code class="swal-code-filename">${filename}</code>?
+                </p>
+                <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 0.85rem;">
+                    Seluruh data riwayat dan ringkasan analitik terkait laporan ini akan dihapus secara permanen dari server.
+                </p>
+                <div class="swal-clean-warning">
+                    Perhatian: Tindakan ini permanen dan tidak dapat dipulihkan.
+                </div>
+            `,
             showCancelButton: true,
-            confirmButtonColor: '#ef4444',
-            cancelButtonColor: '#374151',
-            confirmButtonText: 'Ya, Hapus',
+            confirmButtonText: 'Hapus Laporan',
             cancelButtonText: 'Batal',
-            background: '#1a1f2e',
-            color: '#f8fafc'
+            focusCancel: true,
+            customClass: {
+                container: 'premium-swal-container',
+                popup: 'premium-swal-popup',
+                htmlContainer: 'premium-swal-html',
+                confirmButton: 'premium-swal-confirm-btn',
+                cancelButton: 'premium-swal-cancel-btn'
+            },
+            buttonsStyling: false
         }).then((result) => {
             if (result.isConfirmed) {
                 Swal.fire({
-                    title: 'Menghapus...',
-                    text: 'Mohon tunggu sebentar',
+                    html: `
+                        <h3 class="swal2-title premium-swal-title" style="margin-bottom: 0.5rem;">Menghapus Laporan...</h3>
+                        <p style="color: #64748b; font-size: 0.88rem; margin: 0;">Sedang menghapus berkas dan menyinkronkan database.</p>
+                    `,
                     allowOutsideClick: false,
-                    background: '#1a1f2e',
-                    color: '#f8fafc',
-                    didOpen: () => {
-                        Swal.showLoading();
+                    showConfirmButton: false,
+                    customClass: {
+                        container: 'premium-swal-container',
+                        popup: 'premium-swal-popup',
+                        htmlContainer: 'premium-swal-html'
                     }
                 });
 
@@ -1474,11 +1555,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     .then(data => {
                         if (data.success) {
                             Swal.fire({
-                                title: 'Terhapus!',
-                                text: data.message || 'Riwayat berhasil dihapus.',
-                                icon: 'success',
-                                background: '#1a1f2e',
-                                color: '#f8fafc'
+                                html: `
+                                    <h3 class="swal2-title premium-swal-title" style="color: #166534; margin-bottom: 0.5rem;">Laporan Berhasil Dihapus</h3>
+                                    <p style="color: #64748b; font-size: 0.88rem; margin: 0;">Berkas riwayat dan analitik telah dibersihkan dari sistem.</p>
+                                `,
+                                confirmButtonText: 'Selesai',
+                                customClass: {
+                                    container: 'premium-swal-container',
+                                    popup: 'premium-swal-popup',
+                                    htmlContainer: 'premium-swal-html',
+                                    confirmButton: 'premium-swal-cancel-btn'
+                                },
+                                buttonsStyling: false
                             }).then(() => {
                                 loadHistory();
                                 loadLiveAnalytics();
@@ -1488,10 +1576,98 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     })
                     .catch(err => {
-                        Swal.fire('Error', err.message, 'error');
+                        Swal.fire({
+                            html: `
+                                <h3 class="swal2-title premium-swal-title" style="color: #991b1b; margin-bottom: 0.5rem;">Gagal Menghapus</h3>
+                                <p style="color: #ef4444; font-size: 0.88rem; margin: 0;">${err.message}</p>
+                            `,
+                            confirmButtonText: 'Tutup',
+                            customClass: {
+                                container: 'premium-swal-container',
+                                popup: 'premium-swal-popup',
+                                htmlContainer: 'premium-swal-html',
+                                confirmButton: 'premium-swal-cancel-btn'
+                            },
+                            buttonsStyling: false
+                        });
                     });
             }
         });
+    }
+
+    function renderReconTable(tbody, tfoot, perOloList) {
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        if (tfoot) tfoot.innerHTML = '';
+
+        if (!perOloList || perOloList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem 1rem; font-size: 0.88rem;">Tidak ada rincian data OLO ditemukan.</td></tr>';
+            return;
+        }
+
+        let totExisting = 0;
+        let totUpgrade = 0;
+        let totDowngrade = 0;
+        let totDeactivate = 0;
+        let totBaru = 0;
+        let totDropped = 0;
+
+        perOloList.forEach(olo => {
+            const oloName = olo.olo || '-';
+            const existing = parseInt(olo.record_existing || 0, 10);
+            const upgrade = parseInt(olo.upgrade || 0, 10);
+            const downgrade = parseInt(olo.downgrade || 0, 10);
+            const deact = parseInt(olo.deactivate || 0, 10);
+            const baru = parseInt(olo.record_ao || 0, 10);
+            const dropped = parseInt(olo.dropped || 0, 10);
+
+            totExisting += existing;
+            totUpgrade += upgrade;
+            totDowngrade += downgrade;
+            totDeactivate += deact;
+            totBaru += baru;
+            totDropped += dropped;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <span style="font-weight: 600; color: #0f172a; font-size: 0.88rem;">${oloName}</span>
+                </td>
+                <td style="text-align: center;">
+                    ${existing > 0 ? `<span class="cell-val-active">${existing.toLocaleString('id-ID')}</span>` : `<span class="cell-val-zero">—</span>`}
+                </td>
+                <td style="text-align: center;">
+                    ${upgrade > 0 ? `<span class="val-pos">+${upgrade}</span>` : `<span class="cell-val-zero">—</span>`}
+                </td>
+                <td style="text-align: center;">
+                    ${downgrade > 0 ? `<span class="val-neg">-${downgrade}</span>` : `<span class="cell-val-zero">—</span>`}
+                </td>
+                <td style="text-align: center;">
+                    ${deact > 0 ? `<span class="val-churn">${deact}</span>` : `<span class="cell-val-zero">—</span>`}
+                </td>
+                <td style="text-align: center;">
+                    ${baru > 0 ? `<span class="val-new">+${baru}</span>` : `<span class="cell-val-zero">—</span>`}
+                </td>
+                <td style="text-align: center;">
+                    ${dropped > 0 ? `<span class="val-drop">${dropped}</span>` : `<span class="cell-val-zero">—</span>`}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        if (tfoot) {
+            tfoot.innerHTML = `
+                <tr>
+                    <td><strong>TOTAL (${perOloList.length} OLO)</strong></td>
+                    <td style="text-align: center;"><span class="cell-val-active">${totExisting.toLocaleString('id-ID')}</span></td>
+                    <td style="text-align: center;">${totUpgrade > 0 ? `<span class="val-pos">+${totUpgrade}</span>` : `<span class="cell-val-zero">—</span>`}</td>
+                    <td style="text-align: center;">${totDowngrade > 0 ? `<span class="val-neg">-${totDowngrade}</span>` : `<span class="cell-val-zero">—</span>`}</td>
+                    <td style="text-align: center;">${totDeactivate > 0 ? `<span class="val-churn">${totDeactivate}</span>` : `<span class="cell-val-zero">—</span>`}</td>
+                    <td style="text-align: center;">${totBaru > 0 ? `<span class="val-new">+${totBaru}</span>` : `<span class="cell-val-zero">—</span>`}</td>
+                    <td style="text-align: center;">${totDropped > 0 ? `<span class="val-drop">${totDropped}</span>` : `<span class="cell-val-zero">—</span>`}</td>
+                </tr>
+            `;
+        }
     }
 
     function viewHistorySummary(filename) {
@@ -1503,34 +1679,25 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(summary => {
                 const formatRupiah = (number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
                 
-                document.getElementById('modal-filename').textContent = filename;
-                document.getElementById('modal-summary-mentah').textContent = formatRupiah(summary.total_mentah || 0);
-                document.getElementById('modal-summary-dedup').textContent = formatRupiah(summary.total_setelah_dedup || 0);
-                document.getElementById('modal-summary-hasil').textContent = formatRupiah(summary.total_hasil || 0);
+                const elFilename = document.getElementById('modal-filename');
+                if (elFilename) elFilename.textContent = filename;
+
+                const elMentah = document.getElementById('modal-summary-mentah');
+                const elDedup = document.getElementById('modal-summary-dedup');
+                const elHasil = document.getElementById('modal-summary-hasil');
+                if (elMentah) elMentah.textContent = formatRupiah(summary.total_mentah || 0);
+                if (elDedup) elDedup.textContent = formatRupiah(summary.total_setelah_dedup || 0);
+                if (elHasil) elHasil.textContent = formatRupiah(summary.total_hasil || 0);
                 
                 const tbody = document.getElementById('modal-preview-table-body');
-                tbody.innerHTML = '';
+                const tfoot = document.getElementById('modal-preview-table-foot');
+                renderReconTable(tbody, tfoot, summary.per_olo || []);
                 
-                if (summary.per_olo && summary.per_olo.length > 0) {
-                    summary.per_olo.forEach(olo => {
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td style="font-weight: 500; color: var(--text-title);">${olo.olo}</td>
-                            <td style="text-align: center;"><span class="badge-count success">${olo.record_existing} baris</span></td>
-                            <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(59, 130, 246, 0.1); color: #3b82f6;">${olo.upgrade || 0}</span></td>
-                            <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(245, 158, 11, 0.1); color: #f59e0b;">${olo.downgrade || 0}</span></td>
-                            <td style="text-align: center;"><span class="badge-count" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">${olo.deactivate || 0}</span></td>
-                            <td style="text-align: center;"><span class="badge-count warning">${olo.record_ao} baris</span></td>
-                            <td style="text-align: center;"><span class="badge-count danger">${olo.dropped || 0} duplikat</span></td>
-                        `;
-                        tbody.appendChild(tr);
-                    });
-                }
-                
-                document.getElementById('summary-modal').style.display = 'flex';
+                const modal = document.getElementById('summary-modal');
+                if (modal) modal.style.display = 'flex';
             })
             .catch(err => {
-                alert(`Error: ${err.message}`);
+                Swal.fire('Error', err.message, 'error');
             });
     }
 
@@ -1784,12 +1951,15 @@ async function loadMasterOlos() {
             const pendingOlos = globalMasterOlos.filter(o => o.area === '-' || o.status === 'PENDING_REVIEW');
             const alertBox = document.getElementById('olo-pending-alert');
             const countEl = document.getElementById('olo-pending-count');
+            const statsPendingEl = document.getElementById('stats-olo-pending');
             
             if (pendingOlos.length > 0) {
                 if (countEl) countEl.textContent = pendingOlos.length;
                 if (alertBox) alertBox.classList.remove('hidden');
+                if (statsPendingEl) statsPendingEl.textContent = pendingOlos.length;
             } else {
                 if (alertBox) alertBox.classList.add('hidden');
+                if (statsPendingEl) statsPendingEl.textContent = '0';
             }
 
             renderMasterOloTable(globalMasterOlos);
