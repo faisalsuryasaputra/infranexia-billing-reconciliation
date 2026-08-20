@@ -62,8 +62,9 @@ def _write_subtotal_row(ws, row, data_start, data_end, start_col=1, label="SUBTO
     lbl_cell.font   = BOLD
     lbl_cell.fill   = FILL_TOTAL
     lbl_cell.border = BORDER
-    # TAGIHAN_OTC=col9, RECURRING_RAPEL=col10, ADD_ON=col11, SUB_TOTAL=col12
-    for col_offset in [9, 10, 11, 12]:
+    # Kolom di HEADER_COLS (1-based index):
+    # TAGIHAN_OTC = col 10 (J), RECURRING_RAPEL = col 11 (K), ADD_ON = col 12 (L), SUB_TOTAL = col 13 (M)
+    for col_offset in [10, 11, 12, 13]:
         col_idx = start_col + col_offset - 1
         letter  = get_column_letter(col_idx)
         formula = f"=SUM({letter}{data_start}:{letter}{data_end})" if data_end >= data_start else 0
@@ -152,9 +153,9 @@ def build_rolling_olo_sheet(wb, olo_short, existing_rows, baru_rows, period_labe
     total_row = row
     lbl = ws.cell(row=total_row, column=1, value="JUMLAH TOTAL (A+B)")
     lbl.font = BOLD; lbl.fill = FILL_TOTAL; lbl.border = BORDER
-    for col_offset in [9, 10, 11, 12]:
-        letter = get_column_letter(col_offset)
-        c = ws.cell(row=total_row, column=col_offset, value=f"={letter}{subtotal_a}+{letter}{subtotal_b}")
+    for col_idx in [10, 11, 12, 13]:
+        letter = get_column_letter(col_idx)
+        c = ws.cell(row=total_row, column=col_idx, value=f"={letter}{subtotal_a}+{letter}{subtotal_b}")
         c.font = BOLD; c.fill = FILL_TOTAL; c.number_format = "#,##0"
         c.border = BORDER; c.alignment = ALIGN_RIGHT
     row = total_row + 2
@@ -163,16 +164,16 @@ def build_rolling_olo_sheet(wb, olo_short, existing_rows, baru_rows, period_labe
             value="Lampiran BA Rekon ini akan menjadi dasar penagihan untuk bulan selanjutnya "
                   "kecuali ada perubahan/deaktivasi layanan dan atau penambahan SSL barunya")
 
-    sub_l = get_column_letter(12)
+    sub_l = get_column_letter(13) # Kolom M = SUB_TOTAL
     return {
         "sheet": sheet_title, "olo": olo_short,
         "record_existing": len(existing_rows), "record_baru": len(baru_rows),
         "cell_sub_a": f"{sub_l}{subtotal_a}", "cell_sub_b": f"{sub_l}{subtotal_b}",
         "cell_total": f"{sub_l}{total_row}",
-        "cell_otc_a": f"{get_column_letter(9)}{subtotal_a}",
-        "cell_mrc_a": f"{get_column_letter(10)}{subtotal_a}",
-        "cell_otc_b": f"{get_column_letter(9)}{subtotal_b}",
-        "cell_mrc_b": f"{get_column_letter(10)}{subtotal_b}",
+        "cell_otc_a": f"{get_column_letter(10)}{subtotal_a}",
+        "cell_mrc_a": f"{get_column_letter(11)}{subtotal_a}",
+        "cell_otc_b": f"{get_column_letter(10)}{subtotal_b}",
+        "cell_mrc_b": f"{get_column_letter(11)}{subtotal_b}",
     }
 
 
