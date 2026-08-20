@@ -371,7 +371,7 @@ def create_summary_sheet(wb, summary_rows):
 
     def render_area_section(title, rows_list, start_r):
         r = start_r
-        # Header Wilayah (Section Banner)
+        # Header Area (Section Banner)
         ws.cell(row=r, column=1, value=title).font = BOLD
         for col_i in range(1, 7):
             c_cell = ws.cell(row=r, column=col_i)
@@ -382,7 +382,7 @@ def create_summary_sheet(wb, summary_rows):
 
         first_data_r = r
         if not rows_list:
-            ws.cell(row=r, column=1, value="Tidak ada mitra OLO pada wilayah ini.").font = NORMAL
+            ws.cell(row=r, column=1, value="Tidak ada mitra OLO pada Area ini.").font = NORMAL
             for col_i in range(1, 7):
                 ws.cell(row=r, column=col_i).border = BORDER
             r += 1

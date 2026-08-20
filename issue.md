@@ -58,25 +58,22 @@ flowchart TD
 ---
 
 ### 2.2 Logic Dashboard Analytics Multi-Filter (`service/analytics_service.py`)
-* **Multi-Filter Periode & Sub-Wilayah**:
-  - Setiap entri OLO pada metadata `.json` di-enrich dengan atribut `area` (**KALIMANTAN** vs **KTI**) menggunakan `domain.constants.get_olo_area(olo_name)`.
-  - Ketika filter periode diset `ALL_PERIODS`, `analytics_service.py` mengumpulkan seluruh data periode dan menghitung agregasi total secara akumulatif.
-  - Ketika filter wilayah diset ke `KALIMANTAN` atau `KTI`, frontend (`static/js/main.js`) memfilter `per_olo` items secara instan dan merender ulang 4 Stat Cards, 3 Grafik Interaktif (Line Chart, Doughnut Chart, Bar Chart), dan Tabel Leaderboard OLO.
+* **Multi-Filter Periode & Sub-Area**:
+  - Periode Rekonsiliasi (Bulan Terkini atau Total Semua Periode).
+  - Area Operasional (`ALL`, `KALIMANTAN`, `KTI`).
+  - Ketika filter Area diset ke `KALIMANTAN` atau `KTI`, frontend (`static/js/main.js`) memfilter `per_olo` items secara instan dan merender ulang 4 Stat Cards, 3 Grafik Interaktif (Line Chart, Doughnut Chart, Bar Chart), dan Tabel Leaderboard OLO.
 
 ---
 
-### 2.3 Logic Auto-Discovery & Review Workflow untuk OLO Baru (`domain/constants.py`)
-* **Algoritma Auto-Discovery (`register_unrecognized_olo`)**:
-  1. Saat pengolahan Excel membaca nama sheet/OLO, dipanggil `get_olo_info(olo_name)`.
-  2. Fungsi memeriksa apakah `olo_name` cocok dengan `name` atau `aliases` pada `data/olo_master.json`.
-  3. Jika **tidak cocok** (OLO baru), sistem otomatis memicu `register_unrecognized_olo(olo_name)`.
-  4. OLO baru disimpan ke `data/olo_master.json` dengan:
-     - `area`: `"-"`
-     - `status`: `"PENDING_REVIEW"`
-     - `kontrak`: `"Belum Diisi"`
-     - `account`: `"Belum Diisi"`
-  5. Banner notifikasi kuning `⚠️ Terdapat N Mitra OLO baru terdeteksi dari Excel yang memerlukan penentuan Wilayah & Kontrak` muncul di web modal **Kelola OLO**.
-  6. Ketika Admin menyimpan wilayah (**KALIMANTAN** / **KTI**), `status` OLO otomatis diubah menjadi `"VERIFIED"`.
+## 4. OLO Auto-Discovery & Dynamic Master Workflow
+
+Sistem sekarang memiliki mekanisme **Dynamic OLO Master Management**:
+  1. `domain/constants.py` membaca master OLO secara langsung dari database SQLite/MySQL (`master_olo` table).
+  2. Saat file Excel diolah atau di-inspect, sistem mendeteksi nama-nama sheet/kolom OLO.
+  3. Jika ada mitra OLO yang belum terdaftar di tabel `master_olo`, sistem **secara otomatis mendaftarkannya** ke database dengan status `PENDING_REVIEW` dan Area `-`.
+  4. Pengguna/Admin dapat mengklik tombol **Kelola OLO** di navbar web UI.
+  5. Banner notifikasi kuning `⚠️ Terdapat N Mitra OLO baru terdeteksi dari Excel yang memerlukan penentuan Area & Kontrak` muncul di web modal **Kelola OLO**.
+  6. Ketika Admin menyimpan Area (**KALIMANTAN** / **KTI**), `status` OLO otomatis diubah menjadi `"VERIFIED"`.
 
 ---
 

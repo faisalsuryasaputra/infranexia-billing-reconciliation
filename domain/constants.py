@@ -230,7 +230,7 @@ def register_unrecognized_olo(olo_name: str):
 
 def get_olo_area(olo_name: str) -> str:
     """
-    Menentukan wilayah kerja mitra OLO: 'KALIMANTAN', 'KTI', atau '-' (Pending Review).
+    Menentukan Area kerja mitra OLO: 'KALIMANTAN', 'KTI', atau '-' (Pending Review).
     Membaca dari file master data/olo_master.json secara dinamis.
     """
     info = get_olo_info(olo_name)

@@ -1,6 +1,7 @@
 # service/analytics_service.py
 # Clean Architecture: Layer 2 - Application / Service Layer
 import os
+import re
 import json
 from domain.constants import get_olo_area
 
@@ -39,6 +40,7 @@ def get_live_analytics_data(static_folder: str = None):
     from domain.constants import get_olo_area
     
     months_map = {"januari": 1, "februari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6, "juli": 7, "agustus": 8, "september": 9, "oktober": 10, "november": 11, "desember": 12}
+    months_title = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
     periods = []
 
     reports = HistoryReport.query.filter(HistoryReport.file_type == 'xlsx', HistoryReport.summary_data != None).all()
@@ -46,15 +48,46 @@ def get_live_analytics_data(static_folder: str = None):
         data = r.summary_data
         if not data: continue
         
-        label = r.period_label or r.filename.replace("Hasil_TIF4_", "").replace(".json", "").replace(".xlsx", "").replace("_", " ")
+        raw_label = r.period_label or r.filename.replace("Hasil_TIF4_", "").replace(".json", "").replace(".xlsx", "").replace("_", " ")
         m_num = 0
         y_num = 0
-        parts = label.lower().split()
-        for p in parts:
-            if p in months_map:
-                m_num = months_map[p]
+        found_month_name = None
+        found_year_str = None
+        
+        # Check filename first (e.g. Hasil_TIF4_Februari_2026.xlsx -> Februari 2026)
+        fn_clean = r.filename.replace(".xlsx", "").replace(".json", "").replace(".zip", "")
+        fn_parts = re.sub(r'^(Hasil_TIF4_|TIF4_|Laporan_|BA_)', '', fn_clean, flags=re.IGNORECASE).replace("_", " ").split()
+        for p in fn_parts:
+            p_low = p.lower()
+            if p_low in months_map:
+                m_num = months_map[p_low]
+                found_month_name = months_title[m_num - 1]
             elif p.isdigit() and len(p) == 4:
                 y_num = int(p)
+                found_year_str = p
+                
+        if not found_month_name and raw_label:
+            if "USAGE" in raw_label.upper():
+                u_parts = raw_label.upper().split("USAGE")[-1].strip().split()
+                for up in u_parts:
+                    up_low = up.lower()
+                    if up_low in months_map:
+                        m_num = months_map[up_low]
+                        found_month_name = months_title[m_num - 1]
+                    elif up.isdigit() and len(up) == 4:
+                        y_num = int(up)
+                        found_year_str = up
+            else:
+                parts = raw_label.lower().split()
+                for p in parts:
+                    if p in months_map and not found_month_name:
+                        m_num = months_map[p]
+                        found_month_name = months_title[m_num - 1]
+                    elif p.isdigit() and len(p) == 4:
+                        y_num = int(p)
+                        found_year_str = p
+
+        label = f"{found_month_name} {found_year_str}" if (found_month_name and found_year_str) else (found_month_name or raw_label)
 
         per_olo_items = data.get("per_olo", [])
         for o in per_olo_items:
