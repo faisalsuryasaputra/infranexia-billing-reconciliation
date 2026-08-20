@@ -362,7 +362,11 @@ class ReconciliationService:
                 if in_master and in_raw and raw_nilai == 0:
                     mrow = master[nk]
                     rec = dict(mrow)
-                    rec["KETERANGAN"] = KET_INDIKASI_CABUT
+                    rec["TAGIHAN_OTC"]     = 0.0
+                    master_mrc             = _safe_num(mrow.get("MRC", 0))
+                    rec["RECURRING_RAPEL"] = master_mrc
+                    rec["SUB_TOTAL"]       = master_mrc
+                    rec["KETERANGAN"]      = KET_INDIKASI_CABUT
                     rec.setdefault("OLO", olo_short)
                     existing_rows.append(rec)
                     stats["indikasi_cabut"] += 1
@@ -372,7 +376,11 @@ class ReconciliationService:
                 if in_master and not in_raw:
                     mrow = master[nk]
                     rec = dict(mrow)
-                    rec["KETERANGAN"] = KET_INDIKASI_HILANG
+                    rec["TAGIHAN_OTC"]     = 0.0
+                    master_mrc             = _safe_num(mrow.get("MRC", 0))
+                    rec["RECURRING_RAPEL"] = master_mrc
+                    rec["SUB_TOTAL"]       = master_mrc
+                    rec["KETERANGAN"]      = KET_INDIKASI_HILANG
                     rec.setdefault("OLO", olo_short)
                     existing_rows.append(rec)
                     stats["indikasi_hilang"] += 1
