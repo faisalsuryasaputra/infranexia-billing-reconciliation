@@ -237,10 +237,10 @@
                 <!-- Flash Messages -->
                 {% with messages = get_flashed_messages() %}
                     {% if messages %}
-                        <div class="mb-7 space-y-2.5">
+                        <div class="mb-6 space-y-3">
                             {% for message in messages %}
-                                <div class="flex items-center gap-3.5 p-4 rounded-2xl text-sm font-medium {% if 'berhasil' in message|lower %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-red-50 text-red-800 border border-red-200{% endif %} shadow-sm">
-                                    <span class="material-symbols-outlined text-[22px]">{% if 'berhasil' in message|lower %}check_circle{% else %}error{% endif %}</span>
+                                <div class="flex items-start gap-3 p-3.5 rounded-lg text-[13px] font-semibold leading-tight {% if 'berhasil' in message|lower %}bg-white text-emerald-700 border border-emerald-200/70 shadow-sm{% else %}bg-white text-red-600 border border-red-200/70 shadow-sm{% endif %}">
+                                    <span class="material-symbols-outlined text-[18px] translate-y-[1px]">{% if 'berhasil' in message|lower %}check_circle{% else %}error{% endif %}</span>
                                     <span>{{ message }}</span>
                                 </div>
                             {% endfor %}
