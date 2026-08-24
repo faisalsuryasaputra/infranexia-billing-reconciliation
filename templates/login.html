@@ -1,155 +1,245 @@
 <!DOCTYPE html>
-<html class="dark" lang="id">
+<html class="light" lang="en">
 <head>
-    <meta charset="utf-8"/>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Login - Sales Support &amp; Commercial | InfraNexia</title>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Infranexia - Login</title>
     <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico', v='2') }}" type="image/x-icon">
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png', v='2') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png', v='2') }}">
     
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com" rel="preconnect"/>
-    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-    
-    <!-- Material Symbols Outlined -->
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-    
-    <!-- Tailwind CSS with Forms & Container Queries -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
     
-    <!-- Tailwind Configuration -->
     <script id="tailwind-config">
         tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#DC2626",
-                        "primary-hover": "#B91C1C",
-                        "primary-fixed": "#FEE2E2",
-                        "on-primary": "#FFFFFF",
-                        "primary-container": "#991B1B",
-                        "background": "#0B0C10",
-                        "surface": "#12141A",
-                        "surface-container-low": "#161820",
-                        "surface-container": "#1C1F2A",
-                        "surface-container-high": "#242836",
-                        "surface-container-lowest": "#0D0E12",
-                        "on-surface": "#F1F5F9",
-                        "on-surface-variant": "#94A3B8",
-                        "outline": "#334155",
-                        "outline-variant": "#1E293B",
-                        "error": "#F87171",
-                        "error-container": "#450A0A"
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "2xl": "1rem",
-                        "3xl": "1.5rem"
-                    },
-                    fontFamily: {
-                        "sans": ["Manrope", "Inter", "sans-serif"],
-                        "headline": ["Outfit", "sans-serif"],
-                        "display": ["Outfit", "sans-serif"],
-                        "body": ["Manrope", "Inter", "sans-serif"]
-                    }
-                }
-            }
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "error": "#ba1a1a",
+                      "primary-fixed": "#d8e2ff",
+                      "on-secondary-fixed": "#111c2b",
+                      "outline-variant": "#c4c6d0",
+                      "surface-container-lowest": "#ffffff",
+                      "on-error": "#ffffff",
+                      "on-surface-variant": "#44474e",
+                      "on-background": "#1a1c1e",
+                      "surface-tint": "#0f5bbf",
+                      "surface-container-highest": "#e2e2e6",
+                      "on-secondary-container": "#111c2b",
+                      "on-surface": "#1a1c1e",
+                      "secondary": "#535f70",
+                      "background": "#fdfcff",
+                      "primary": "#0f5bbf",
+                      "on-tertiary-fixed": "#1d152a",
+                      "on-primary-fixed": "#001a41",
+                      "primary-fixed-dim": "#adc6ff",
+                      "on-tertiary-fixed-variant": "#49395b",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-container": "#27173e",
+                      "surface-dim": "#ded8e1",
+                      "surface": "#fdfcff",
+                      "on-primary-fixed-variant": "#00429c",
+                      "surface-container": "#f3edf7",
+                      "surface-bright": "#fdfcff",
+                      "tertiary": "#6b5778",
+                      "outline": "#74777f",
+                      "secondary-fixed": "#d7e3f7",
+                      "error-container": "#ffdad6",
+                      "inverse-primary": "#adc6ff",
+                      "on-primary-container": "#001a41",
+                      "inverse-on-surface": "#f1f0f4",
+                      "tertiary-fixed": "#f2daff",
+                      "surface-container-low": "#f7f2fb",
+                      "primary-container": "#d8e2ff",
+                      "surface-variant": "#e0e2ec",
+                      "on-secondary-fixed-variant": "#3b4758",
+                      "on-tertiary": "#ffffff",
+                      "secondary-container": "#d7e3f7",
+                      "tertiary-fixed-dim": "#d6bee4",
+                      "secondary-fixed-dim": "#bbc7db",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#f2daff",
+                      "on-primary": "#ffffff",
+                      "surface-container-high": "#ece6f0",
+                      "on-error-container": "#410002"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.5rem",
+                      "lg": "0.5rem",
+                      "xl": "1rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "margin_desktop": "32px",
+                      "gutter": "24px",
+                      "sidebar_width": "280px",
+                      "base": "8px",
+                      "card_padding": "32px",
+                      "margin_mobile": "16px"
+              },
+              "fontFamily": {
+                      "title-md": [
+                              "Outfit"
+                      ],
+                      "headline-lg": [
+                              "Outfit"
+                      ],
+                      "mono-data": [
+                              "JetBrains Mono"
+                      ],
+                      "body-sm": [
+                              "Outfit"
+                      ],
+                      "headline-lg-mobile": [
+                              "Outfit"
+                      ],
+                      "mono-label": [
+                              "JetBrains Mono"
+                      ],
+                      "display-lg": [
+                              "Outfit"
+                      ],
+                      "body-base": [
+                              "Outfit"
+                      ]
+              },
+              "fontSize": {
+                      "title-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "mono-data": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "mono-label": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-base": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+            },
+          },
         }
     </script>
     <style>
-        .custom-glass {
-            background: rgba(20, 22, 30, 0.90);
-            backdrop-filter: blur(28px);
-            -webkit-backdrop-filter: blur(28px);
-            border: 1px solid rgba(255, 255, 255, 0.09);
+        body {
+            font-family: 'Outfit', sans-serif;
         }
-        .hero-img-wrap {
-            position: relative;
-            border-radius: 1.5rem;
-            overflow: hidden;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+        .bg-dynamic-gradient {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%);
+            background-size: 200% 200%;
+            animation: gradientMove 15s ease infinite;
         }
-        .hero-img-wrap::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg, rgba(13, 14, 18, 0.05) 0%, rgba(13, 14, 18, 0.45) 100%);
-            pointer-events: none;
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .card-shadow {
+            box-shadow: 0px 12px 32px rgba(0, 0, 0, 0.08);
         }
     </style>
 </head>
-<body class="bg-background text-on-surface min-h-screen flex items-center justify-center p-3 sm:p-6 lg:p-10 font-sans overflow-x-hidden selection:bg-primary selection:text-on-primary">
-    <!-- Ambient Background Glows -->
-    <div class="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-primary/10 blur-[150px] pointer-events-none"></div>
-    <div class="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-blue-900/15 blur-[150px] pointer-events-none"></div>
-
-    <!-- Main Glassmorphic Container (Enlarged) -->
-    <main class="w-full max-w-[1480px] custom-glass rounded-[2.5rem] flex flex-col lg:flex-row overflow-hidden shadow-2xl relative z-10 min-h-[820px] lg:min-h-[860px]">
-        <!-- Left Side: Visual/Branding (Expanded) -->
-        <div class="lg:w-[54%] relative bg-surface-container-lowest flex flex-col justify-between p-8 sm:p-12 lg:p-16 overflow-hidden border-b lg:border-b-0 lg:border-r border-white/10">
-            <!-- Subtle Dot Pattern Background -->
-            <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(circle, #94A3B8 1.5px, transparent 1.5px); background-size: 32px 32px;"></div>
-            
-            <!-- Brand & Heading -->
-            <div class="relative z-10">
-                <div class="flex items-center gap-3.5 mb-7">
-                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia by Telkom Indonesia" class="h-11 w-auto object-contain">
-                    <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-primary/15 text-primary border border-primary/30 tracking-widest uppercase">ENTERPRISE SUITE</span>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-body-base">
+    <!-- Main Layout: Split Screen -->
+    <main class="flex-grow flex flex-col md:flex-row w-full min-h-screen">
+        <!-- Left Side: Dynamic Branding / Abstract Pattern -->
+        <div class="hidden md:flex md:w-1/2 bg-dynamic-gradient items-center justify-center relative overflow-hidden">
+            <!-- Decorative abstract elements -->
+            <div class="absolute inset-0 opacity-20 pointer-events-none">
+                <div class="absolute w-96 h-96 bg-white rounded-full mix-blend-overlay blur-3xl -top-20 -left-20"></div>
+                <div class="absolute w-[500px] h-[500px] bg-primary-fixed rounded-full mix-blend-overlay blur-3xl bottom-10 right-10"></div>
+            </div>
+            <div class="z-10 text-center px-12 text-white max-w-lg">
+                <div class="flex items-center justify-center gap-3 mb-8">
+                    <span class="material-symbols-outlined text-5xl">cloud_queue</span>
+                    <h1 class="font-display-lg text-display-lg font-bold tracking-tight">Infranexia</h1>
                 </div>
-                <h1 class="font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold text-on-surface leading-[1.15] mb-4">
-                    Sales Support &amp; Commercial<br/>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-400 to-amber-400">TIF-4 Automation Hub</span>
-                </h1>
-                <p class="text-base lg:text-lg text-on-surface-variant max-w-xl leading-relaxed">
-                    Automated billing reconciliation, dynamic pro-rata calculation, and official Berita Acara generator for Telkom Indonesia.
+                <p class="font-headline-lg text-title-md font-light leading-relaxed opacity-90">
+                    Sales Support &amp; Commercial
                 </p>
-            </div>
-
-            <!-- Team / Commercial Photo (Enlarged) -->
-            <div class="relative z-10 my-8 flex-grow flex items-center justify-center">
-                <div class="hero-img-wrap w-full">
-                    <img src="{{ url_for('static', filename='images/login_hero.jpg') }}" 
-                         alt="Sales Support & Commercial Team" 
-                         class="w-full h-[320px] sm:h-[380px] lg:h-[420px] object-cover object-center transform hover:scale-[1.03] transition-transform duration-700 ease-out" />
-                    <div class="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-between bg-black/70 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/10 text-sm text-slate-200">
-                        <span class="flex items-center gap-2.5 font-semibold text-xs sm:text-sm">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            Commercial &amp; Reconciliation Squad
-                        </span>
-                        <span class="text-slate-400 font-mono text-xs tracking-wider">TR-6 KALIMANTAN</span>
+                <div class="mt-12 p-6 bg-white/10 backdrop-blur-md rounded-[24px] border border-white/20 text-left">
+                    <div class="flex items-center gap-4 mb-4">
+                        <span class="material-symbols-outlined text-primary-fixed">speed</span>
+                        <h3 class="font-title-md text-title-md font-semibold">Lightning Fast Insights</h3>
                     </div>
-                </div>
-            </div>
-
-            <!-- Security Badge -->
-            <div class="relative z-10 pt-2">
-                <div class="flex items-center gap-3 text-on-surface-variant bg-white/[0.04] w-fit px-4 py-2.5 rounded-2xl border border-white/10 shadow-sm">
-                    <span class="material-symbols-outlined text-emerald-400 text-[22px]">shield_lock</span>
-                    <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300">Encrypted Executive Access</span>
+                    <p class="font-body-sm text-body-sm opacity-80">Access real-time network telemetry and operational intelligence instantly.</p>
                 </div>
             </div>
         </div>
 
-        <!-- Right Side: Login Form (Expanded) -->
-        <div class="lg:w-[46%] p-8 sm:p-12 lg:p-16 flex flex-col justify-center relative bg-surface-container-low/40">
-            <div class="max-w-lg w-full mx-auto relative z-10">
-                <div class="mb-10 text-center lg:text-left">
-                    <h2 class="font-headline text-3xl lg:text-4xl font-extrabold text-on-surface mb-3 tracking-tight">Welcome back!</h2>
-                    <p class="text-base text-on-surface-variant">Silakan masukkan kredensial akun Anda untuk mengakses dashboard manajemen.</p>
+        <!-- Right Side: Login Card -->
+        <div class="w-full md:w-1/2 flex items-center justify-center p-margin_mobile md:p-margin_desktop bg-surface-container-lowest min-h-screen">
+            <div class="w-full max-w-md bg-white rounded-[24px] p-card_padding card-shadow">
+                <!-- Mobile Branding (Hidden on Desktop) -->
+                <div class="md:hidden flex items-center gap-2 mb-8 text-primary">
+                    <span class="material-symbols-outlined text-3xl">cloud_queue</span>
+                    <span class="font-headline-lg-mobile text-headline-lg-mobile font-bold">Infranexia</span>
+                </div>
+                <div class="mb-8">
+                    <h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mb-2">Selamat Datang</h2>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">Masuk untuk mengelola Billing Pelanggan Infranexia</p>
                 </div>
 
                 <!-- Flash Messages -->
                 {% with messages = get_flashed_messages() %}
                     {% if messages %}
-                        <div class="mb-7 space-y-2.5">
+                        <div class="mb-6 space-y-2">
                             {% for message in messages %}
-                                <div class="flex items-center gap-3.5 p-4 rounded-2xl text-sm font-medium {% if 'berhasil' in message|lower %}bg-emerald-950/70 text-emerald-300 border border-emerald-800/60{% else %}bg-red-950/70 text-red-300 border border-red-800/60{% endif %} shadow-lg">
-                                    <span class="material-symbols-outlined text-[22px]">{% if 'berhasil' in message|lower %}check_circle{% else %}error{% endif %}</span>
+                                <div class="flex items-center gap-3 p-3.5 rounded-xl text-sm font-medium {% if 'berhasil' in message|lower %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-red-50 text-red-800 border border-red-200{% endif %}">
+                                    <span class="material-symbols-outlined text-[20px]">{% if 'berhasil' in message|lower %}check_circle{% else %}error{% endif %}</span>
                                     <span>{{ message }}</span>
                                 </div>
                             {% endfor %}
@@ -158,67 +248,78 @@
                 {% endwith %}
 
                 <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-6">
-                    <!-- Username / Email Field -->
-                    <div class="space-y-2.5">
-                        <label class="block text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300" for="username">Username / Email</label>
-                        <div class="relative group">
-                            <div class="absolute inset-y-0 left-0 pl-4.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-red-400 transition-colors">
-                                <span class="material-symbols-outlined text-[22px]">person</span>
+                    <!-- Email / Username Field -->
+                    <div class="space-y-1">
+                        <label class="block font-mono-label text-mono-label text-on-surface-variant uppercase tracking-wider" for="email">Email Address / Username</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="material-symbols-outlined text-on-surface-variant text-sm">mail</span>
                             </div>
-                            <input class="w-full bg-white/[0.05] border border-white/12 rounded-2xl py-4 pl-12 pr-4 text-base text-on-surface placeholder-slate-500 focus:border-primary focus:ring-2 focus:ring-primary/40 focus:bg-white/[0.08] transition-all duration-300 outline-none shadow-sm focus:shadow-[0_0_24px_rgba(220,38,38,0.2)]" 
-                                   id="username" 
-                                   name="username" 
-                                   placeholder="Masukkan username atau email" 
-                                   type="text" 
+                            <input class="block w-full pl-10 pr-3 py-3 bg-[#f1f5f9] border border-outline-variant/30 rounded-xl text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-colors font-body-sm" 
+                                   id="email" 
+                                   name="email" 
+                                   placeholder="admin@lumina.telecom" 
                                    required 
-                                   autocomplete="username"/>
+                                   type="text"
+                                   autocomplete="username">
                         </div>
                     </div>
 
                     <!-- Password Field -->
-                    <div class="space-y-2.5">
-                        <div class="flex justify-between items-center">
-                            <label class="block text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300" for="password">Password</label>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label class="block font-mono-label text-mono-label text-on-surface-variant uppercase tracking-wider" for="password">Password</label>
+                            <a class="font-body-sm text-body-sm text-primary hover:text-primary-fixed-dim transition-colors font-medium" href="#" onclick="alert('Silakan hubungi Administrator Infranexia untuk reset akun.'); return false;">Forgot Password?</a>
                         </div>
-                        <div class="relative group">
-                            <div class="absolute inset-y-0 left-0 pl-4.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-red-400 transition-colors">
-                                <span class="material-symbols-outlined text-[22px]">lock</span>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="material-symbols-outlined text-on-surface-variant text-sm">lock</span>
                             </div>
-                            <input class="w-full bg-white/[0.05] border border-white/12 rounded-2xl py-4 pl-12 pr-12 text-base text-on-surface placeholder-slate-500 focus:border-primary focus:ring-2 focus:ring-primary/40 focus:bg-white/[0.08] transition-all duration-300 outline-none shadow-sm focus:shadow-[0_0_24px_rgba(220,38,38,0.2)]" 
+                            <input class="block w-full pl-10 pr-10 py-3 bg-[#f1f5f9] border border-outline-variant/30 rounded-xl text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-colors font-body-sm" 
                                    id="password" 
                                    name="password" 
-                                   placeholder="••••••••••••" 
-                                   type="password" 
+                                   placeholder="••••••••" 
                                    required 
-                                   autocomplete="current-password"/>
-                            <button type="button" 
-                                    id="toggle-password" 
-                                    class="absolute inset-y-0 right-0 pr-4.5 flex items-center text-slate-400 hover:text-slate-200 focus:outline-none transition-colors"
-                                    title="Tampilkan / Sembunyikan Password">
-                                <span class="material-symbols-outlined text-[22px]" id="password-icon">visibility</span>
-                            </button>
-                        </div>
-                        <div class="flex justify-end pt-1">
-                            <a class="text-xs sm:text-sm text-slate-400 hover:text-red-400 transition-colors duration-200 font-medium" href="#" onclick="alert('Silakan hubungi Administrator Telkom Infranexia untuk reset akun.'); return false;">Lupa Password?</a>
+                                   type="password"
+                                   autocomplete="current-password">
+                            <div id="toggle-password" class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-on-surface-variant hover:text-on-surface transition-colors" title="Toggle password visibility">
+                                <span class="material-symbols-outlined text-sm" id="password-icon">visibility_off</span>
+                            </div>
                         </div>
                     </div>
 
+                    <!-- Remember Me -->
+                    <div class="flex items-center">
+                        <input class="h-4 w-4 text-primary focus:ring-primary border-outline-variant rounded" id="remember-me" name="remember-me" type="checkbox">
+                        <label class="ml-2 block font-body-sm text-body-sm text-on-surface-variant" for="remember-me">
+                            Remember me for 30 days
+                        </label>
+                    </div>
+
                     <!-- Submit Button -->
-                    <div class="pt-4">
-                        <button class="w-full bg-gradient-to-r from-red-600 to-rose-700 text-white font-bold text-base py-4.5 px-7 rounded-2xl hover:from-red-500 hover:to-rose-600 active:scale-[0.99] transition-all duration-200 shadow-[0_6px_20px_rgba(220,38,38,0.4)] hover:shadow-[0_8px_28px_rgba(220,38,38,0.55)] flex items-center justify-center gap-2.5 cursor-pointer" 
-                                type="submit">
-                            <span>Masuk ke Dashboard</span>
-                            <span class="material-symbols-outlined text-[22px]">login</span>
+                    <div>
+                        <button class="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm font-title-md text-title-md font-semibold text-white bg-primary hover:bg-surface-tint focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors duration-200 cursor-pointer" type="submit">
+                            Log In
                         </button>
                     </div>
                 </form>
 
-                <div class="mt-10 text-center text-xs sm:text-sm text-slate-500">
-                    &copy; 2026 PT Telkom Indonesia (Persero) Tbk. All rights reserved.
+                <!-- Divider -->
+                <div class="mt-8 mb-6 relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-outline-variant/30"></div>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center text-xs text-on-surface-variant opacity-70">
+                    &copy; 2026 Infranexia - Telkom Indonesia. All rights reserved.
                 </div>
             </div>
         </div>
     </main>
+
+    <footer class="bg-surface dark:bg-surface-dim border-t border-outline-variant/30 full-width bottom-0 flat no shadows">
+    </footer>
 
     <!-- Interactive Scripts -->
     <script>
@@ -230,10 +331,10 @@
             toggleBtn.addEventListener('click', () => {
                 if (passwordInput.type === 'password') {
                     passwordInput.type = 'text';
-                    passwordIcon.textContent = 'visibility_off';
+                    passwordIcon.textContent = 'visibility';
                 } else {
                     passwordInput.type = 'password';
-                    passwordIcon.textContent = 'visibility';
+                    passwordIcon.textContent = 'visibility_off';
                 }
             });
         }
