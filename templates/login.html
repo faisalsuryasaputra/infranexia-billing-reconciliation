@@ -211,19 +211,20 @@
                 <div class="absolute w-[500px] h-[500px] bg-primary-fixed rounded-full mix-blend-overlay blur-3xl bottom-10 right-10"></div>
             </div>
             <div class="z-10 text-center px-12 text-white max-w-lg">
-                <div class="flex items-center justify-center gap-3 mb-8">
-                    <span class="material-symbols-outlined text-5xl">cloud_queue</span>
-                    <h1 class="font-display-lg text-display-lg font-bold tracking-tight">Infranexia</h1>
+                <div class="flex flex-col items-center justify-center mb-6">
+                    <div class="bg-white/95 backdrop-blur-md px-7 py-3.5 rounded-2xl shadow-xl border border-white/30 inline-flex items-center justify-center transition-transform duration-300 hover:scale-105">
+                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia by Telkom Indonesia" class="h-11 md:h-12 w-auto object-contain">
+                    </div>
                 </div>
-                <p class="font-headline-lg text-title-md font-light leading-relaxed opacity-90">
+                <p class="font-headline-lg text-title-md font-medium leading-relaxed opacity-95 tracking-wide">
                     Sales Support &amp; Commercial
                 </p>
-                <div class="mt-12 p-6 bg-white/10 backdrop-blur-md rounded-[24px] border border-white/20 text-left">
-                    <div class="flex items-center gap-4 mb-4">
-                        <span class="material-symbols-outlined text-primary-fixed">speed</span>
-                        <h3 class="font-title-md text-title-md font-semibold">Lightning Fast Insights</h3>
+                <div class="mt-10 p-6 bg-white/10 backdrop-blur-md rounded-[24px] border border-white/20 text-left shadow-lg">
+                    <div class="flex items-center gap-4 mb-3">
+                        <span class="material-symbols-outlined text-primary-fixed text-2xl">speed</span>
+                        <h3 class="font-title-md text-title-md font-bold">Lightning Fast Insights</h3>
                     </div>
-                    <p class="font-body-sm text-body-sm opacity-80">Access real-time network telemetry and operational intelligence instantly.</p>
+                    <p class="font-body-sm text-body-sm opacity-85 leading-relaxed">Access real-time network telemetry and operational intelligence instantly.</p>
                 </div>
             </div>
         </div>
@@ -232,9 +233,8 @@
         <div class="w-full md:w-1/2 flex items-center justify-center p-margin_mobile md:p-margin_desktop bg-surface-container-lowest min-h-screen">
             <div class="w-full max-w-md bg-white rounded-[24px] p-card_padding card-shadow">
                 <!-- Mobile Branding (Hidden on Desktop) -->
-                <div class="md:hidden flex items-center gap-2 mb-8 text-primary">
-                    <span class="material-symbols-outlined text-3xl">cloud_queue</span>
-                    <span class="font-headline-lg-mobile text-headline-lg-mobile font-bold">Infranexia</span>
+                <div class="md:hidden flex items-center mb-8">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-8 w-auto object-contain">
                 </div>
                 <div class="mb-8">
                     <h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mb-2">Selamat Datang</h2>
