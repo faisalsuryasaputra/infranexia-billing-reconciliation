@@ -210,13 +210,13 @@
                 <div class="absolute w-96 h-96 bg-white rounded-full mix-blend-overlay blur-3xl -top-20 -left-20"></div>
                 <div class="absolute w-[500px] h-[500px] bg-primary-fixed rounded-full mix-blend-overlay blur-3xl bottom-10 right-10"></div>
             </div>
-            <div class="z-10 text-center px-12 text-white max-w-lg">
-                <div class="flex flex-col items-center justify-center mb-6">
-                    <div class="bg-white/95 backdrop-blur-md px-7 py-3.5 rounded-2xl shadow-xl border border-white/30 inline-flex items-center justify-center transition-transform duration-300 hover:scale-105">
-                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia by Telkom Indonesia" class="h-11 md:h-12 w-auto object-contain">
-                    </div>
+            <div class="z-10 text-center px-8 text-white max-w-lg">
+                <div class="flex flex-col items-center justify-center mb-7">
+                    <img src="{{ url_for('static', filename='images/logo_white.png') }}" 
+                         alt="Infranexia by Telkom Indonesia" 
+                         class="w-full max-w-[360px] md:max-w-[420px] h-auto object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.3)] transition-transform duration-300 hover:scale-[1.03]">
                 </div>
-                <p class="font-headline-lg text-title-md font-medium leading-relaxed opacity-95 tracking-wide">
+                <p class="font-headline-lg text-title-md font-semibold leading-relaxed opacity-95 tracking-wide text-white drop-shadow-sm">
                     Sales Support &amp; Commercial
                 </p>
                 <div class="mt-10 p-6 bg-white/10 backdrop-blur-md rounded-[24px] border border-white/20 text-left shadow-lg">
@@ -233,8 +233,8 @@
         <div class="w-full md:w-1/2 flex items-center justify-center p-margin_mobile md:p-margin_desktop bg-surface-container-lowest min-h-screen">
             <div class="w-full max-w-md bg-white rounded-[24px] p-card_padding card-shadow">
                 <!-- Mobile Branding (Hidden on Desktop) -->
-                <div class="md:hidden flex items-center mb-8">
-                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-8 w-auto object-contain">
+                <div class="md:hidden flex items-center justify-center mb-8">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-10 w-auto object-contain">
                 </div>
                 <div class="mb-8">
                     <h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mb-2">Selamat Datang</h2>
