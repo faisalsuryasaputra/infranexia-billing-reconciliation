@@ -1,540 +1,990 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Otomasi Laporan TIF-4 | InfraNexia</title>
+
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Infranexia - Executive Revenue Intelligence Dashboard</title>
+
     <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico', v='2') }}" type="image/x-icon">
-    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png', v='2') }}" type="image/png">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png', v='2') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='88.0') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/shooting-stars.css', v='6.0') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='98.0') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Outfit:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed": "#dbeafe",
+                      "on-tertiary-fixed-variant": "#475569",
+                      "secondary-container": "#eff6ff",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-container": "#334155",
+                      "surface": "#f8fafc",
+                      "on-secondary-fixed": "#1e3a8a",
+                      "outline": "#94a3b8",
+                      "on-primary-fixed": "#1e3a8a",
+                      "secondary-fixed-dim": "#bfdbfe",
+                      "secondary": "#475569",
+                      "primary-fixed": "#dbeafe",
+                      "on-error-container": "#93000a",
+                      "surface-dim": "#e2e8f0",
+                      "inverse-on-surface": "#f8fafc",
+                      "on-secondary": "#ffffff",
+                      "surface-container-high": "#e2e8f0",
+                      "on-primary-container": "#ffffff",
+                      "on-tertiary": "#ffffff",
+                      "on-background": "#0f172a",
+                      "error": "#ba1a1a",
+                      "surface-container-lowest": "#ffffff",
+                      "on-primary-fixed-variant": "#1d4ed8",
+                      "surface-container": "#f1f5f9",
+                      "surface-bright": "#f8fafc",
+                      "primary-fixed-dim": "#93c5fd",
+                      "on-surface-variant": "#64748b",
+                      "tertiary": "#64748b",
+                      "outline-variant": "#cbd5e1",
+                      "surface-tint": "#2563eb",
+                      "on-surface": "#0f172a",
+                      "surface-variant": "#e2e8f0",
+                      "tertiary-fixed-dim": "#cbd5e1",
+                      "surface-container-low": "#f8fafc",
+                      "on-error": "#ffffff",
+                      "primary-container": "#2563eb",
+                      "error-container": "#ffdad6",
+                      "tertiary-fixed": "#f1f5f9",
+                      "tertiary-container": "#e2e8f0",
+                      "inverse-primary": "#93c5fd",
+                      "on-tertiary-fixed": "#0f172a",
+                      "surface-container-highest": "#e2e8f0",
+                      "background": "#f8fafc",
+                      "on-secondary-fixed-variant": "#334155",
+                      "on-secondary-container": "#1e293b",
+                      "primary": "#2563eb",
+                      "inverse-surface": "#1e293b"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "sidebar_width": "280px",
+                      "sidebar_collapsed_width": "72px",
+                      "gutter": "24px",
+                      "base": "8px",
+                      "card_padding": "24px",
+                      "margin_mobile": "16px",
+                      "margin_desktop": "32px"
+              },
+              "fontFamily": {
+                      "mono-data": [
+                              "JetBrains Mono"
+                      ],
+                      "title-md": [
+                              "Outfit"
+                      ],
+                      "headline-lg-mobile": [
+                              "Outfit"
+                      ],
+                      "mono-label": [
+                              "JetBrains Mono"
+                      ],
+                      "headline-lg": [
+                              "Outfit"
+                      ],
+                      "display-lg": [
+                              "Outfit"
+                      ],
+                      "body-sm": [
+                              "Outfit"
+                      ],
+                      "body-base": [
+                              "Outfit"
+                      ]
+              },
+              "fontSize": {
+                      "mono-data": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "title-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "mono-label": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-base": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+            },
+          }
+        }
+    </script>
+<style>
+        .gradient-card {
+            background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #1d4ed8 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .gradient-card::after {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background: radial-gradient(circle at top right, rgba(255,255,255,0.12) 0%, transparent 65%);
+            pointer-events: none;
+        }
+        
+        /* Custom scrollbar for table and scrollable lists */
+        .table-container::-webkit-scrollbar,
+        .custom-scroll-container::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .table-container::-webkit-scrollbar-track,
+        .custom-scroll-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .table-container::-webkit-scrollbar-thumb,
+        .custom-scroll-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover,
+        .custom-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* ---- Sidebar Collapse ---- */
+        #infra-sidebar {
+            width: 280px;
+            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+        #infra-sidebar.collapsed {
+            width: 72px;
+        }
+        /* hide text labels when collapsed */
+        #infra-sidebar.collapsed .sidebar-label {
+            display: none;
+        }
+        #infra-sidebar.collapsed .sidebar-section-label {
+            display: none;
+        }
+        #infra-sidebar.collapsed .sidebar-logo {
+            display: none;
+        }
+        #infra-sidebar.collapsed .sidebar-logo-collapsed {
+            display: flex;
+        }
+        .sidebar-logo-collapsed {
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        /* center icons when collapsed */
+        #infra-sidebar.collapsed nav ul li a,
+        #infra-sidebar.collapsed .sidebar-logout-link {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        #infra-sidebar.collapsed .sidebar-section-label-wrap {
+            display: none;
+        }
+        /* main shifts */
+        #infra-main {
+            transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                        width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-left: 280px;
+            width: calc(100% - 280px);
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        #infra-main.sidebar-collapsed {
+            margin-left: 72px !important;
+            width: calc(100% - 72px) !important;
+        }
+        @media (max-width: 767px) {
+            #infra-sidebar { display: none !important; }
+            #infra-main { margin-left: 0 !important; width: 100% !important; }
+        }
+        /* toggle button */
+        #sidebar-toggle-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: transparent;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: background 0.15s;
+            color: #64748b;
+        }
+        #sidebar-toggle-btn:hover {
+            background: #f1f5f9;
+            color: #2563eb;
+        }
+    </style>
+
 </head>
-<body>
-    <div class="infranexia-app sidebar-layout">
-        <!-- 1. Collapsible Infranexia Sidebar (Rata Kiri, Bisa Dibuka/Tutup) -->
-        <aside class="infranexia-sidebar sidebar" id="infranexia-sidebar">
-            <div class="sidebar-header">
-                <div class="infranexia-brand-sidebar">
-                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia by Telkom Indonesia" class="infranexia-logo-sidebar">
+<body class="font-body-base text-on-surface flex min-h-screen">
+<!-- Sidebar -->
+<nav id="infra-sidebar" class="fixed left-0 top-0 h-full bg-surface shadow-sm flex flex-col z-50 border-r border-surface-container-low">
+    <!-- Logo full -->
+    <div class="sidebar-logo flex items-center justify-center mb-8 px-4 mt-4">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-9 w-auto object-contain max-w-[160px]">
+    </div>
+    <!-- Logo collapsed (icon only) -->
+    <div class="sidebar-logo-collapsed mb-8 mt-4 px-2">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-8 w-8 object-contain rounded-lg">
+    </div>
+
+    <div class="mb-4 flex-1 overflow-y-auto">
+        <ul class="space-y-1 px-3">
+            <li><a id="menu-dashboard" class="flex items-center gap-3 p-3 bg-[#2563eb] text-white rounded-xl font-bold cursor-pointer transition-all shadow-sm" onclick="switchInfranexiaView('dashboard')"><span class="material-symbols-outlined flex-shrink-0">dashboard</span><span class="sidebar-label">Dashboard</span></a></li>
+            <li><a id="menu-automation" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('automation')"><span class="material-symbols-outlined flex-shrink-0">description</span><span class="sidebar-label">Pengolahan Sheet Extra</span></a></li>
+            <li><a id="menu-docgen" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('docgen')"><span class="material-symbols-outlined flex-shrink-0">description</span><span class="sidebar-label">Generator BA</span></a></li>
+            <li><a id="menu-history" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('history')"><span class="material-symbols-outlined flex-shrink-0">history</span><span class="sidebar-label">History Laporan</span></a></li>
+            <li><a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="openOloMasterModal()"><span class="material-symbols-outlined flex-shrink-0">hub</span><span class="sidebar-label">Kelola OLO</span></a></li>
+            <li><a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="openBaTemplateModal()"><span class="material-symbols-outlined flex-shrink-0">article</span><span class="sidebar-label">Template BA</span></a></li>
+        </ul>
+    </div>
+
+    <div class="px-3 pb-4">
+        <div class="sidebar-section-label-wrap mb-2">
+            <p class="sidebar-section-label font-mono-label text-[10px] text-on-surface-variant uppercase tracking-wider">Preference</p>
+        </div>
+        <ul class="space-y-1">
+            <li><a class="sidebar-logout-link flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-colors" href="{{ url_for('auth.logout') }}"><span class="material-symbols-outlined flex-shrink-0">logout</span><span class="sidebar-label">Logout</span></a></li>
+        </ul>
+    </div>
+</nav>
+
+<!-- Main Content Area -->
+
+<main id="infra-main" class="min-h-screen flex flex-col">
+
+<header class="h-16 flex justify-between items-center px-gutter w-full bg-surface z-40 sticky top-0 border-b border-transparent shadow-sm">
+<div class="flex items-center gap-4">
+<!-- Sidebar toggle (visible on md+) -->
+<button id="sidebar-toggle-btn" title="Toggle Sidebar">
+  <span class="material-symbols-outlined" style="font-size:20px">menu</span>
+</button>
+<div id="topbar-title-wrap">
+<h1 id="topbar-page-title" class="font-title-md text-on-surface">Dashboard Analitik</h1>
+<p id="topbar-page-subtitle" class="font-body-sm text-xs text-on-surface-variant hidden sm:block">Monitoring pendapatan OLO &amp; statistik rekonsiliasi TIF-4</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+<input class="pl-9 pr-12 py-2 bg-surface-container-lowest border border-surface-container rounded-lg text-sm focus:outline-none focus:border-[#2563eb] transition-colors w-64" placeholder="Search anything" type="text"/>
+<div class="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
+<span class="px-1.5 py-0.5 bg-surface-container rounded text-[10px] text-on-surface-variant font-mono-label">⌘</span>
+<span class="px-1.5 py-0.5 bg-surface-container rounded text-[10px] text-on-surface-variant font-mono-label">F</span>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-[#2563eb] transition-all duration-200"><span class="material-symbols-outlined">settings</span></button>
+<button class="text-on-surface-variant hover:text-[#2563eb] transition-all duration-200"><span class="material-symbols-outlined">help</span></button>
+<button class="text-on-surface-variant hover:text-[#2563eb] transition-all duration-200 relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-error rounded-full"></span>
+</button>
+</div>
+</header>
+
+
+
+<div id="view-dashboard" class="active-view p-gutter flex-1 space-y-6 w-full">
+    
+        <div class="md:col-span-12 gradient-card rounded-[24px] p-8 text-white card-shadow flex flex-col justify-between relative overflow-hidden">
+            <div class="relative z-10">
+                <h1 class="font-display-lg text-2xl md:text-3xl font-bold mb-2 text-white tracking-tight">Platform Analitik Rekonsiliasi & Transisi LCO Terpadu</h1>
+                <p class="font-body-base text-white/90 text-sm md:text-base max-w-3xl leading-relaxed">Monitoring pendapatan OLO, pengelompokan Area Kalimantan & KTI, serta otomatisasi Berita Acara Rekonsiliasi TIF-4 secara presisi.</p>
+            </div>
+        </div>
+
+    <!-- Filters Row -->
+    <div class="bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+                <span class="font-title-md text-sm text-on-surface">Area:</span>
+                <select id="filter-area-select" class="bg-surface-container text-on-surface text-sm rounded-lg border-none py-2 px-4 focus:ring-1 focus:ring-[#2563eb]">
+                    <option value="ALL">Semua Area</option>
+                    <option value="KALIMANTAN">Kalimantan</option>
+                    <option value="KTI">KTI</option>
+                    <option value="PENDING">Pending Review</option>
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="font-title-md text-sm text-on-surface">Periode:</span>
+                <select id="analytic-period-selector" class="bg-surface-container text-on-surface text-sm rounded-lg border-none py-2 px-4 focus:ring-1 focus:ring-[#2563eb]">
+                    <option value="ALL_PERIODS">Total Semua Bulan</option>
+                </select>
+            </div>
+            <button id="btn-refresh-analytic" class="text-on-surface-variant hover:text-[#2563eb] transition-colors flex items-center justify-center p-2 rounded-lg bg-surface-container">
+                <span class="material-symbols-outlined text-sm">refresh</span>
+            </button>
+        </div>
+        <div>
+            <button id="btn-export-rekap" class="bg-[#2563eb] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm">
+                <span class="material-symbols-outlined text-sm">download</span> Unduh Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Analytics KPIs (4 Cards) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- KPI 1 -->
+        <div class="bg-[#2563eb] text-white rounded-[24px] p-6 shadow-lg flex flex-col justify-between h-full relative overflow-hidden">
+            <span class="material-symbols-outlined absolute right-[-20px] bottom-[-20px] text-white/10" style="font-size: 100px;">account_balance_wallet</span>
+            <span class="font-title-md text-sm opacity-90 z-10">Total Hasil Rekonsiliasi</span>
+            <div class="z-10 mt-2">
+                <div class="font-display-lg text-2xl font-bold tracking-tight countup-value" id="analytic-total-hasil" data-target="0">Rp 0</div>
+                <div class="text-[11px] mt-2 text-white/95 font-medium flex items-center gap-1.5" id="analytic-growth-badge"><span style="color: #ffffff !important; font-weight: 500;">+0% vs bulan lalu</span></div>
+            </div>
+        </div>
+        
+        <!-- KPI 2 -->
+        <div class="bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col justify-between h-full relative overflow-hidden border border-surface-container">
+            <span class="material-symbols-outlined absolute right-[-20px] bottom-[-20px] text-surface-container" style="font-size: 100px;">dns</span>
+            <span class="font-title-md text-sm text-on-surface-variant z-10">Total Layanan SSL</span>
+            <div class="z-10 mt-2">
+                <div class="font-display-lg text-2xl font-bold text-on-surface tracking-tight countup-value" id="analytic-total-ssl" data-target="0">0 SID</div>
+                <div class="text-[10px] mt-2 text-[#2563eb] font-semibold" id="analytic-ao-badge">0 Penambahan Baru</div>
+            </div>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col justify-between h-full relative overflow-hidden border border-surface-container">
+            <span class="material-symbols-outlined absolute right-[-20px] bottom-[-20px] text-surface-container" style="font-size: 100px;">content_cut</span>
+            <span class="font-title-md text-sm text-on-surface-variant z-10">Deduplikasi</span>
+            <div class="z-10 mt-2">
+                <div class="font-display-lg text-2xl font-bold text-on-surface tracking-tight countup-value" id="analytic-dedup-count" data-target="0">0 Record</div>
+                <div class="text-[10px] mt-2 text-on-surface-variant" id="analytic-dedup-saving">Deduplikasi</div>
+            </div>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col justify-between h-full relative overflow-hidden border border-surface-container">
+            <span class="material-symbols-outlined absolute right-[-20px] bottom-[-20px] text-surface-container" style="font-size: 100px;">swap_horiz</span>
+            <span class="font-title-md text-sm text-on-surface-variant z-10">Mutasi & Adjustment</span>
+            <div class="z-10 mt-2">
+                <div class="font-display-lg text-2xl font-bold text-on-surface tracking-tight countup-value" id="analytic-mutation-count" data-target="0">0 Perubahan</div>
+                <div class="text-[10px] mt-2 text-on-surface-variant" id="analytic-mutation-detail">0 Upgrade • 0 Downgrade</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Row 1: Tren Pendapatan & Donut OLO -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-surface-container-lowest rounded-[24px] p-6 card-shadow">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Tren Pendapatan & Efisiensi Rekonsiliasi</h3>
+                    <p class="text-xs text-on-surface-variant">Dalam Rupiah per periode laporan</p>
                 </div>
             </div>
+            <div class="w-full relative h-[300px]">
+                <canvas id="chartRevenue"></canvas>
+            </div>
+        </div>
 
-            <nav class="sidebar-nav">
-                <div class="sidebar-section-title">MENU UTAMA</div>
-                <button type="button" class="sidebar-pill active" id="menu-dashboard" title="Dashboard" onclick="switchInfranexiaView('dashboard')">
-                    <span class="material-symbols-outlined sidebar-icon">dashboard</span>
-                    <span class="sidebar-label">Dashboard</span>
-                </button>
-                <button type="button" class="sidebar-pill" id="menu-automation" title="Pengolahan Sheet Excel" onclick="switchInfranexiaView('automation')">
-                    <span class="material-symbols-outlined sidebar-icon">table_chart</span>
-                    <span class="sidebar-label">Pengolahan Sheet Excel</span>
-                </button>
-                <button type="button" class="sidebar-pill" id="menu-docgen" title="Generator BA" onclick="switchInfranexiaView('docgen')">
-                    <span class="material-symbols-outlined sidebar-icon">description</span>
-                    <span class="sidebar-label">Generator BA</span>
-                </button>
-                <button type="button" class="sidebar-pill" id="menu-history" title="History Laporan" onclick="switchInfranexiaView('history')">
-                    <span class="material-symbols-outlined sidebar-icon">history</span>
-                    <span class="sidebar-label">History Laporan</span>
-                </button>
-                <button type="button" class="sidebar-pill" id="menu-olo-master" title="Kelola Master OLO" onclick="openOloMasterModal()">
-                    <span class="material-symbols-outlined sidebar-icon">hub</span>
-                    <span class="sidebar-label">Kelola OLO</span>
-                </button>
-                <button type="button" class="sidebar-pill" id="menu-template-master" title="Kelola Template BA" onclick="openBaTemplateModal()">
-                    <span class="material-symbols-outlined sidebar-icon">article</span>
-                    <span class="sidebar-label">Template BA</span>
-                </button>
-
-            </nav>
-
-            <div class="sidebar-footer">
-                <a href="{{ url_for('auth.logout') }}" class="sidebar-pill" style="text-decoration: none; margin-bottom: 1rem;" title="Keluar">
-                    <span class="material-symbols-outlined sidebar-icon">logout</span>
-                    <span class="sidebar-label">Logout</span>
-                </a>
-                <div class="sidebar-system-info">
-                    <p class="sidebar-version-text">@ 2026 infranexia</p>
-                    <p class="sidebar-sub-text">Regional Wholesale Service</p>
+        <div class="lg:col-span-4 bg-surface-container-lowest rounded-[24px] p-6 card-shadow">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Komposisi SSL per OLO</h3>
+                    <p class="text-xs text-on-surface-variant">Distribusi layanan aktif</p>
                 </div>
             </div>
-        </aside>
+            <div class="w-full relative h-[300px]">
+                <canvas id="chartOlo"></canvas>
+            </div>
+        </div>
+    </div>
 
-        <!-- 2. Main Content Canvas Wrapper (Right side) -->
-        <div class="infranexia-main-wrapper" id="infranexia-main-wrapper">
-            <!-- Full Page Shooting Stars Background -->
-            <div id="shooting-stars-page-bg" class="shooting-stars-page-bg" aria-hidden="true"></div>
-            <!-- Top Bar with toggle & page title -->
-            <header class="infranexia-topbar">
-                <div class="topbar-left">
-                    <button type="button" class="topbar-sidebar-toggle" id="menu-toggle" title="Buka / Tutup Sidebar" aria-label="Toggle Sidebar">
-                        <span class="material-symbols-outlined">menu</span>
+    <!-- Chart Row 2: Distribusi per Area & Statistik Ringkasan -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-surface-container-lowest rounded-[24px] p-6 card-shadow">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Distribusi Pendapatan per Area</h3>
+                    <p class="text-xs text-on-surface-variant">Perbandingan kontribusi Kalimantan vs KTI</p>
+                </div>
+            </div>
+            <div class="w-full relative h-[250px]">
+                <canvas id="chartAreaComparison"></canvas>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-surface-container-lowest rounded-[24px] p-6 card-shadow">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Ringkasan Statistik</h3>
+                    <p class="text-xs text-on-surface-variant" id="stats-summary-subtitle">Periode terkini</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4" id="stats-summary-grid">
+                <div class="bg-surface-container-low rounded-xl p-3 border border-surface-container">
+                    <span class="text-[10px] text-on-surface-variant block mb-1">Total Mitra OLO Aktif</span>
+                    <span class="font-mono-data text-sm font-semibold text-on-surface" id="stats-total-olo">0</span>
+                </div>
+                <div class="bg-surface-container-low rounded-xl p-3 border border-surface-container">
+                    <span class="text-[10px] text-on-surface-variant block mb-1">Rata-rata SID / OLO</span>
+                    <span class="font-mono-data text-sm font-semibold text-on-surface" id="stats-avg-sid">0</span>
+                </div>
+                <div class="bg-surface-container-low rounded-xl p-3 border border-surface-container">
+                    <span class="text-[10px] text-on-surface-variant block mb-1">OLO Terbesar (SID)</span>
+                    <span class="font-mono-data text-sm font-semibold text-[#2563eb]" id="stats-top-olo">—</span>
+                </div>
+                <div class="bg-surface-container-low rounded-xl p-3 border border-surface-container">
+                    <span class="text-[10px] text-on-surface-variant block mb-1">OLO Terkecil (SID)</span>
+                    <span class="font-mono-data text-sm font-semibold text-on-surface" id="stats-bottom-olo">—</span>
+                </div>
+                <div class="bg-surface-container-low rounded-xl p-3 border border-surface-container">
+                    <span class="text-[10px] text-on-surface-variant block mb-1">Total Periode Tercatat</span>
+                    <span class="font-mono-data text-sm font-semibold text-on-surface" id="stats-total-periods">0</span>
+                </div>
+                <div class="bg-surface-container-low rounded-xl p-3 border border-surface-container">
+                    <span class="text-[10px] text-on-surface-variant block mb-1">Perlu Review</span>
+                    <span class="font-mono-data text-sm font-semibold text-[#d97706]" id="stats-olo-pending">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Row 3: Mutation Chart -->
+    <div class="grid grid-cols-1 gap-6">
+        <div class="bg-surface-container-lowest rounded-[24px] p-6 card-shadow">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Statistik Mutasi & Penambahan Layanan Baru Bulanan</h3>
+                    <p class="text-xs text-on-surface-variant">Pergerakan Existing, Penambahan Baru, serta Downgrade/Upgrade</p>
+                </div>
+            </div>
+            <div class="w-full relative h-[300px]">
+                <canvas id="chartMutation"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Top 20 & Leaderboard Table (Fixed height ~10 items with smooth internal scroll) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6">
+        <div class="lg:col-span-4 bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col h-[580px]">
+            <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                <div>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Top 20 Mitra OLO</h3>
+                    <p class="text-xs text-on-surface-variant">Berdasarkan jumlah layanan (SID) aktif</p>
+                </div>
+            </div>
+            <div class="flex flex-col gap-2.5 overflow-y-auto custom-scroll-container pr-1.5 flex-1" id="top5-olo-list">
+                <!-- Dynamic rows -->
+            </div>
+        </div>
+
+        <div class="lg:col-span-8 bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col h-[580px]">
+            <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                <div>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Leaderboard Pendapatan OLO</h3>
+                    <p class="text-xs text-on-surface-variant">Rincian pendapatan masing-masing area per OLO</p>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="search-leaderboard" placeholder="Cari Nama OLO..." class="bg-surface-container-lowest border border-surface-container rounded-lg text-xs focus:outline-none focus:border-[#2563eb] transition-colors py-1.5 px-3">
+                </div>
+            </div>
+            <div class="table-container overflow-x-auto overflow-y-auto custom-scroll-container w-full flex-1 rounded-xl border border-surface-container/60">
+                <table class="w-full text-left border-collapse min-w-[600px] relative">
+                    <thead class="sticky top-0 bg-surface-container-lowest z-10 shadow-[0_1px_0_0_#e2e8f0]">
+                        <tr class="border-b border-surface-container text-on-surface-variant font-mono-label text-[10px] uppercase bg-surface-container-lowest">
+                            <th class="py-3 px-2 font-normal">Peringkat</th>
+                            <th class="py-3 px-2 font-normal">Mitra OLO</th>
+                            <th class="py-3 px-2 font-normal text-center">Area</th>
+                            <th class="py-3 px-2 font-normal text-right">Kalimantan (Rp)</th>
+                            <th class="py-3 px-2 font-normal text-right">KTI (Rp)</th>
+                            <th class="py-3 px-2 font-normal text-right">Total Pendapatan (Rp)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-table-body" class="text-sm">
+                        <!-- Dynamic rows -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+<div id="view-automation" class="hidden p-gutter flex-1 space-y-6 w-full">
+    <!-- Top Grid: Upload Engine (8 cols) + Ringkasan Rekonsiliasi (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Bento Card 1: Pengolahan Berkas Excel TIF-4 (Spans 8 cols) -->
+        <div class="lg:col-span-8 bg-surface-container-lowest rounded-[24px] p-6 card-shadow border border-surface-container flex flex-col justify-between relative overflow-hidden">
+            <div class="flex justify-between items-start mb-5">
+                <div>
+                    <h2 class="font-title-md text-xl text-on-surface font-semibold">Pengolahan Berkas Sheet Extra TIF-4</h2>
+                    <p class="text-xs text-on-surface-variant">Unggah file Excel mentah untuk deduplikasi otomatis, deteksi mutasi, dan rekapitulasi per-OLO.</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#2563eb] border border-blue-200">
+                    <span class="w-2 h-2 rounded-full bg-[#2563eb]"></span> TIF-4 Engine
+                </span>
+            </div>
+
+            <!-- Upload Area & Processing Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <!-- Dropzone (7 cols) -->
+                <div class="md:col-span-7">
+                    <div class="drop-zone border-2 border-dashed border-surface-container-high rounded-2xl p-6 text-center hover:border-[#2563eb] bg-surface-container-low/30 transition-all cursor-pointer" id="drop-zone">
+                        <div id="dz-default" class="py-3">
+                            <span class="material-symbols-outlined text-[#2563eb] mb-2 text-4xl">cloud_upload</span>
+                            <div class="text-sm text-on-surface font-semibold">Pilih atau Tarik File Excel ke Sini</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Mendukung format .xlsx dan .xls (Maks. 16MB)</p>
+                            <span class="inline-block mt-3 px-3 py-1 bg-surface-container-lowest border border-surface-container rounded-lg text-xs font-medium text-on-surface shadow-sm">Browse File</span>
+                            <input type="file" id="file-input" class="hidden" accept=".xlsx, .xls" multiple>
+                        </div>
+                        <div id="dz-selected" class="hidden py-3">
+                            <span class="material-symbols-outlined text-[#2563eb] mb-2 text-4xl">description</span>
+                            <div class="text-sm font-semibold text-on-surface truncate" id="selected-file-name">filename.xlsx</div>
+                            <div class="text-xs text-on-surface-variant mt-1 font-mono-data" id="selected-file-size">0 KB</div>
+                            <button type="button" class="mt-2 text-xs text-[#2563eb] hover:text-blue-700 font-semibold underline" id="btn-remove">Ganti Berkas</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info & Submit (5 cols) -->
+                <div class="md:col-span-5 space-y-3">
+                    <div class="bg-surface-container-low/60 rounded-xl p-3.5 border border-surface-container">
+                        <span class="text-xs font-semibold text-on-surface block mb-1.5 flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-sm text-[#2563eb]">verified</span> Aturan Pengolahan Otomatis
+                        </span>
+                        <ul class="text-[11px] text-on-surface-variant space-y-1 pl-4 list-disc leading-relaxed">
+                            <li>Deduplikasi record otomatis</li>
+                            <li>Identifikasi Existing, AO & Mutasi</li>
+                            <li>Distribusi area Kalimantan vs KTI</li>
+                        </ul>
+                    </div>
+
+                    <button type="button" class="w-full bg-[#2563eb] text-white px-5 py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 hover:bg-blue-700 disabled:opacity-50 transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed" id="btn-submit" disabled>
+                        <span>Mulai Pengolahan Data</span>
+                        <span class="material-symbols-outlined text-sm">arrow_forward</span>
                     </button>
-                    <div class="topbar-breadcrumb-wrap">
-                        <h2 class="topbar-title" id="topbar-page-title">Dashboard Analitik</h2>
-                        <span class="topbar-brand-sub" id="topbar-page-subtitle">Monitoring pendapatan OLO, statistik rekonsiliasi TIF-4 &amp; pengelompokan Area Kalimantan vs KTI</span>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loading-card" class="hidden mt-4 p-6 bg-surface-container-low rounded-xl border border-surface-container text-center relative z-20">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2563eb] mx-auto mb-3"></div>
+                <h3 class="font-semibold text-sm text-on-surface">Sedang Mengolah Data Rekonsiliasi...</h3>
+                <p class="text-xs text-on-surface-variant mt-1">Sistem sedang mendeteksi deduplikasi, mutasi layanan, dan menyusun rekapitulasi TIF-4.</p>
+            </div>
+            
+            <!-- Success Indicator -->
+            <div id="success-card" class="hidden mt-4 p-6 bg-blue-50/90 rounded-xl border border-blue-200 text-center relative z-20">
+                <span class="material-symbols-outlined text-[#2563eb] text-4xl mb-2">check_circle</span>
+                <h3 class="font-semibold text-sm text-[#1e3a8a]">Pengolahan Berhasil!</h3>
+                <p class="text-xs text-[#1e40af] mb-4" id="success-message">Laporan rekapitulasi TIF-4 telah siap diunduh dan tersimpan ke histori.</p>
+                <div class="flex justify-center gap-3">
+                    <a href="#" id="btn-download" class="bg-[#2563eb] text-white px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 hover:bg-blue-700 transition-colors shadow-sm">
+                        <span class="material-symbols-outlined text-sm">download</span> Unduh File Rekapitulasi Excel
+                    </a>
+                    <button type="button" id="btn-reset" class="bg-white text-[#1e3a8a] border border-[#2563eb] px-4 py-2 rounded-lg text-xs font-semibold hover:bg-blue-50 transition-colors">Proses File Baru</button>
+                </div>
+            </div>
+            
+            <!-- Error Indicator -->
+            <div id="error-banner" class="hidden mt-4 p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl flex items-center gap-3 relative z-20">
+                <span class="material-symbols-outlined text-red-600">error</span>
+                <span class="text-sm font-medium" id="error-message-text">Gagal memproses file.</span>
+                <button type="button" class="ml-auto text-red-500 hover:text-red-700" id="btn-close-error"><span class="material-symbols-outlined text-sm">close</span></button>
+            </div>
+        </div>
+
+        <!-- Bento Card 2: Ringkasan Hasil Rekonsiliasi (Spans 4 cols) -->
+        <div class="lg:col-span-4 bg-[#2563eb] text-white rounded-[24px] p-6 card-shadow relative overflow-hidden flex flex-col justify-between min-h-[340px]">
+            <div class="relative z-10">
+                <div class="flex justify-between items-center mb-1">
+                    <h3 class="font-title-md text-sm text-white/90 font-semibold">Validitas Rekonsiliasi</h3>
+                    <span class="bg-white/20 px-2 py-0.5 rounded-md text-[11px] font-semibold text-white">TIF-4 Valid</span>
+                </div>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="font-display-lg text-4xl font-bold tracking-tight" id="ingest-match-rate">98.4%</span>
+                </div>
+                <p class="text-xs text-white/80 mt-1">Tingkat akurasi data setelah deduplikasi & mutasi.</p>
+            </div>
+
+            <div class="relative z-10 my-3 space-y-2">
+                <div class="bg-white/10 rounded-xl p-2.5 flex justify-between items-center backdrop-blur-sm border border-white/15">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-sm text-blue-200">check_circle</span>
+                        <span class="text-xs font-medium text-white/95">Total Layanan Aktif</span>
+                    </div>
+                    <span class="font-mono-data text-xs font-bold" id="ingest-matched-count">0 SID</span>
+                </div>
+                <div class="bg-white/10 rounded-xl p-2.5 flex justify-between items-center backdrop-blur-sm border border-white/15">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-sm text-amber-200">content_cut</span>
+                        <span class="text-xs font-medium text-white/95">Deduplikasi (Dropped)</span>
+                    </div>
+                    <span class="font-mono-data text-xs font-bold" id="ingest-anomalies-count">0 Record</span>
+                </div>
+            </div>
+
+            <!-- Financial Summary -->
+            <div class="relative z-10 pt-3 border-t border-white/20 space-y-1.5">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-white/80">Hasil Rekonsiliasi:</span>
+                    <span class="font-mono-data font-bold text-xs" id="summary-hasil">Rp 0</span>
+                </div>
+                <div class="flex justify-between items-center text-xs text-white/70">
+                    <span>Tagihan Mentah:</span>
+                    <span class="font-mono-data" id="summary-mentah">Rp 0</span>
+                </div>
+                <div class="flex justify-between items-center text-xs text-white/70">
+                    <span>Setelah Deduplikasi:</span>
+                    <span class="font-mono-data" id="summary-dedup">Rp 0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section: Tabel Rekapitulasi per Mitra OLO (Spans 12 cols) -->
+    <div class="bg-surface-container-lowest rounded-[24px] card-shadow border border-surface-container flex flex-col overflow-hidden">
+        <!-- Table Header & Search Actions -->
+        <div class="border-b border-surface-container px-6 pt-6 pb-0">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                <div>
+                    <h2 class="font-title-md text-base text-on-surface font-semibold">Rekapitulasi Layanan per Mitra OLO (TIF-4)</h2>
+                    <p class="text-xs text-on-surface-variant">Rincian mutasi layanan dan distribusi pendapatan per-OLO berdasarkan Master Data</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="search-matrix-olo" placeholder="Cari Mitra OLO..." class="bg-surface-container-lowest border border-surface-container rounded-lg text-xs focus:outline-none focus:border-[#2563eb] transition-colors py-1.5 px-3">
+                </div>
+            </div>
+
+            <!-- Custom Category Tabs with Badge Counts -->
+            <div class="flex gap-4 overflow-x-auto no-scrollbar border-b border-surface-container">
+                <button type="button" class="matrix-tab-btn pb-3 text-[#2563eb] border-b-2 border-[#2563eb] font-semibold text-xs whitespace-nowrap flex items-center gap-2" data-tab="all">
+                    Semua Mitra OLO
+                    <span class="bg-blue-100 text-[#1e40af] text-[10px] px-2 py-0.5 rounded-full font-mono-data font-bold" id="tab-badge-all">0</span>
+                </button>
+                <button type="button" class="matrix-tab-btn pb-3 text-on-surface-variant hover:text-on-surface font-medium text-xs transition-colors whitespace-nowrap flex items-center gap-2" data-tab="existing">
+                    Layanan Existing
+                    <span class="bg-surface-container text-on-surface-variant text-[10px] px-2 py-0.5 rounded-full font-mono-data font-bold" id="tab-badge-existing">0</span>
+                </button>
+                <button type="button" class="matrix-tab-btn pb-3 text-on-surface-variant hover:text-on-surface font-medium text-xs transition-colors whitespace-nowrap flex items-center gap-2" data-tab="ao">
+                    Penambahan Baru / AO
+                    <span class="bg-surface-container text-on-surface-variant text-[10px] px-2 py-0.5 rounded-full font-mono-data font-bold" id="tab-badge-ao">0</span>
+                </button>
+                <button type="button" class="matrix-tab-btn pb-3 text-on-surface-variant hover:text-on-surface font-medium text-xs transition-colors whitespace-nowrap flex items-center gap-2" data-tab="mutation">
+                    Mutasi &amp; Deaktivasi
+                    <span class="bg-surface-container text-on-surface-variant text-[10px] px-2 py-0.5 rounded-full font-mono-data font-bold" id="tab-badge-deact">0</span>
+                </button>
+                <button type="button" class="matrix-tab-btn pb-3 text-on-surface-variant hover:text-on-surface font-medium text-xs transition-colors whitespace-nowrap flex items-center gap-2" data-tab="anomaly">
+                    Deduplikasi (Dropped)
+                    <span class="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full font-mono-data font-bold" id="tab-badge-anomaly">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Content -->
+        <div class="table-container overflow-x-auto max-h-[520px] overflow-y-auto custom-scroll-container">
+            <table class="w-full text-left border-collapse min-w-[850px] relative">
+                <thead class="sticky top-0 bg-surface-container-lowest z-10 shadow-[0_1px_0_0_#e2e8f0]">
+                    <tr class="bg-surface-container-lowest text-[10px] text-on-surface-variant uppercase tracking-wider font-mono-label border-b border-surface-container">
+                        <th class="py-3 px-3 font-normal">No</th>
+                        <th class="py-3 px-3 font-normal">Mitra OLO</th>
+                        <th class="py-3 px-3 font-normal text-center">Area</th>
+                        <th class="py-3 px-3 font-normal text-center">Existing</th>
+                        <th class="py-3 px-3 font-normal text-center">Baru (AO)</th>
+                        <th class="py-3 px-3 font-normal text-center">Upgrade</th>
+                        <th class="py-3 px-3 font-normal text-center">Downgrade</th>
+                        <th class="py-3 px-3 font-normal text-center">Deaktivasi</th>
+                        <th class="py-3 px-3 font-normal text-center">Deduplikasi</th>
+                        <th class="py-3 px-3 font-normal text-right">Estimasi Pendapatan (Rp)</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm" id="matrix-table-body">
+                    <!-- Dynamic real rows rendered from JS -->
+                </tbody>
+                <tfoot id="matrix-table-foot" class="border-t-2 border-surface-container bg-surface-container-low/50 font-semibold text-xs text-on-surface sticky bottom-0">
+                    <!-- Dynamic total footer -->
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- DocGen View -->
+                
+<div id="view-docgen" class="hidden">
+    <div class="p-margin_mobile md:p-margin_desktop grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Left Panel: Configuration -->
+        <div class="xl:col-span-5 space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-surface-container-highest/50">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="font-title-md text-[20px] font-semibold text-on-surface">Generator Berita Acara</h2>
+                    <span class="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-surface-variant">Step 1</span>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-slate-500 text-[10px] font-bold uppercase mb-2">Pilih dari Riwayat Tersedia:</label>
+                        <select id="docgen-history-select" class="w-full rounded-2xl bg-slate-50 border border-slate-200 focus:border-primary-container focus:ring-1 focus:ring-primary-container text-sm p-3">
+                            <option value="">-- Memuat daftar riwayat... --</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">ATAU UNGGAH MANUAL</span>
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                    </div>
+                    <div>
+                        <label class="block text-slate-500 text-[10px] font-bold uppercase mb-2">Unggah File Excel Hasil:</label>
+                        <input type="file" id="docgen-file-input" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary-container file:text-on-primary-container hover:file:bg-primary hover:file:text-white transition-colors" accept=".xlsx,.xls">
                     </div>
                 </div>
-                <div class="topbar-right">
-                    <span class="topbar-area-badge">Divisi Regional Wholesale Service - Sales Support & Commercial Area 4</span>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-surface-container-highest/50">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="font-title-md text-[20px] font-semibold text-on-surface">Pilih Operator Tujuan</h2>
+                    <span class="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-surface-variant">Step 2</span>
                 </div>
-            </header>
-
-        <!-- 2. Main White Architectural Canvas -->
-        <main class="infranexia-canvas">
-            <div class="infranexia-container canvas-inner">
-                <!-- Dashboard View (Live Analytic) -->
-                <div id="view-dashboard" class="active-view">
-                    <!-- Infranexia Architectural Hero Banner (Hanya di Dashboard) -->
-                    <section class="infranexia-hero">
-                        <div class="infranexia-container hero-inner">
-                            <h1 class="infranexia-hero-title">Platform Analitik Rekonsiliasi & Transisi LCO Terpadu</h1>
-                            <p class="infranexia-hero-subtitle">Monitoring pendapatan OLO, pengelompokan Area Kalimantan & KTI, serta otomatisasi Berita Acara Rekonsiliasi TIF-4 secara presisi.</p>
-                        </div>
-                    </section>
-
-                    <!-- Infranexia Filter & Search Bar (Pill Card Layout) -->
-                    <section class="infranexia-navy-bar">
-                        <div class="infranexia-container">
-                            <div class="filter-pill-card">
-                                <!-- Inline Select Filters & Actions -->
-                                <div class="filter-controls-group">
-                                    <div class="filter-inline-item">
-                                        <span class="filter-inline-label">Area:</span>
-                                        <select id="filter-area-select" class="filter-pill-select" title="Pilih Area Operasional">
-                                            <option value="ALL">Semua Area</option>
-                                            <option value="KALIMANTAN">Kalimantan</option>
-                                            <option value="KTI">KTI</option>
-                                            <option value="PENDING">Pending Review</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="filter-inline-item">
-                                        <span class="filter-inline-label">Periode:</span>
-                                        <select id="analytic-period-selector" class="filter-pill-select" title="Pilih Bulan Rekonsiliasi">
-                                            <option value="ALL_PERIODS">Total Semua Bulan</option>
-                                        </select>
-                                    </div>
-
-                                    <button type="button" class="btn-infranexia-refresh filter-pill-refresh" id="btn-refresh-analytic">
-                                        <span class="material-symbols-outlined" style="font-size: 16px; margin-right: 4px;">refresh</span>
-                                        <span>Refresh Data</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- ② KPI Cards Row (Enhanced with Icons, Sparklines, Count-Up) -->
-                    <div class="editorial-kpi-strip">
-                        <div class="editorial-kpi-item">
-                            <span class="editorial-kpi-label">Total Hasil Rekonsiliasi</span>
-                            <h3 class="editorial-kpi-value countup-value" id="analytic-total-hasil" data-target="0">Rp 0</h3>
-
-                            <div class="editorial-kpi-sub" id="analytic-growth-badge">
-                                <span>+0% vs bulan lalu</span>
-                            </div>
-                        </div>
-
-                        <div class="editorial-kpi-item">
-                            <span class="editorial-kpi-label">Total Layanan SSL</span>
-                            <h3 class="editorial-kpi-value countup-value" id="analytic-total-ssl" data-target="0">0 SID</h3>
-
-                            <div class="editorial-kpi-sub" id="analytic-ao-badge">
-                                <span>0 Penambahan Baru</span>
-                            </div>
-                        </div>
-
-                        <div class="editorial-kpi-item">
-                            <span class="editorial-kpi-label">Deduplikasi</span>
-                            <h3 class="editorial-kpi-value countup-value" id="analytic-dedup-count" data-target="0">0 Record</h3>
-
-                            <div class="editorial-kpi-sub" id="analytic-dedup-saving">
-                                <span>Deduplikasi</span>
-                            </div>
-                        </div>
-
-                        <div class="editorial-kpi-item">
-                            <span class="editorial-kpi-label">Mutasi & Adjustment</span>
-                            <h3 class="editorial-kpi-value countup-value" id="analytic-mutation-count" data-target="0">0 Perubahan</h3>
-
-                            <div class="editorial-kpi-sub" id="analytic-mutation-detail">
-                                <span>0 Upgrade • 0 Downgrade</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ③ Charts Grid (Main: Tren Pendapatan + Donut OLO) -->
-                    <div class="analytics-charts-grid">
-                        <div class="chart-card glass-card chart-large">
-                            <div class="chart-card-header">
-                                <h3 class="chart-title">Tren Pendapatan & Efisiensi Rekonsiliasi</h3>
-                                <span class="chart-subtitle">Dalam Rupiah per periode laporan</span>
-                            </div>
-                            <div class="chart-container-inner">
-                                <canvas id="chartRevenue"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card glass-card chart-small">
-                            <div class="chart-card-header">
-                                <h3 class="chart-title">Komposisi SSL per OLO</h3>
-                                <span class="chart-subtitle">Distribusi layanan aktif</span>
-                            </div>
-                            <div class="chart-container-inner donut-inner">
-                                <canvas id="chartOlo"></canvas>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ③b Charts Grid Row 2: Distribusi per Area (Horizontal Bar) + Ringkasan Statistik -->
-                    <div class="analytics-charts-grid" style="margin-top: 1.5rem;">
-                        <div class="chart-card glass-card chart-large">
-                            <div class="chart-card-header">
-                                <h3 class="chart-title">Distribusi Pendapatan per Area</h3>
-                                <span class="chart-subtitle">Perbandingan kontribusi Kalimantan vs KTI</span>
-                            </div>
-                            <div class="chart-container-inner" style="height: 220px;">
-                                <canvas id="chartAreaComparison"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card glass-card chart-small">
-                            <div class="chart-card-header">
-                                <h3 class="chart-title">Ringkasan Statistik</h3>
-                                <span class="chart-subtitle" id="stats-summary-subtitle">Periode terkini</span>
-                            </div>
-                            <div class="stats-summary-grid" id="stats-summary-grid">
-                                <div class="stats-summary-item">
-                                    <span class="stats-label">Total Mitra OLO Aktif</span>
-                                    <span class="stats-value" id="stats-total-olo">0</span>
-                                </div>
-                                <div class="stats-summary-item">
-                                    <span class="stats-label">Rata-rata SID / OLO</span>
-                                    <span class="stats-value" id="stats-avg-sid">0</span>
-                                </div>
-                                <div class="stats-summary-item">
-                                    <span class="stats-label">OLO Terbesar (SID)</span>
-                                    <span class="stats-value stats-highlight" id="stats-top-olo">—</span>
-                                </div>
-                                <div class="stats-summary-item">
-                                    <span class="stats-label">OLO Terkecil (SID)</span>
-                                    <span class="stats-value" id="stats-bottom-olo">—</span>
-                                </div>
-                                <div class="stats-summary-item">
-                                    <span class="stats-label">Total Periode Tercatat</span>
-                                    <span class="stats-value" id="stats-total-periods">0</span>
-                                </div>
-                                <div class="stats-summary-item">
-                                    <span class="stats-label">Mitra Kalimantan</span>
-                                    <span class="stats-value" id="stats-olo-kal">0</span>
-                                </div>
-                                <div class="stats-summary-item">
-                                    <span class="stats-label">Perlu Review</span>
-                                    <span class="stats-value" id="stats-olo-pending" style="color: #d97706; font-weight: 700;">0</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ③c Mutation Chart (Full Width) -->
-                    <div class="analytics-charts-grid single-col" style="margin-top: 1.5rem;">
-                        <div class="chart-card glass-card">
-                            <div class="chart-card-header">
-                                <h3 class="chart-title">Statistik Mutasi & Penambahan Layanan Baru Bulanan</h3>
-                                <span class="chart-subtitle">Pergerakan Existing, Penambahan Baru, serta Downgrade/Upgrade</span>
-                            </div>
-                            <div class="chart-container-inner">
-                                <canvas id="chartMutation"></canvas>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ④ Bottom Section: Top 5 OLO + Leaderboard Table -->
-                    <div class="dashboard-bottom-grid" style="margin-top: 1.5rem;">
-                        <!-- Top 5 OLO Sidebar -->
-                        <div class="chart-card glass-card top5-card">
-                            <div class="chart-card-header">
-                                <h3 class="chart-title">Top 20 Mitra OLO</h3>
-                                <span class="chart-subtitle">Berdasarkan jumlah layanan (SID) aktif</span>
-                            </div>
-                            <div class="top5-list" id="top5-olo-list">
-                                <!-- Dynamic rows -->
-                            </div>
-                        </div>
-
-                        <!-- Leaderboard Table -->
-                        <div class="clean-card history-card">
-                            <div class="olo-leaderboard-header">
-                                <div class="olo-header-title">
-                                    <h3 class="chart-title">Leaderboard & Rekapitulasi per Operator</h3>
-                                    <span class="chart-subtitle" id="analytic-leaderboard-subtitle">Data rekapitulasi periode terkini</span>
-                                </div>
-                                <div class="olo-toolbar">
-                                    <!-- Leaderboard Search Bar -->
-                                    <div class="filter-search-wrapper olo-table-search-box">
-                                        <span class="material-symbols-outlined search-input-icon" style="font-size: 17px;">search</span>
-                                        <input type="text" id="olo-table-search-input" class="filter-pill-input" placeholder="Cari nama operator..." autocomplete="off">
-                                        <button type="button" id="clear-olo-table-search" class="filter-clear-btn hidden" title="Hapus pencarian">&times;</button>
-                                    </div>
-
-                                    <!-- Segmented Area Filter Pill Buttons -->
-                                    <div class="area-filter-group" id="olo-area-filter-group" role="group" aria-label="Filter Area OLO">
-                                        <button type="button" class="area-filter-btn active" data-area="ALL">
-                                            <span>Semua Area</span>
-                                        </button>
-                                        <button type="button" class="area-filter-btn" data-area="KALIMANTAN">
-                                            <span>Kalimantan</span>
-                                        </button>
-                                        <button type="button" class="area-filter-btn" data-area="KTI">
-                                            <span>KTI</span>
-                                        </button>
-                                        <button type="button" class="area-filter-btn" data-area="PENDING" title="Mitra OLO yang belum ditentukan Areanya">
-                                            <span>Pending Review</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="table-responsive" style="margin-top: 0.5rem;">
-                                <table class="history-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Operator</th>
-                                            <th style="text-align: center;">Layanan Existing</th>
-                                            <th style="text-align: center;">Layanan Baru</th>
-                                            <th style="text-align: center;">Upgrade</th>
-                                            <th style="text-align: center;">Downgrade</th>
-                                            <th style="text-align: center;">Deduplikasi</th>
-                                            <th style="text-align: center;">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="analytic-olo-table-body">
-                                        <!-- Dynamic rows -->
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+                <div class="flex justify-end gap-2 mb-4">
+                    <button type="button" class="px-3 py-1 bg-slate-100 text-xs font-semibold rounded hover:bg-slate-200" id="btn-select-all-olo">Pilih Semua</button>
+                    <button type="button" class="px-3 py-1 bg-slate-100 text-xs font-semibold rounded hover:bg-slate-200" id="btn-deselect-all-olo">Hapus Semua</button>
                 </div>
-                <!-- /view-dashboard -->
+                <div class="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-2" id="olo-checkbox-grid">
+                    <!-- Dynamic checkboxes from JS -->
+                </div>
+            </div>
+            
+            <!-- Loading Indicator -->
+            <div id="docgen-loading-card" class="hidden p-6 bg-white rounded-2xl border border-surface-container-highest text-center">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-3"></div>
+                <h3 class="font-semibold text-sm">Sedang Membuat Berita Acara...</h3>
+                <p class="text-xs text-on-surface-variant">Sistem sedang merakit template Microsoft Word dan mengonversinya ke PDF.</p>
+            </div>
+            
+            <!-- Success Indicator -->
+            <div id="docgen-success-card" class="hidden p-6 bg-[#dbeafe] rounded-2xl border border-[#60a5fa] text-center">
+                <span class="material-symbols-outlined text-blue-600 text-4xl mb-2">check_circle</span>
+                <h3 class="font-semibold text-sm text-[#1e3a8a]">Berita Acara Siap Diunduh!</h3>
+                <p class="text-xs text-[#1e40af] mb-4" id="docgen-success-message">Paket Berita Acara telah berhasil dibuat.</p>
+                <a href="#" id="btn-download-ba-zip" class="inline-flex bg-[#2563eb] text-white px-4 py-2 rounded-lg text-sm font-medium items-center gap-2" download>
+                    <span class="material-symbols-outlined text-sm">folder_zip</span> Unduh ZIP
+                </a>
+            </div>
+        </div>
 
-                <!-- ================================================ -->
+        <!-- Right Panel: Preview & Actions -->
+        <div class="xl:col-span-7 flex flex-col space-y-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4 border border-surface-container-highest/50">
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1.5 bg-slate-100 rounded-lg text-sm font-medium text-slate-700 flex items-center gap-2 border border-slate-200">
+                        <span class="material-symbols-outlined text-sm text-[#2563eb]">visibility</span> Preview Mode
+                    </span>
+                    <span class="text-xs text-slate-500 font-mono-data" id="ba-preview-target-badge">Master Template Berita Acara</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="btn-generate-ba" class="px-6 py-2.5 rounded-xl bg-[#2563eb] text-white font-semibold hover:bg-blue-700 transition-all flex items-center gap-2 text-xs shadow-sm">
+                        <span class="material-symbols-outlined text-sm">description</span> Generate Berita Acara
+                    </button>
+                </div>
+            </div>
 
-                <!-- Automation View (Otomasi Laporan) -->
-                <div id="view-automation" class="hidden">
-                    <div class="card-container" style="margin-top: 0;">
-                        <!-- Main Card -->
-                        <div class="clean-card main-card">
-                            <div class="drop-zone" id="drop-zone">
-                                <div class="drop-zone-content" id="dz-default">
-                                    <div class="upload-icon-wrapper">
-                                        <span class="material-symbols-outlined upload-icon" style="font-size: 40px;">cloud_upload</span>
-                                    </div>
-                                    <h3 class="dz-title">Tarik & Lepaskan File Excel Di Sini</h3>
-                                    <p class="dz-subtitle">atau klik untuk menelusuri dari komputer</p>
-                                    <span class="file-limits">Format yang didukung: .xlsx, .xls</span>
-                                    <input type="file" id="file-input" class="file-input" accept=".xlsx, .xls" multiple>
+            <!-- Document Preview Canvas (Scrollable Viewport) -->
+            <div class="w-full bg-slate-200/90 rounded-2xl p-4 sm:p-6 shadow-inner overflow-y-auto max-h-[860px] flex justify-center custom-scroll-container">
+                <div id="ba-master-preview-sheet" class="bg-white w-full max-w-[680px] shadow-2xl border border-slate-300 p-8 sm:p-10 text-slate-900 leading-normal text-[11px] font-sans h-auto min-h-max flex flex-col" style="font-family: Arial, sans-serif; box-sizing: border-box;">
+                    <!-- Header Title -->
+                    <div class="text-center mb-6">
+                        <h1 class="font-bold text-[14px] uppercase tracking-wide underline mb-1" style="text-decoration: underline; font-weight: bold;">BERITA ACARA REKONSILIASI</h1>
+                        <p class="font-semibold text-[11px] text-slate-700" id="preview-nomor-kontrak">{{ NOMOR_KONTRAK }}</p>
+                    </div>
+
+                    <!-- Opening Statement -->
+                    <p class="text-justify mb-4 leading-relaxed text-[11px]">
+                        Pada hari ini <span class="font-semibold text-slate-900" id="preview-hari">{{ HARI }}</span> tanggal <span class="font-semibold text-slate-900" id="preview-tanggal-teks">{{ TANGGAL_TEKS }}</span> bulan <span class="font-semibold text-slate-900" id="preview-bulan-teks">{{ BULAN_TEKS }}</span> tahun <span class="font-semibold text-slate-900" id="preview-tahun-teks">{{ TAHUN_TEKS }}</span> (<span class="font-semibold text-slate-900" id="preview-tanggal-angka">{{ TANGGAL_ANGKA }}</span>) telah dilaksanakan penandatanganan Berita Acara Siap Rekonsiliasi antara pihak-pihak :
+                    </p>
+
+                    <!-- Parties I & II -->
+                    <div class="space-y-3 mb-4 text-[11px]">
+                        <!-- Pihak Pertama -->
+                        <div class="flex items-start">
+                            <span class="w-6 font-bold flex-shrink-0">I.</span>
+                            <div class="flex-1 space-y-0.5">
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Nama</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak1-nama">{{ PIHAK1_NAMA }}</span>
                                 </div>
-                                
-                                <div class="drop-zone-content hidden" id="dz-selected">
-                                    <div class="file-icon-wrapper">
-                                        <span class="material-symbols-outlined file-icon" style="font-size: 38px;">description</span>
-                                    </div>
-                                    <h3 class="file-name" id="selected-file-name">filename.xlsx</h3>
-                                    <p class="file-size" id="selected-file-size">0 KB</p>
-                                    <button type="button" class="btn-remove" id="btn-remove">Ganti File</button>
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Jabatan</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak1-jabatan">{{ PIHAK1_JABATAN }}</span>
                                 </div>
-                            </div>
-
-                            <div class="action-area">
-                                <button type="button" class="btn-primary disabled" id="btn-submit" disabled>
-                                    <span>Mulai Pengolahan</span>
-                                    <span class="material-symbols-outlined arrow-icon" style="font-size: 18px; margin-left: 6px;">arrow_forward</span>
-                                </button>
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Perusahaan</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak1-perusahaan">{{ PIHAK1_PERUSAHAAN }}</span>
+                                </div>
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Alamat</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak1-alamat">{{ PIHAK1_ALAMAT }}</span>
+                                </div>
+                                <p class="pt-0.5 font-bold text-slate-800">selaku Pihak Pertama (Pihak I)</p>
                             </div>
                         </div>
 
-                        <!-- Loading Card -->
-                        <div class="clean-card loading-card hidden" id="loading-card">
-                            <div class="spinner-wrapper">
-                                <div class="spinner"></div>
-                            </div>
-                            <h3 class="loading-title">Sedang Mengolah Data & Dokumen...</h3>
-                            <p class="loading-subtitle">Server sedang menyusun kategori OLO, menggenerate dokumen tagihan, dan menerapkan rekapitulasi.</p>
-                            <div class="progress-bar-container">
-                                <div class="progress-bar-fill"></div>
-                            </div>
-                        </div>
-
-                        <!-- Success Card -->
-                        <div class="clean-card success-card hidden" id="success-card">
-                            <div class="success-icon-wrapper">
-                                <span class="material-symbols-outlined success-icon" style="font-size: 42px; color: #10b981;">check_circle</span>
-                            </div>
-                            <h3 class="success-title">Konversi Berhasil!</h3>
-                            <p class="success-subtitle" id="success-message">Laporan rekapitulasi TIF-4 Anda sudah siap diunduh.</p>
-                            
-                            <!-- Preview Section -->
-                            <div class="recon-preview-container" id="preview-section">
-                                <div class="recon-preview-header">
-                                    <div class="recon-preview-badge">
-                                        <span class="material-symbols-outlined" style="font-size: 15px; margin-right: 4px;">analytics</span>
-                                        <span>RINGKASAN AUDIT PENAGIHAN</span>
-                                    </div>
-                                    <h4 class="recon-preview-title">Hasil Rekonsiliasi Multi-File</h4>
+                        <!-- Pihak Kedua -->
+                        <div class="flex items-start">
+                            <span class="w-6 font-bold flex-shrink-0">II.</span>
+                            <div class="flex-1 space-y-0.5">
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Nama</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak2-nama">{{ PIHAK2_NAMA }}</span>
                                 </div>
-                                
-                                <div class="recon-metrics-grid">
-                                    <div class="recon-metric-card">
-                                        <span class="recon-metric-label">Total Mentah (Gross)</span>
-                                        <span class="recon-metric-val" id="summary-mentah">Rp 0</span>
-                                        <span class="recon-metric-desc">Nilai tagihan bruto sebelum rekonsiliasi</span>
-                                    </div>
-                                    <div class="recon-metric-card">
-                                        <span class="recon-metric-label">Setelah Deduplikasi</span>
-                                        <span class="recon-metric-val" id="summary-dedup">Rp 0</span>
-                                        <span class="recon-metric-desc">Total data valid setelah filter duplikasi</span>
-                                    </div>
-                                    <div class="recon-metric-card hero">
-                                        <span class="recon-metric-label">Total Hasil Akhir (Net)</span>
-                                        <span class="recon-metric-val hero" id="summary-hasil">Rp 0</span>
-                                        <span class="recon-metric-desc">Total pendapatan bersih siap ditagihkan</span>
-                                    </div>
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Jabatan</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak2-jabatan">{{ PIHAK2_JABATAN }}</span>
                                 </div>
-
-                                <div class="recon-table-card">
-                                    <table class="recon-grid-table">
-                                        <thead>
-                                            <tr>
-                                                <th style="text-align: left;">Mitra OLO</th>
-                                                <th style="text-align: center;">Tabel A (Existing)</th>
-                                                <th style="text-align: center;">Upgrade</th>
-                                                <th style="text-align: center;">Downgrade</th>
-                                                <th style="text-align: center;">Deactivate</th>
-                                                <th style="text-align: center;">Tabel B (Baru)</th>
-                                                <th style="text-align: center;">Dibuang</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="preview-table-body">
-                                            <!-- Dynamic rows -->
-                                        </tbody>
-                                        <tfoot id="preview-table-foot">
-                                            <!-- Aggregate totals -->
-                                        </tfoot>
-                                    </table>
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Perusahaan</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak2-perusahaan">{{ PIHAK2_PERUSAHAAN }}</span>
                                 </div>
-                            </div>
-                            
-                            <div class="meta-box">
-                                <div class="meta-item">
-                                    <span class="meta-label">Nama File Laporan</span>
-                                    <span class="meta-value" id="out-file-name">Hasil_TIF4_Processed.xlsx</span>
+                                <div class="grid grid-cols-12 gap-1">
+                                    <span class="col-span-3 text-slate-700">Alamat</span>
+                                    <span class="col-span-1 text-center">:</span>
+                                    <span class="col-span-8 font-medium" id="preview-pihak2-alamat">{{ PIHAK2_ALAMAT }}</span>
                                 </div>
+                                <p class="pt-0.5 font-bold text-slate-800">selaku Pihak Kedua (Pihak II)</p>
                             </div>
-
-                            <div class="success-actions">
-                                <a href="#" class="btn-success" id="btn-download">
-                                    <span class="material-symbols-outlined download-icon" style="font-size: 18px; margin-right: 6px;">download</span>
-                                    <span>Unduh Laporan</span>
-                                </a>
-                                <button type="button" class="btn-secondary" id="btn-reset">
-                                    <span>Proses File Baru</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Error Banner -->
-                        <div class="error-banner hidden" id="error-banner">
-                            <span class="material-symbols-outlined error-icon" style="font-size: 20px; margin-right: 8px;">error</span>
-                            <span class="error-message" id="error-message-text">Gagal memproses file.</span>
-                            <button type="button" class="btn-close-error" id="btn-close-error">&times;</button>
                         </div>
                     </div>
-                </div>
 
-                <!-- DocGen View -->
-                <div id="view-docgen" class="hidden">
-                    <div class="card-container" style="margin-top: 0;">
-                        <div class="clean-card docgen-card">
-                            <div class="docgen-section-header">
-                                <h3>1. Pilih File Hasil Rekonsiliasi</h3>
-                                <p>Pilih file dari riwayat yang sudah diproses atau unggah file Excel hasil rekonsiliasi.</p>
-                            </div>
+                    <!-- Section III. DATA PROJECT -->
+                    <div class="mb-4">
+                        <p class="font-bold mb-1 text-[11px]">III. <span class="italic font-bold">DATA PROJECT</span></p>
+                        <table class="w-full border-collapse border border-black text-[10.5px]">
+                            <tbody>
+                                <tr class="border-b border-black">
+                                    <td class="border-r border-black p-1.5 w-[38%]">a. Judul Kontrak/Nama <span class="italic">Project</span></td>
+                                    <td class="border-r border-black p-1.5 w-[4%] text-center">:</td>
+                                    <td class="p-1.5 font-medium" id="preview-judul-project">Penyediaan Layanan Sewa Infrastruktur</td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="border-r border-black p-1.5">b. Nomor Kontrak</td>
+                                    <td class="border-r border-black p-1.5 text-center">:</td>
+                                    <td class="p-1.5 font-medium" id="preview-data-nomor-kontrak">{{ NOMOR_KONTRAK }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="border-r border-black p-1.5">c. Customer Account</td>
+                                    <td class="border-r border-black p-1.5 text-center">:</td>
+                                    <td class="p-1.5 font-medium" id="preview-customer-account">{{ CUSTOMER_ACCOUNT }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                            <div class="docgen-source-selector">
-                                <div class="form-group">
-                                    <label for="docgen-history-select">Pilih dari Riwayat Tersedia:</label>
-                                    <select id="docgen-history-select" class="form-select">
-                                        <option value="">-- Memuat daftar riwayat... --</option>
-                                    </select>
-                                </div>
-                                <div class="docgen-divider"><span>ATAU UNGGAH MANUAL</span></div>
-                                <div class="form-group">
-                                    <label for="docgen-file-input">Unggah File Excel Hasil:</label>
-                                    <input type="file" id="docgen-file-input" class="file-input-inline" accept=".xlsx,.xls">
-                                </div>
-                            </div>
+                    <!-- Closing Statements -->
+                    <p class="text-justify mb-3 leading-relaxed text-[11px]">
+                        Dengan ini kedua belah pihak menyatakan bahwa layanan tersebut <strong>Layak</strong> dan <strong>Siap dioperasikan</strong> serta dapat <strong>mulai ditagihkan</strong>.
+                    </p>
+                    <p class="text-justify mb-6 leading-relaxed text-[11px]">
+                        Demikian berita acara ini dibuat dalam rangkap 2 (dua) untuk dapat dipergunakan sebagaimana mestinya.
+                    </p>
 
-                            <div class="docgen-section-header" style="margin-top: 2rem;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-                                    <div>
-                                        <h3>2. Pilih Operator Tujuan</h3>
-                                        <p>Centang operator yang ingin dibuatkan Berita Acara.</p>
-                                    </div>
-                                    <div>
-                                        <button type="button" class="btn-secondary btn-sm" id="btn-select-all-olo">Pilih Semua</button>
-                                        <button type="button" class="btn-secondary btn-sm" id="btn-deselect-all-olo">Hapus Semua</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="olo-checkbox-grid" id="olo-checkbox-grid">
-                                <!-- Dynamic checkboxes from JS -->
-                            </div>
-
-                            <div class="action-area" style="margin-top: 2.5rem;">
-                                <button type="button" class="btn-primary" id="btn-generate-ba">
-                                    <span class="material-symbols-outlined" style="font-size: 18px; margin-right: 6px;">description</span>
-                                    <span>Generate Berita Acara</span>
-                                </button>
+                    <!-- Signatures Table / Columns -->
+                    <div class="grid grid-cols-2 gap-4 text-center mt-6 pt-2 text-[11px]">
+                        <!-- Left: Pihak Kedua -->
+                        <div class="flex flex-col justify-between items-center min-h-[90px]">
+                            <span class="font-bold text-slate-900" id="preview-sign-pihak2-perusahaan">{{ PIHAK2_PERUSAHAAN }}</span>
+                            <div class="mt-8">
+                                <p class="font-bold underline text-slate-900" id="preview-sign-pihak2-nama">{{ PIHAK2_NAMA }}</p>
+                                <p class="text-[10px] text-slate-700" id="preview-sign-pihak2-jabatan">{{ PIHAK2_JABATAN }}</p>
                             </div>
                         </div>
 
-                        <!-- Loading DocGen -->
-                        <div class="clean-card loading-card hidden" id="docgen-loading-card">
-                            <div class="spinner-wrapper">
-                                <div class="spinner"></div>
-                            </div>
-                            <h3 class="loading-title">Sedang Membuat Berita Acara...</h3>
-                            <p class="loading-subtitle">Sistem sedang merakit template Microsoft Word dan mengonversinya ke PDF untuk setiap operator yang dipilih.</p>
-                        </div>
-
-                        <!-- Success DocGen -->
-                        <div class="clean-card success-card hidden" id="docgen-success-card">
-                            <div class="success-icon-wrapper">
-                                <span class="material-symbols-outlined success-icon" style="font-size: 42px; color: #10b981;">check_circle</span>
-                            </div>
-                            <h3 class="success-title">Berita Acara Siap Diunduh!</h3>
-                            <p class="success-subtitle" id="docgen-success-message">Paket Berita Acara untuk OLO yang dipilih telah berhasil dibuat.</p>
-                            <div class="action-area" style="margin-top: 1.5rem;">
-                                <a href="#" class="btn-primary" id="btn-download-ba-zip" download>
-                                    <span class="material-symbols-outlined" style="font-size: 18px; margin-right: 6px;">folder_zip</span>
-                                    <span>Unduh File ZIP Berita Acara</span>
-                                </a>
+                        <!-- Right: Pihak Pertama -->
+                        <div class="flex flex-col justify-between items-center min-h-[90px]">
+                            <span class="font-bold text-slate-900" id="preview-sign-pihak1-perusahaan">{{ PIHAK1_PERUSAHAAN }}</span>
+                            <div class="mt-8">
+                                <p class="font-bold underline text-slate-900" id="preview-sign-pihak1-nama">{{ PIHAK1_NAMA }}</p>
+                                <p class="text-[10px] text-slate-700" id="preview-sign-pihak1-jabatan">{{ PIHAK1_JABATAN }}</p>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-                <!-- History View -->
+<!-- History View -->
                 <div id="view-history" class="hidden">
                     <div class="card-container" style="margin-top: 0;">
                         <div class="clean-card history-card">
@@ -589,108 +1039,22 @@
                             <div id="history-empty-state" class="empty-state hidden">
                                 <span class="material-symbols-outlined empty-icon" style="font-size: 48px; color: #94a3b8; display: block; margin-bottom: 0.5rem;">folder_open</span>
                                 <p>Belum ada riwayat laporan yang diproses.</p>
-                            </div>          </div>
-                        </div>
-                    </div>
+                            </div>
+                        </div> <!-- /clean-card -->
+                    </div> <!-- /card-container -->
                 </div> <!-- /view-history -->
-            </div> <!-- /infranexia-container -->
-        </main>
 
-        <!-- Footer -->
-        <footer class="infranexia-footer" style="width: 100%; display: flex; justify-content: center; text-align: center; padding-top: 2rem; padding-bottom: 3rem;">
-            <div style="text-align: center; width: 100%;">
-                <div style="color: #64748b; margin-bottom: 8px;">
-                    &copy; 2026 <strong>PT Telekomunikasi Infrastruktur Indonesia</strong> by Telkom Indonesia. Hak Cipta Dilindungi.
-                </div>
-                <div style="color: #94a3b8; font-weight: 500;">
-                    Divisi Regional Wholesale Service &mdash; Sales Support & Commercial Area 4 <br>
-                    <span style="font-size: 0.85em; opacity: 0.75; display: inline-block; margin-top: 4px;">Dikembangkan oleh @faisalsuryasaputra</span>
-                </div>
-            </div>
-        </footer>
-        </div> <!-- /infranexia-main-wrapper -->
-    </div> <!-- /infranexia-app -->
+    <!-- Simple Footer Centered with Developer Credit -->
+    <footer class="w-full mt-auto py-6 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-center text-xs text-on-surface-variant" style="width: 100%; display: flex; justify-content: center; align-items: center; text-align: center;">
+        <p class="m-0" style="margin: 0; color: #64748b; font-size: 0.75rem;">&copy; 2026 Infranexia - Telkom Indonesia. Seluruh hak cipta dilindungi.</p>
+        <span class="hidden sm:inline text-slate-400">•</span>
+        <p class="m-0" style="margin: 0; color: #64748b; font-size: 0.75rem;">Dikembangkan oleh <span class="font-medium text-[#2563eb]" style="color: #2563eb; font-weight: 600;">@faisalsuryasaputra</span></p>
+    </footer>
+</main>
 
-    <!-- Executive Summary Modal -->
-    <div id="summary-modal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.65); z-index: 2500; align-items: center; justify-content: center; backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%);">
-        <div class="recon-modal-shell">
-            <!-- Modal Header -->
-            <div class="recon-modal-header">
-                <div class="recon-modal-header-left">
-                    <div class="recon-modal-icon-badge">
-                        <span class="material-symbols-outlined" style="font-size: 20px; color: #e11d48;">description</span>
-                    </div>
-                    <div class="recon-header-texts">
-                        <div class="recon-modal-eyebrow">RECONCILIATION AUDIT INSPECTOR</div>
-                        <div class="recon-modal-title-row">
-                            <h3 class="recon-modal-title">Ringkasan Rekonsiliasi Penagihan</h3>
-                            <span class="recon-filename-pill" id="modal-filename">Hasil_TIF4.xlsx</span>
-                        </div>
-                    </div>
-                </div>
-                <button id="modal-close-btn" class="recon-modal-close-btn" title="Tutup Modal">
-                    <span class="material-symbols-outlined" style="font-size: 20px;">close</span>
-                </button>
-            </div>
 
-            <!-- Modal Body -->
-            <div class="recon-modal-body">
-                <!-- Precision Financial Metrics Bar -->
-                <div class="recon-metrics-grid">
-                    <div class="recon-metric-card">
-                        <span class="recon-metric-label">Total Mentah (Gross)</span>
-                        <span class="recon-metric-val" id="modal-summary-mentah">Rp 0</span>
-                        <span class="recon-metric-desc">Nilai tagihan bruto sebelum rekonsiliasi</span>
-                    </div>
-                    <div class="recon-metric-card">
-                        <span class="recon-metric-label">Setelah Deduplikasi</span>
-                        <span class="recon-metric-val" id="modal-summary-dedup">Rp 0</span>
-                        <span class="recon-metric-desc">Total data valid setelah filter duplikasi</span>
-                    </div>
-                    <div class="recon-metric-card hero">
-                        <span class="recon-metric-label">Total Hasil Akhir (Net)</span>
-                        <span class="recon-metric-val hero" id="modal-summary-hasil">Rp 0</span>
-                        <span class="recon-metric-desc">Total pendapatan bersih siap ditagihkan</span>
-                    </div>
-                </div>
 
-                <!-- Structured Data Grid Table -->
-                <div class="recon-table-card">
-                    <table class="recon-grid-table">
-                        <thead>
-                            <tr>
-                                <th style="text-align: left;">Mitra OLO</th>
-                                <th style="text-align: center;">Tabel A (Existing)</th>
-                                <th style="text-align: center;">Upgrade</th>
-                                <th style="text-align: center;">Downgrade</th>
-                                <th style="text-align: center;">Deactivate</th>
-                                <th style="text-align: center;">Tabel B (Baru)</th>
-                                <th style="text-align: center;">Dibuang</th>
-                            </tr>
-                        </thead>
-                        <tbody id="modal-preview-table-body">
-                            <!-- Dynamic rows -->
-                        </tbody>
-                        <tfoot id="modal-preview-table-foot">
-                            <!-- Aggregate totals -->
-                        </tfoot>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Modal Footer / Quick Info Bar -->
-            <div class="recon-modal-footer">
-                <div class="recon-footer-status">
-                    <span class="recon-live-dot"></span>
-                    <span>Data rekonsiliasi tervalidasi dengan sistem TIF-4</span>
-                </div>
-                <button type="button" onclick="document.getElementById('summary-modal').style.display='none';" class="recon-footer-btn">Tutup</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Master OLO Management Modal -->
-    <div id="olo-master-modal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 2500; align-items: center; justify-content: center; backdrop-filter: blur(6px);">
+<div id="olo-master-modal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 2500; align-items: center; justify-content: center; backdrop-filter: blur(6px);">
         <div class="modal-content olo-master-modal-content" style="background: #ffffff; width: 92%; max-width: 1040px; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); display: flex; flex-direction: column; max-height: 88vh; overflow: hidden;">
             <div class="modal-header" style="padding: 1.25rem 1.75rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #ffffff;">
                 <div>
@@ -933,7 +1297,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="{{ url_for('static', filename='js/main.js', v='88.0') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js', v='113.0') }}"></script>
     <script src="{{ url_for('static', filename='js/shooting-stars.js', v='5.0') }}"></script>
 </body>
 </html>
