@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html class="light" lang="en">
+<html class="light" lang="id">
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>Infranexia - Login</title>
+    <title>Infranexia - Masuk</title>
     <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico', v='2') }}" type="image/x-icon">
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png', v='2') }}" type="image/png">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png', v='2') }}">
@@ -251,7 +251,7 @@
                 <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-6">
                     <!-- Email / Username Field -->
                     <div class="space-y-2">
-                        <label class="block font-mono-label text-xs sm:text-sm text-on-surface-variant font-bold uppercase tracking-wider" for="email">Email Address / Username</label>
+                        <label class="block font-mono-label text-xs sm:text-sm text-on-surface-variant font-bold uppercase tracking-wider" for="email">Alamat Email / Nama Pengguna</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                 <span class="material-symbols-outlined text-on-surface-variant text-[22px]">mail</span>
@@ -259,7 +259,7 @@
                             <input class="block w-full pl-12 pr-4 py-4 bg-[#f1f5f9] border border-outline-variant/40 rounded-2xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-base text-base shadow-sm" 
                                    id="email" 
                                    name="email" 
-                                   placeholder="admin@lumina.telecom" 
+                                   placeholder="nama@telkom.co.id" 
                                    required 
                                    type="text"
                                    autocomplete="username">
@@ -269,8 +269,8 @@
                     <!-- Password Field -->
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
-                            <label class="block font-mono-label text-xs sm:text-sm text-on-surface-variant font-bold uppercase tracking-wider" for="password">Password</label>
-                            <a class="font-body-sm text-sm text-primary hover:text-primary-fixed-dim transition-colors font-semibold" href="#" onclick="alert('Silakan hubungi Administrator Infranexia untuk reset akun.'); return false;">Forgot Password?</a>
+                            <label class="block font-mono-label text-xs sm:text-sm text-on-surface-variant font-bold uppercase tracking-wider" for="password">Kata Sandi</label>
+                            <a class="font-body-sm text-sm text-primary hover:text-primary-fixed-dim transition-colors font-semibold" href="#" onclick="alert('Silakan hubungi Administrator Infranexia untuk reset akun.'); return false;">Lupa Kata Sandi?</a>
                         </div>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -283,7 +283,7 @@
                                    required 
                                    type="password"
                                    autocomplete="current-password">
-                            <div id="toggle-password" class="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer text-on-surface-variant hover:text-on-surface transition-colors" title="Toggle password visibility">
+                            <div id="toggle-password" class="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer text-on-surface-variant hover:text-on-surface transition-colors" title="Tampilkan/sembunyikan kata sandi">
                                 <span class="material-symbols-outlined text-[22px]" id="password-icon">visibility_off</span>
                             </div>
                         </div>
@@ -300,7 +300,7 @@
                     <!-- Submit Button -->
                     <div class="pt-2">
                         <button class="w-full flex justify-center items-center gap-2 py-4 px-6 border border-transparent rounded-2xl shadow-md font-title-md text-base sm:text-lg font-bold text-white bg-primary hover:bg-surface-tint active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-all duration-200 cursor-pointer" type="submit">
-                            <span>Log In</span>
+                            <span>Masuk</span>
                             <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
                         </button>
                     </div>
@@ -314,7 +314,7 @@
                 </div>
 
                 <div class="text-center text-xs sm:text-sm text-on-surface-variant opacity-75 pt-2">
-                    &copy; 2026 Infranexia - Telkom Indonesia. All rights reserved.
+                    &copy; 2026 Infranexia - Telkom Indonesia. Seluruh hak cipta dilindungi.
                 </div>
             </div>
         </div>
