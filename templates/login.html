@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     
     <script id="tailwind-config">
         tailwind.config = {
@@ -85,29 +85,32 @@
                       "margin_mobile": "16px"
               },
               "fontFamily": {
+                      "sans": [
+                              "Plus Jakarta Sans", "sans-serif"
+                      ],
                       "title-md": [
-                              "Outfit"
+                              "Outfit", "sans-serif"
                       ],
                       "headline-lg": [
-                              "Outfit"
+                              "Outfit", "sans-serif"
                       ],
                       "mono-data": [
-                              "JetBrains Mono"
+                              "JetBrains Mono", "monospace"
                       ],
                       "body-sm": [
-                              "Outfit"
+                              "Plus Jakarta Sans", "sans-serif"
                       ],
                       "headline-lg-mobile": [
-                              "Outfit"
+                              "Outfit", "sans-serif"
                       ],
                       "mono-label": [
-                              "JetBrains Mono"
+                              "JetBrains Mono", "monospace"
                       ],
                       "display-lg": [
-                              "Outfit"
+                              "Outfit", "sans-serif"
                       ],
                       "body-base": [
-                              "Outfit"
+                              "Plus Jakarta Sans", "sans-serif"
                       ]
               },
               "fontSize": {
@@ -123,7 +126,7 @@
                               {
                                       "lineHeight": "40px",
                                       "letterSpacing": "-0.01em",
-                                      "fontWeight": "600"
+                                      "fontWeight": "700"
                               }
                       ],
                       "mono-data": [
@@ -160,7 +163,7 @@
                               {
                                       "lineHeight": "56px",
                                       "letterSpacing": "-0.02em",
-                                      "fontWeight": "700"
+                                      "fontWeight": "800"
                               }
                       ],
                       "body-base": [
@@ -177,6 +180,9 @@
     </script>
     <style>
         body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        h1, h2, h3, .font-display-lg, .font-headline-lg, .font-title-md {
             font-family: 'Outfit', sans-serif;
         }
         .bg-dynamic-gradient {
