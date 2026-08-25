@@ -15,7 +15,7 @@ def login():
         if user is None or not user.check_password(password):
             flash('Username atau password salah. Silakan periksa kembali.')
             return redirect(url_for('auth.login'))
-        login_user(user)
+        login_user(user, remember=True)
         return redirect(url_for('web.index'))
     return render_template('login.html')
 

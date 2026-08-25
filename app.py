@@ -1,11 +1,16 @@
 import os
 from flask import Flask, request, jsonify, redirect, url_for
 from flask_login import LoginManager, current_user
+from datetime import timedelta
 from infrastructure.database import db, migrate
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'default-secret-key-for-local-dev-123')
 app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
+app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=365)
+app.config['REMEMBER_COOKIE_SECURE'] = False
+app.config['REMEMBER_COOKIE_HTTPONLY'] = True
 
 login_manager = LoginManager()
 login_manager.init_app(app)
