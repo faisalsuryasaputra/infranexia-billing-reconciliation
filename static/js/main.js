@@ -2042,14 +2042,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
             if (docgenHistorySelect) {
                 docgenHistorySelect.innerHTML = '<option value="">-- Pilih Laporan dari Riwayat --</option>';
-                data.forEach(item => {
-                    if (item.filename.endsWith('.xlsx') || item.filename.endsWith('.zip')) {
-                        const opt = document.createElement('option');
-                        opt.value = item.filename;
-                        opt.textContent = `${item.filename} (${formatBytes(item.size)})`;
-                        docgenHistorySelect.appendChild(opt);
-                    }
+                const xlsxItems = (Array.isArray(data) ? data : []).filter(item => item.filename && item.filename.endsWith('.xlsx'));
+                xlsxItems.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item.filename;
+                    opt.textContent = `${item.filename} (${formatBytes(item.size || item.size_bytes)})`;
+                    docgenHistorySelect.appendChild(opt);
                 });
+
+                // Auto-select latest report if nothing selected yet
+                if (!docgenHistorySelect.value && xlsxItems.length > 0) {
+                    docgenHistorySelect.value = xlsxItems[0].filename;
+                    docgenHistorySelect.dispatchEvent(new Event('change'));
+                }
             }
         } catch (err) {
             console.error('Gagal memuat riwayat BA:', err);
@@ -2201,6 +2206,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (docgenLoadingCard) docgenLoadingCard.classList.remove('hidden');
             if (docgenSuccessCard) docgenSuccessCard.classList.add('hidden');
             btnGenerateBa.disabled = true;
+            btnGenerateBa.innerHTML = `
+                <span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span>
+                <span>Membuat BA (Word & PDF)...</span>
+            `;
 
             try {
                 const response = await fetch('/api/generate-ba', {
@@ -2223,11 +2232,25 @@ document.addEventListener('DOMContentLoaded', () => {
                         btnDownloadBaZip.href = result.download_url;
                     }
                 }
+
+                // Otomatis unduh file ZIP
+                if (result.download_url) {
+                    const tempDownload = document.createElement('a');
+                    tempDownload.href = result.download_url;
+                    tempDownload.download = result.filename || 'BA_TIF4_Selected.zip';
+                    document.body.appendChild(tempDownload);
+                    tempDownload.click();
+                    document.body.removeChild(tempDownload);
+                }
             } catch (err) {
                 if (docgenLoadingCard) docgenLoadingCard.classList.add('hidden');
                 showError(err.message);
             } finally {
                 btnGenerateBa.disabled = false;
+                btnGenerateBa.innerHTML = `
+                    <span class="material-symbols-outlined text-sm">description</span>
+                    <span>Generate Berita Acara</span>
+                `;
             }
         });
     }
