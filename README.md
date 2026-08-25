@@ -2,6 +2,8 @@
 
 Aplikasi web berbasis **Flask**, **Modular Blueprints (MVC)**, dan **Telkom Infranexia Enterprise Design System** untuk mengolah dan merekonsiliasi data mentah Excel tagihan layanan **TIF-4** menjadi Berita Acara Rekonsiliasi, Laporan Excel Rekapitulasi, dan Visualisasi Analitik Interaktif secara otomatis, akurat, dan efisien.
 
+![Dashboard Analitik InfraNexia TIF-4](static/images/dashboard_preview.png)
+
 Sistem ini didesain khusus agar dapat dioperasikan dengan mudah oleh pengguna **non-IT** maupun pengguna enterprise di lingkungan Wholesale Service Division Telkom InfraNexia.
 
 ---
