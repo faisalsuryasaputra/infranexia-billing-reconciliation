@@ -204,43 +204,43 @@
     <!-- Main Layout: Split Screen -->
     <main class="flex-grow flex flex-col md:flex-row w-full min-h-screen">
         <!-- Left Side: Dynamic Branding / Abstract Pattern -->
-        <div class="hidden md:flex md:w-1/2 bg-dynamic-gradient items-center justify-center relative overflow-hidden p-8 lg:p-16">
+        <div class="hidden md:flex md:w-1/2 bg-dynamic-gradient items-center justify-center relative overflow-hidden p-8 lg:p-12">
             <!-- Decorative abstract elements -->
             <div class="absolute inset-0 opacity-20 pointer-events-none">
-                <div class="absolute w-[450px] h-[450px] bg-white rounded-full mix-blend-overlay blur-3xl -top-20 -left-20"></div>
-                <div class="absolute w-[600px] h-[600px] bg-primary-fixed rounded-full mix-blend-overlay blur-3xl bottom-10 right-10"></div>
+                <div class="absolute w-[350px] h-[350px] bg-white rounded-full mix-blend-overlay blur-3xl -top-10 -left-10"></div>
+                <div class="absolute w-[450px] h-[450px] bg-primary-fixed rounded-full mix-blend-overlay blur-3xl bottom-10 right-10"></div>
             </div>
-            <div class="z-10 text-center px-6 sm:px-10 text-white max-w-xl lg:max-w-2xl">
-                <div class="flex flex-col items-center justify-center mb-6">
+            <div class="z-10 text-center px-6 text-white max-w-md">
+                <div class="flex flex-col items-center justify-center mb-4">
                     <img src="{{ url_for('static', filename='images/logo_white.png') }}" 
                          alt="Infranexia by Telkom Indonesia" 
-                         class="w-full max-w-[480px] lg:max-w-[560px] h-auto object-contain drop-shadow-[0_16px_36px_rgba(0,0,0,0.35)] transition-transform duration-300 hover:scale-[1.03]">
+                         class="w-full max-w-[300px] lg:max-w-[340px] h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.3)] transition-transform duration-300 hover:scale-[1.02]">
                 </div>
-                <h2 class="font-headline-lg text-2xl lg:text-3xl font-bold leading-relaxed opacity-95 tracking-wide text-white drop-shadow-sm">
+                <h2 class="font-headline-lg text-lg lg:text-xl font-bold leading-relaxed opacity-95 tracking-wide text-white drop-shadow-sm">
                     Sales Support &amp; Commercial
                 </h2>
             </div>
         </div>
 
-        <!-- Right Side: Login Card (Enlarged) -->
-        <div class="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-surface-container-lowest min-h-screen">
-            <div class="w-full max-w-[520px] lg:max-w-[560px] bg-white rounded-[32px] p-8 sm:p-12 lg:p-14 card-shadow border border-slate-100/80">
+        <!-- Right Side: Login Card (Standard Proportions) -->
+        <div class="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-8 bg-slate-50 min-h-screen">
+            <div class="w-full max-w-[400px] sm:max-w-[420px] bg-white rounded-2xl p-7 sm:p-9 shadow-xl border border-slate-100">
                 <!-- Mobile Branding (Hidden on Desktop) -->
-                <div class="md:hidden flex items-center justify-center mb-8">
-                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-11 w-auto object-contain">
+                <div class="md:hidden flex items-center justify-center mb-6">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-9 w-auto object-contain">
                 </div>
-                <div class="mb-8">
-                    <h2 class="font-headline-lg text-3xl sm:text-4xl font-extrabold text-on-surface mb-2 tracking-tight">Selamat Datang</h2>
-                    <p class="font-body-base text-base text-on-surface-variant">Masuk untuk mengelola Billing Pelanggan Infranexia</p>
+                <div class="mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1 tracking-tight">Selamat Datang</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Masuk untuk mengelola Billing Pelanggan Infranexia</p>
                 </div>
 
                 <!-- Flash Messages -->
                 {% with messages = get_flashed_messages() %}
                     {% if messages %}
-                        <div class="mb-6 space-y-3">
+                        <div class="mb-4 space-y-2">
                             {% for message in messages %}
-                                <div class="flex items-start gap-3 p-3.5 rounded-lg text-[13px] font-semibold leading-tight {% if 'berhasil' in message|lower %}bg-white text-emerald-700 border border-emerald-200/70 shadow-sm{% else %}bg-white text-red-600 border border-red-200/70 shadow-sm{% endif %}">
-                                    <span class="material-symbols-outlined text-[18px] translate-y-[1px]">{% if 'berhasil' in message|lower %}check_circle{% else %}error{% endif %}</span>
+                                <div class="flex items-start gap-2.5 p-3 rounded-xl text-xs font-semibold leading-tight {% if 'berhasil' in message|lower %}bg-emerald-50 text-emerald-700 border border-emerald-200/70{% else %}bg-red-50 text-red-600 border border-red-200/70{% endif %}">
+                                    <span class="material-symbols-outlined text-[16px] translate-y-[1px]">{% if 'berhasil' in message|lower %}check_circle{% else %}error{% endif %}</span>
                                     <span>{{ message }}</span>
                                 </div>
                             {% endfor %}
@@ -248,15 +248,15 @@
                     {% endif %}
                 {% endwith %}
 
-                <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-6">
+                <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4">
                     <!-- Email / Username Field -->
-                    <div class="space-y-2">
-                        <label class="block font-sans text-xs sm:text-sm text-on-surface-variant font-bold uppercase tracking-wider" for="email">Alamat Email / Nama Pengguna</label>
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] text-slate-600 font-bold uppercase tracking-wider" for="email">Alamat Email / Nama Pengguna</label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                <span class="material-symbols-outlined text-on-surface-variant text-[22px]">mail</span>
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <span class="material-symbols-outlined text-[18px]">mail</span>
                             </div>
-                            <input class="block w-full pl-12 pr-4 py-4 bg-[#f1f5f9] border border-outline-variant/40 rounded-2xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-base text-base shadow-sm" 
+                            <input class="block w-full pl-10 pr-3.5 py-2.5 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-xl text-slate-800 text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20 focus:border-[#2563eb] transition-all font-medium placeholder-slate-400" 
                                    id="email" 
                                    name="email" 
                                    placeholder="nama@telkom.co.id" 
@@ -267,53 +267,47 @@
                     </div>
 
                     <!-- Password Field -->
-                    <div class="space-y-2">
+                    <div class="space-y-1.5">
                         <div class="flex items-center justify-between">
-                            <label class="block font-sans text-xs sm:text-sm text-on-surface-variant font-bold uppercase tracking-wider" for="password">Kata Sandi</label>
-                            <a class="font-body-sm text-sm text-primary hover:text-primary-fixed-dim transition-colors font-semibold" href="#" onclick="alert('Silakan hubungi Administrator Infranexia untuk reset akun.'); return false;">Lupa Kata Sandi?</a>
+                            <label class="block text-[11px] text-slate-600 font-bold uppercase tracking-wider" for="password">Kata Sandi</label>
+                            <a class="text-xs text-[#2563eb] hover:underline font-semibold" href="#" onclick="alert('Silakan hubungi Administrator Infranexia untuk reset akun.'); return false;">Lupa Kata Sandi?</a>
                         </div>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                <span class="material-symbols-outlined text-on-surface-variant text-[22px]">lock</span>
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <span class="material-symbols-outlined text-[18px]">lock</span>
                             </div>
-                            <input class="block w-full pl-12 pr-12 py-4 bg-[#f1f5f9] border border-outline-variant/40 rounded-2xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-base text-base shadow-sm" 
+                            <input class="block w-full pl-10 pr-10 py-2.5 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-xl text-slate-800 text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20 focus:border-[#2563eb] transition-all font-medium placeholder-slate-400" 
                                    id="password" 
                                    name="password" 
                                    placeholder="••••••••" 
                                    required 
                                    type="password"
                                    autocomplete="current-password">
-                            <div id="toggle-password" class="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer text-on-surface-variant hover:text-on-surface transition-colors" title="Tampilkan/sembunyikan kata sandi">
-                                <span class="material-symbols-outlined text-[22px]" id="password-icon">visibility_off</span>
+                            <div id="toggle-password" class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-slate-400 hover:text-slate-600 transition-colors" title="Tampilkan/sembunyikan kata sandi">
+                                <span class="material-symbols-outlined text-[18px]" id="password-icon">visibility_off</span>
                             </div>
                         </div>
                     </div>
 
                     <!-- Remember Me -->
-                    <div class="flex items-center pt-1">
-                        <input class="h-4.5 w-4.5 text-primary focus:ring-primary border-outline-variant rounded-md cursor-pointer" id="remember-me" name="remember-me" type="checkbox">
-                        <label class="ml-2.5 block font-body-base text-sm sm:text-base text-on-surface-variant cursor-pointer" for="remember-me">
+                    <div class="flex items-center pt-0.5">
+                        <input class="h-4 w-4 text-[#2563eb] focus:ring-[#2563eb]/30 border-slate-300 rounded cursor-pointer" id="remember-me" name="remember-me" type="checkbox">
+                        <label class="ml-2 block text-xs text-slate-600 cursor-pointer font-medium" for="remember-me">
                             Ingat Saya
                         </label>
                     </div>
 
                     <!-- Submit Button -->
-                    <div class="pt-2">
-                        <button class="w-full flex justify-center items-center gap-2 py-4 px-6 border border-transparent rounded-2xl shadow-md font-title-md text-base sm:text-lg font-bold text-white bg-primary hover:bg-surface-tint active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-all duration-200 cursor-pointer" type="submit">
+                    <div class="pt-1.5">
+                        <button class="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-xl shadow-sm text-xs sm:text-sm font-bold text-white bg-[#2563eb] hover:bg-blue-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#2563eb] transition-all duration-150 cursor-pointer" type="submit">
                             <span>Masuk</span>
-                            <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+                            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
                         </button>
                     </div>
                 </form>
 
-                <!-- Divider -->
-                <div class="mt-10 mb-8 relative">
-                    <div class="absolute inset-0 flex items-center">
-                        <div class="w-full border-t border-slate-200"></div>
-                    </div>
-                </div>
-
-                <div class="text-center text-xs sm:text-sm text-on-surface-variant opacity-75 pt-2">
+                <!-- Footer Copyright -->
+                <div class="text-center text-[11px] text-slate-400 mt-6 pt-4 border-t border-slate-100">
                     &copy; 2026 Infranexia - Telkom Indonesia. Seluruh hak cipta dilindungi.
                 </div>
             </div>

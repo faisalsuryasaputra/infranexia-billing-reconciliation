@@ -13,20 +13,37 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message = "Silakan login untuk mengakses halaman ini."
 
 # Configure SQLAlchemy
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 basedir = os.path.abspath(os.path.dirname(__file__))
 
-# Read from DATABASE_URL environment variable if deployed with Docker, else use local SQLite
+# Read from DATABASE_URL environment variable if deployed with Docker/Supabase, else use local SQLite
 db_url = os.environ.get('DATABASE_URL')
-if not db_url:
+if db_url:
+    if db_url.startswith('postgres://'):
+        db_url = db_url.replace('postgres://', 'postgresql://', 1)
+else:
     db_path = os.path.join(basedir, 'data', 'infranexia.db')
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
     db_url = f'sqlite:///{db_path}'
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 280,
+    'pool_timeout': 30,
+}
 
 db.init_app(app)
 migrate.init_app(app, db)
+
+with app.app_context():
+    db.create_all()
 
 # Import models so they are registered with SQLAlchemy
 from infrastructure.models import User
