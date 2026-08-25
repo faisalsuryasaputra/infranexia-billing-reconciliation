@@ -2207,9 +2207,27 @@ document.addEventListener('DOMContentLoaded', () => {
             if (docgenSuccessCard) docgenSuccessCard.classList.add('hidden');
             btnGenerateBa.disabled = true;
             btnGenerateBa.innerHTML = `
-                <span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span>
-                <span>Membuat BA (Word & PDF)...</span>
+                <span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full mr-1.5"></span>
+                <span>Sedang Membuat BA (Word & PDF)...</span>
             `;
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Membuat Berita Acara...',
+                    html: `
+                        <div class="py-2 text-center">
+                            <p class="text-xs text-slate-600 mb-2">Sedang merakit dokumen Microsoft Word (.docx) dan mengonversi ke PDF untuk <b>${selectedOlos.length || 'semua'} Mitra OLO</b>.</p>
+                            <p class="text-[11px] text-slate-400">Proses konversi dokumen membutuhkan waktu beberapa saat. Mohon tunggu...</p>
+                        </div>
+                    `,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+            }
 
             try {
                 const response = await fetch('/api/generate-ba', {
@@ -2233,6 +2251,31 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
 
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berita Acara Berhasil Dibuat!',
+                        html: `
+                            <div class="text-center py-2">
+                                <p class="text-xs text-slate-700 mb-2">Seluruh dokumen Word (.docx) & PDF telah selesai dibuat dan dikompresi ke dalam arsip ZIP.</p>
+                                <p class="text-[11px] font-mono text-slate-500 bg-slate-100 py-1.5 px-3 rounded-lg inline-block">${result.filename || 'BA_TIF4_Selected.zip'}</p>
+                            </div>
+                        `,
+                        confirmButtonText: '<span class="flex items-center gap-1.5 justify-center"><span class="material-symbols-outlined text-sm">download</span> Unduh File ZIP Sekarang</span>',
+                        confirmButtonColor: '#2563eb',
+                        showCancelButton: true,
+                        cancelButtonText: 'Tutup',
+                        customClass: {
+                            confirmButton: 'rounded-xl text-xs font-semibold px-4 py-2.5',
+                            cancelButton: 'rounded-xl text-xs font-medium px-4 py-2.5'
+                        }
+                    }).then((swalRes) => {
+                        if (swalRes.isConfirmed && result.download_url) {
+                            window.location.href = result.download_url;
+                        }
+                    });
+                }
+
                 // Otomatis unduh file ZIP
                 if (result.download_url) {
                     const tempDownload = document.createElement('a');
@@ -2245,6 +2288,17 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (err) {
                 if (docgenLoadingCard) docgenLoadingCard.classList.add('hidden');
                 showError(err.message);
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Membuat Berita Acara',
+                        text: err.message,
+                        confirmButtonColor: '#2563eb',
+                        customClass: {
+                            confirmButton: 'rounded-xl text-xs font-semibold px-4 py-2.5'
+                        }
+                    });
+                }
             } finally {
                 btnGenerateBa.disabled = false;
                 btnGenerateBa.innerHTML = `
