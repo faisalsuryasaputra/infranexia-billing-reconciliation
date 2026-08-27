@@ -55,6 +55,7 @@
     white-space: nowrap;
     word-wrap: normal;
     direction: ltr;
+    font-feature-settings: 'liga';
     -webkit-font-feature-settings: 'liga';
     -webkit-font-smoothing: antialiased;
     vertical-align: middle;
@@ -2421,6 +2422,8 @@ h1, h2, h3, h4, h5 {
 .search-icon {
     position: absolute;
     left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 18px;
     height: 18px;
     color: #94a3b8;
@@ -2429,10 +2432,10 @@ h1, h2, h3, h4, h5 {
 
 .search-input {
     width: 100%;
-    padding: 0.65rem 2.25rem 0.65rem 2.5rem;
+    padding: 0.65rem 2.25rem 0.65rem 2.75rem !important;
     border: 1px solid #cbd5e1;
     border-radius: 999px;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     color: var(--text-title);
     background: #ffffff;
     outline: none;
@@ -2447,6 +2450,8 @@ h1, h2, h3, h4, h5 {
 .btn-clear-search {
     position: absolute;
     right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
     background: #e2e8f0;
     color: #475569;
     border: none;
@@ -2486,7 +2491,7 @@ h1, h2, h3, h4, h5 {
 }
 
 .filter-select {
-    padding: 0.55rem 0.9rem;
+    padding: 0.55rem 2.25rem 0.55rem 1rem !important;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     background: #ffffff;
@@ -2494,12 +2499,18 @@ h1, h2, h3, h4, h5 {
     color: var(--text-title);
     outline: none;
     cursor: pointer;
+    min-width: 140px;
     transition: border-color 0.2s ease;
 }
 
 .filter-select:focus {
     border-color: var(--primary-color);
     box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+/* Global Select padding fix so chevron arrow never overlaps option text */
+select {
+    padding-right: 2.25rem !important;
 }
 
 /* Smooth Micro-animations & Transitions */

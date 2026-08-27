@@ -47,4 +47,6 @@ Thumbs.db
 *.csv
 
 data/*.db
-
+scratch/
+backups/
+static/history/*.zip
