@@ -680,10 +680,24 @@ class ReconciliationService:
                 except Exception as e:
                     print(f"Gagal generate doc untuk OLO {olo}: {e}")
 
-        # Kemas seluruh dokumen yang terbuat ke dalam ZIP
-        zip_filename = "BA_TIF4_Selected.zip"
+        # Kemas seluruh dokumen yang terbuat ke dalam ZIP (Excel Hasil Olah + Word + PDF)
+        base_name = os.path.splitext(os.path.basename(excel_path))[0]
+        if base_name and base_name not in ["BA_TIF4_Selected", "Hasil_TIF4_Olah"]:
+            clean_name = base_name.replace("Hasil_TIF4_", "").replace("Hasil_Rekon_TIF4_", "")
+            zip_filename = f"Paket_BA_{clean_name}.zip"
+        else:
+            zip_filename = "BA_TIF4_Selected.zip"
+
         zip_out_path = os.path.join(out_dir, zip_filename)
         with zipfile.ZipFile(zip_out_path, "w") as zf:
+            # 1. Masukkan file Excel Hasil Olah ke dalam ZIP
+            if target_xlsx and os.path.exists(target_xlsx):
+                excel_arcname = os.path.basename(target_xlsx)
+                if excel_arcname.startswith("ba_input_") or excel_arcname.startswith("raw_"):
+                    excel_arcname = "Hasil_TIF4_Olah.xlsx"
+                zf.write(target_xlsx, excel_arcname)
+
+            # 2. Masukkan seluruh dokumen Word (.docx) & PDF (.pdf)
             for fpath in docs_generated:
                 if os.path.exists(fpath):
                     zf.write(fpath, os.path.basename(fpath))

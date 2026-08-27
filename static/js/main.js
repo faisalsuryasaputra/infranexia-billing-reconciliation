@@ -277,10 +277,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuAutomation = document.getElementById('menu-automation');
     const menuDocgen = document.getElementById('menu-docgen');
     const menuHistory = document.getElementById('menu-history');
+    const menuOloMaster = document.getElementById('menu-olo-master');
+    const menuTemplateBa = document.getElementById('menu-template-ba');
     const viewDashboard = document.getElementById('view-dashboard');
     const viewAutomation = document.getElementById('view-automation');
     const viewDocgen = document.getElementById('view-docgen');
     const viewHistory = document.getElementById('view-history');
+    const viewOloMaster = document.getElementById('view-olo-master');
+    const viewTemplateBa = document.getElementById('view-template-ba');
     const historyTableBody = document.getElementById('history-table-body');
     const historyEmptyState = document.getElementById('history-empty-state');
 
@@ -310,6 +314,8 @@ document.addEventListener('DOMContentLoaded', () => {
         el.classList.remove('active-view');
         el.classList.add('hidden');
         el.style.display = 'none';
+        el.style.visibility = 'hidden';
+        el.style.opacity = '0';
     }
 
     function switchView(targetMenu, targetView) {
@@ -319,7 +325,9 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('menu-dashboard') || menuDashboard,
             document.getElementById('menu-automation') || menuAutomation,
             document.getElementById('menu-docgen') || menuDocgen,
-            document.getElementById('menu-history') || menuHistory
+            document.getElementById('menu-history') || menuHistory,
+            document.getElementById('menu-olo-master') || menuOloMaster,
+            document.getElementById('menu-template-ba') || menuTemplateBa
         ];
 
         // Reset all navigation items to default inactive styling
@@ -329,9 +337,17 @@ document.addEventListener('DOMContentLoaded', () => {
             m.classList.add('text-on-surface-variant', 'hover:bg-surface-variant', 'font-medium');
         });
 
-        // Hide ALL 4 views completely first
-        [viewDashboard, viewAutomation, viewDocgen, viewHistory].forEach(v => {
-            hideEl(v);
+        // Hide ALL 6 views completely first
+        const allViews = [
+            document.getElementById('view-dashboard') || viewDashboard,
+            document.getElementById('view-automation') || viewAutomation,
+            document.getElementById('view-docgen') || viewDocgen,
+            document.getElementById('view-history') || viewHistory,
+            document.getElementById('view-olo-master') || viewOloMaster,
+            document.getElementById('view-template-ba') || viewTemplateBa
+        ];
+        allViews.forEach(v => {
+            if (v) hideEl(v);
         });
 
         // Set active blue highlight on the clicked menu item
@@ -364,6 +380,12 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (menuId === 'menu-history') {
                 topbarTitle.textContent = 'History Hasil Pengolahan';
                 topbarSub.textContent = 'Arsip & log pemrosesan rekonsiliasi TIF-4 sebelumnya';
+            } else if (menuId === 'menu-olo-master') {
+                topbarTitle.textContent = 'Kelola Master Data Mitra OLO';
+                topbarSub.textContent = 'Atur Area operasional, nomor kontrak BA, rekening, serta penanggung jawab mitra';
+            } else if (menuId === 'menu-template-ba') {
+                topbarTitle.textContent = 'Kelola Template Berita Acara';
+                topbarSub.textContent = 'Unggah template Word BA (.docx) serta atur pejabat penandatangan Pihak I & Pihak II';
             }
         }
 
@@ -377,10 +399,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const mAuto    = document.getElementById('menu-automation');
         const mDoc     = document.getElementById('menu-docgen');
         const mHist    = document.getElementById('menu-history');
+        const mOlo     = document.getElementById('menu-olo-master');
+        const mTemp    = document.getElementById('menu-template-ba');
         const vDash    = document.getElementById('view-dashboard');
         const vAuto    = document.getElementById('view-automation');
         const vDoc     = document.getElementById('view-docgen');
         const vHist    = document.getElementById('view-history');
+        const vOlo     = document.getElementById('view-olo-master');
+        const vTemp    = document.getElementById('view-template-ba');
 
         if (viewName === 'dashboard') {
             switchView(mDash || menuDashboard, vDash || viewDashboard);
@@ -393,6 +419,15 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (viewName === 'history') {
             switchView(mHist || menuHistory, vHist || viewHistory);
             loadHistory();
+        } else if (viewName === 'olo-master' || viewName === 'olo') {
+            switchView(mOlo, vOlo);
+            loadMasterOlos();
+        } else if (viewName === 'template-ba' || viewName === 'templates') {
+            switchView(mTemp, vTemp);
+            loadPihak1Config();
+            populateOloDropdownForTemplates();
+            populatePihak2QuickOloDropdown();
+            loadBaTemplates();
         }
     };
 
@@ -749,18 +784,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         pointHoverRadius: 8,
                         tension: 0.35,
                         fill: true
-                    },
-                    {
-                        label: 'Total Billing Awal',
-                        data: dataMentah,
-                        borderColor: '#94a3b8',
-                        backgroundColor: 'transparent',
-                        borderWidth: 2,
-                        borderDash: [5, 5],
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
-                        tension: 0.35,
-                        fill: false
                     }
                 ]
             },
@@ -892,25 +915,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     {
                         label: 'Layanan Existing',
                         data: exData,
-                        backgroundColor: '#1e293b',
+                        backgroundColor: '#1e3a8a', // Dark Navy
                         borderRadius: 6
                     },
                     {
                         label: 'Penambahan Baru',
                         data: aoData,
-                        backgroundColor: '#2563eb',
+                        backgroundColor: '#2563eb', // Primary Blue
                         borderRadius: 6
                     },
                     {
                         label: 'Upgrade',
                         data: upData,
-                        backgroundColor: '#3b82f6',
+                        backgroundColor: '#60a5fa', // Light Blue
                         borderRadius: 6
                     },
                     {
                         label: 'Downgrade',
                         data: dwData,
-                        backgroundColor: '#f59e0b',
+                        backgroundColor: '#dc2626', // Red (from logo)
                         borderRadius: 6
                     }
                 ]
@@ -1552,10 +1575,13 @@ document.addEventListener('DOMContentLoaded', () => {
             sumDrop += drop;
             sumBilling += billingEst;
 
-            const isKalimantan = (o.area || 'KALIMANTAN').toUpperCase() === 'KALIMANTAN';
-            const areaDot = isKalimantan 
-                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100/90 text-slate-700 border border-slate-200"><span class="w-2 h-2 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`
-                : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100/90 text-slate-700 border border-slate-200"><span class="w-2 h-2 rounded-full bg-indigo-500"></span> KTI</span>`;
+            const areaVal = (o.area || '-').toUpperCase().trim();
+            let areaDot = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Belum Diset</span>`;
+            if (areaVal === 'KALIMANTAN') {
+                areaDot = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100/90 text-slate-700 border border-slate-200"><span class="w-2 h-2 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`;
+            } else if (areaVal === 'KTI') {
+                areaDot = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100/90 text-slate-700 border border-slate-200"><span class="w-2 h-2 rounded-full bg-indigo-500"></span> KTI</span>`;
+            }
 
             tr.innerHTML = `
                 <td class="py-3 px-3 font-mono-data text-xs text-on-surface-variant font-medium">${idx + 1}</td>
@@ -2257,7 +2283,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         title: 'Berita Acara Berhasil Dibuat!',
                         html: `
                             <div class="text-center py-2">
-                                <p class="text-xs text-slate-700 mb-2">Seluruh dokumen Word (.docx) & PDF telah selesai dibuat dan dikompresi ke dalam arsip ZIP.</p>
+                                <p class="text-xs text-slate-700 mb-2">Seluruh paket bundling (Excel Hasil Olah, Dokumen Word .docx & PDF) telah selesai dibuat dan dikompresi ke dalam arsip ZIP.</p>
                                 <p class="text-[11px] font-mono text-slate-500 bg-slate-100 py-1.5 px-3 rounded-lg inline-block">${result.filename || 'BA_TIF4_Selected.zip'}</p>
                             </div>
                         `,
@@ -2310,11 +2336,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Set initial view state
-    hideEl(viewAutomation);
-    hideEl(viewDocgen);
-    hideEl(viewHistory);
+    [viewAutomation, viewDocgen, viewHistory, viewOloMaster, viewTemplateBa].forEach(v => {
+        if (v) hideEl(v);
+    });
     showEl(viewDashboard);
-    if (menuDashboard) menuDashboard.classList.add('active');
+    if (menuDashboard) menuDashboard.classList.add('active', 'bg-[#2563eb]', 'text-white', 'font-bold', 'shadow-sm');
     console.log('[init] viewDashboard display=', viewDashboard ? viewDashboard.style.display : 'null');
 });
 
@@ -2324,19 +2350,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
 let globalMasterOlos = [];
 
-window.openOloMasterModal = async function() {
-    const modal = document.getElementById('olo-master-modal');
-    if (modal) {
-        modal.style.display = 'flex';
-        await loadMasterOlos();
+window.openOloMasterModal = function() {
+    if (typeof switchInfranexiaView === 'function') {
+        switchInfranexiaView('olo-master');
     }
 };
 
 window.closeOloMasterModal = function() {
-    const modal = document.getElementById('olo-master-modal');
-    if (modal) {
-        modal.style.display = 'none';
+    if (typeof switchInfranexiaView === 'function') {
+        switchInfranexiaView('dashboard');
     }
+};
+
+window.handleResetOloForm = function() {
+    const form = document.getElementById('form-add-olo');
+    if (form) form.reset();
+    const origNameEl = document.getElementById('olo-form-original-name');
+    if (origNameEl) origNameEl.value = '';
+    const nameEl = document.getElementById('olo-form-name');
+    if (nameEl) nameEl.focus();
 };
 
 async function loadMasterOlos() {
@@ -2371,12 +2403,14 @@ async function loadMasterOlos() {
 function renderMasterOloTable(olos) {
     const tbody = document.getElementById('olo-master-table-body');
     const countSpan = document.getElementById('olo-master-count');
+    const countBadge = document.getElementById('olo-master-count-badge');
     if (countSpan) countSpan.textContent = olos.length;
+    if (countBadge) countBadge.textContent = `${olos.length} Mitra Terdaftar`;
     if (!tbody) return;
 
     tbody.innerHTML = '';
     if (!olos || olos.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 1.5rem;">Belum ada data OLO master.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada data OLO master.</td></tr>';
         return;
     }
 
@@ -2391,33 +2425,34 @@ function renderMasterOloTable(olos) {
 
     sortedOlos.forEach(item => {
         const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition-colors';
         const areaVal = (item.area || '-').toUpperCase();
         const isPending = areaVal === '-' || item.status === 'PENDING_REVIEW';
         
-        let areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-amber-800 bg-amber-50/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Belum Ditentukan</span>`;
+        let areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Belum Diset</span>`;
         if (areaVal === 'KALIMANTAN') {
-            areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100/80"><span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`;
+            areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`;
         } else if (areaVal === 'KTI') {
-            areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100/80"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> KTI</span>`;
+            areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> KTI</span>`;
         }
 
-        const editBtnStyle = isPending
-            ? 'background: #2563eb; border: 1px solid #2563eb; color: #ffffff; padding: 0.3rem 0.75rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-right: 4px; box-shadow: 0 1px 2px rgba(37,99,235,0.2);'
-            : 'background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; padding: 0.3rem 0.75rem; border-radius: 6px; font-size: 0.75rem; font-weight: 500; cursor: pointer; margin-right: 4px;';
+        const editBtnClass = isPending
+            ? 'px-3 py-1 bg-[#2563eb] text-white hover:bg-blue-700 text-xs font-semibold rounded-lg shadow-sm transition-all'
+            : 'px-3 py-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg shadow-sm transition-all';
         
         tr.innerHTML = `
-            <td>
-                <strong style="color: #0f172a;">${item.name || '-'}</strong>
-                ${isPending ? '<span class="inline-block ml-2 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100/80 text-amber-800 border border-amber-300/40">PERLU REVIEW</span>' : ''}
+            <td class="py-3 px-4 font-semibold text-slate-800">
+                ${item.name || '-'}
+                ${isPending ? '<span class="inline-block ml-2 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">PERLU REVIEW</span>' : ''}
             </td>
-            <td style="text-align: center;">
+            <td class="py-3 px-4 text-center">
                 ${areaPill}
             </td>
-            <td style="font-size: 0.82rem; color: #475569;">${item.kontrak || '-'}</td>
-            <td style="font-size: 0.82rem; color: #475569;">${item.account || '-'}</td>
-            <td style="text-align: center;">
-                <button type="button" onclick="handleEditOlo('${item.name}')" style="${editBtnStyle}">${isPending ? 'Review & Edit' : 'Edit'}</button>
-                <button type="button" onclick="handleDeleteOlo('${item.name}')" style="background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 0.3rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer;" onmouseover="this.style.color='#ef4444'; this.style.background='#fef2f2';" onmouseout="this.style.color='#94a3b8'; this.style.background='transparent';">Hapus</button>
+            <td class="py-3 px-4 text-xs font-mono text-slate-600">${item.kontrak || '-'}</td>
+            <td class="py-3 px-4 text-xs font-mono text-slate-600">${item.account || '-'}</td>
+            <td class="py-3 px-4 text-center space-x-1.5">
+                <button type="button" onclick="handleEditOlo('${item.name}')" class="${editBtnClass}">${isPending ? 'Review & Edit' : 'Edit'}</button>
+                <button type="button" onclick="handleDeleteOlo('${item.name}')" class="px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">Hapus</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -2552,21 +2587,15 @@ window.handleDeleteOlo = async function(oloName) {
 
 let globalBaTemplates = [];
 
-window.openBaTemplateModal = async function() {
-    const modal = document.getElementById('ba-template-modal');
-    if (modal) {
-        modal.style.display = 'flex';
-        await loadPihak1Config();
-        await populateOloDropdownForTemplates();
-        await populatePihak2QuickOloDropdown();
-        await loadBaTemplates();
+window.openBaTemplateModal = function() {
+    if (typeof switchInfranexiaView === 'function') {
+        switchInfranexiaView('template-ba');
     }
 };
 
 window.closeBaTemplateModal = function() {
-    const modal = document.getElementById('ba-template-modal');
-    if (modal) {
-        modal.style.display = 'none';
+    if (typeof switchInfranexiaView === 'function') {
+        switchInfranexiaView('dashboard');
     }
 };
 
@@ -2756,42 +2785,50 @@ async function loadBaTemplates() {
 function renderBaTemplateTable(templates) {
     const tbody = document.getElementById('ba-template-table-body');
     const countSpan = document.getElementById('ba-template-count');
+    const countBadge = document.getElementById('ba-template-count-badge');
     if (countSpan) countSpan.textContent = templates.length;
+    if (countBadge) countBadge.textContent = `${templates.length} Template Terpasang`;
     if (!tbody) return;
 
     tbody.innerHTML = '';
     if (!templates || templates.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 1.5rem;">Belum ada template Word BA yang diunggah.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada template Word BA yang diunggah.</td></tr>';
         return;
     }
 
     templates.forEach(item => {
         const tr = document.createElement('tr');
         const isMaster = item.filename === 'MASTER_BA_TEMPLATE.docx';
+        tr.className = isMaster ? 'bg-blue-50/40 hover:bg-blue-50/70 transition-colors' : 'hover:bg-slate-50/80 transition-colors';
 
         if (isMaster) {
-            tr.style.background = '#f8fafc';
             tr.innerHTML = `
-                <td>
-                    <strong style="color: #0f172a; font-weight: 700; letter-spacing: 0.5px;">UNIVERSAL MASTER TEMPLATE</strong>
-                    <span style="display: block; font-size: 0.72rem; color: #64748b; margin-top: 2px;">Fallback otomatis untuk seluruh OLO Baru</span>
+                <td class="py-3 px-4">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                        <span class="material-symbols-outlined text-xs">auto_awesome</span> MASTER TEMPLATE
+                    </span>
+                    <span class="block text-[11px] text-slate-500 mt-1">Fallback otomatis untuk seluruh OLO Baru</span>
                 </td>
-                <td style="font-size: 0.82rem; color: #475569; font-family: monospace; font-weight: 600;">${item.filename}</td>
-                <td style="text-align: center; font-size: 0.82rem; color: #475569;">${item.size_kb} KB</td>
-                <td style="text-align: center; font-size: 0.82rem; color: #64748b;">${item.updated_at}</td>
-                <td style="text-align: center;">
-                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download style="background: #334155; border: none; color: #ffffff; padding: 0.3rem 0.75rem; border-radius: 6px; font-size: 0.75rem; text-decoration: none; font-weight: 600; display: inline-block; transition: background 0.2s;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='#334155'">Unduh Master</a>
+                <td class="py-3 px-4 text-xs font-mono text-slate-700 font-semibold">${item.filename}</td>
+                <td class="py-3 px-4 text-center text-xs text-slate-600">${item.size_kb} KB</td>
+                <td class="py-3 px-4 text-center text-xs text-slate-500">${item.updated_at}</td>
+                <td class="py-3 px-4 text-center">
+                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="inline-flex items-center gap-1 px-3 py-1 bg-[#2563eb] text-white hover:bg-blue-700 text-xs font-semibold rounded-lg shadow-sm transition-all">
+                        <span class="material-symbols-outlined text-xs">download</span> Unduh Master
+                    </a>
                 </td>
             `;
         } else {
             tr.innerHTML = `
-                <td><strong style="color: #1e293b;">${item.olo || item.alias}</strong></td>
-                <td style="font-size: 0.82rem; color: #475569; font-family: monospace;">${item.filename}</td>
-                <td style="text-align: center; font-size: 0.82rem; color: #475569;">${item.size_kb} KB</td>
-                <td style="text-align: center; font-size: 0.82rem; color: #64748b;">${item.updated_at}</td>
-                <td style="text-align: center;">
-                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download style="background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 500; text-decoration: none; margin-right: 4px; display: inline-block; transition: all 0.2s;" onmouseover="this.style.background='#f8fafc'; this.style.borderColor='#cbd5e1'" onmouseout="this.style.background='#ffffff'; this.style.borderColor='#e2e8f0'">Unduh</a>
-                    <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" style="background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.color='#ef4444'; this.style.background='#fef2f2';" onmouseout="this.style.color='#94a3b8'; this.style.background='transparent';">Hapus</button>
+                <td class="py-3 px-4 font-semibold text-slate-800">${item.olo || item.alias}</td>
+                <td class="py-3 px-4 text-xs font-mono text-slate-600">${item.filename}</td>
+                <td class="py-3 px-4 text-center text-xs text-slate-600">${item.size_kb} KB</td>
+                <td class="py-3 px-4 text-center text-xs text-slate-500">${item.updated_at}</td>
+                <td class="py-3 px-4 text-center space-x-1.5">
+                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg shadow-sm transition-all">
+                        <span class="material-symbols-outlined text-xs">download</span> Unduh
+                    </a>
+                    <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" class="px-2 py-1 text-xs font-medium text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">Hapus</button>
                 </td>
             `;
         }
