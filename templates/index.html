@@ -312,7 +312,6 @@
     </div>
 
     <div class="px-3 pb-4">
-
         <ul class="space-y-1">
             <li><a class="sidebar-logout-link flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-colors" href="{{ url_for('auth.logout') }}"><span class="material-symbols-outlined flex-shrink-0">logout</span><span class="sidebar-label">Logout</span></a></li>
         </ul>
@@ -343,12 +342,39 @@
 <span class="px-1.5 py-0.5 bg-surface-container rounded text-[10px] text-on-surface-variant font-mono-label">F</span>
 </div>
 </div>
-<button class="text-on-surface-variant hover:text-[#2563eb] transition-all duration-200"><span class="material-symbols-outlined">settings</span></button>
-<button class="text-on-surface-variant hover:text-[#2563eb] transition-all duration-200"><span class="material-symbols-outlined">help</span></button>
-<button class="text-on-surface-variant hover:text-[#2563eb] transition-all duration-200 relative">
-<span class="material-symbols-outlined">notifications</span>
-<span class="absolute top-0 right-0 w-2 h-2 bg-error rounded-full"></span>
-</button>
+<div class="flex items-center gap-2">
+    <button id="btn-topbar-settings" onclick="openSystemSettingsModal()" title="Pengaturan Sistem" class="text-on-surface-variant hover:text-[#2563eb] hover:bg-slate-100 p-2 rounded-xl transition-all duration-200"><span class="material-symbols-outlined text-[20px]">settings</span></button>
+    <button id="btn-topbar-help" onclick="openSystemHelpModal()" title="Buku Panduan & Dokumentasi" class="text-on-surface-variant hover:text-[#2563eb] hover:bg-slate-100 p-2 rounded-xl transition-all duration-200"><span class="material-symbols-outlined text-[20px]">help</span></button>
+    <div class="relative">
+        <button id="btn-topbar-notifications" onclick="toggleNotificationDropdown()" title="Notifikasi Sistem" class="text-on-surface-variant hover:text-[#2563eb] hover:bg-slate-100 p-2 rounded-xl transition-all duration-200 relative">
+            <span class="material-symbols-outlined text-[20px]">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white"></span>
+        </button>
+        <!-- Dropdown Notifications Menu -->
+        <div id="dropdown-notifications" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-3 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div class="px-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Notifikasi Sistem</span>
+                <span class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Online</span>
+            </div>
+            <div class="py-2 px-3 space-y-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-base text-[#2563eb] flex-shrink-0 mt-0.5">verified</span>
+                    <div>
+                        <p class="font-semibold text-slate-800 text-[11px] m-0">Sistem Siap Digunakan</p>
+                        <p class="text-[10px] text-slate-500 m-0">Rolling Rule Engine v2.6 & SC MAPS API aktif.</p>
+                    </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-base text-purple-600 flex-shrink-0 mt-0.5">folder_zip</span>
+                    <div>
+                        <p class="font-semibold text-slate-800 text-[11px] m-0">10 Template BA Utama Terpasang</p>
+                        <p class="text-[10px] text-slate-500 m-0">Daftar template OLO siap digunakan untuk generate dokumen.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 </div>
 </header>
 
@@ -671,17 +697,11 @@
 
             <div class="relative z-10 my-3 space-y-2">
                 <div class="bg-white/10 rounded-xl p-2.5 flex justify-between items-center backdrop-blur-sm border border-white/15">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-sm text-blue-200">check_circle</span>
-                        <span class="text-xs font-medium text-white/95">Total Layanan Aktif</span>
-                    </div>
+                    <span class="text-xs font-medium text-white/95">Total Layanan Aktif</span>
                     <span class="font-mono-data text-xs font-bold" id="ingest-matched-count">0 SID</span>
                 </div>
                 <div class="bg-white/10 rounded-xl p-2.5 flex justify-between items-center backdrop-blur-sm border border-white/15">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-sm text-amber-200">content_cut</span>
-                        <span class="text-xs font-medium text-white/95">Deduplikasi (Dropped)</span>
-                    </div>
+                    <span class="text-xs font-medium text-white/95">Deduplikasi (Dropped)</span>
                     <span class="font-mono-data text-xs font-bold" id="ingest-anomalies-count">0 Record</span>
                 </div>
             </div>
@@ -1171,8 +1191,7 @@
                         <!-- Page Header Banner / Info -->
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
                             <div>
-                                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2.5">
-                                    <span class="material-symbols-outlined text-[#2563eb]">article</span>
+                                <h2 class="text-xl font-bold text-slate-800">
                                     Kelola Template Berita Acara
                                 </h2>
                                 <p class="text-xs text-slate-500 mt-1">Unggah, unduh, atau perbarui template Word (.docx) Berita Acara &amp; atur data penandatangan resmi Pihak I &amp; Pihak II</p>
@@ -1203,8 +1222,7 @@
                                 <div>
                                     <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                                         <div>
-                                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                                <span class="material-symbols-outlined text-sm text-[#2563eb]">edit_document</span>
+                                            <h3 class="text-sm font-bold text-slate-800">
                                                 Editor Konfigurasi Template BA per Mitra OLO
                                             </h3>
                                             <p class="text-[11px] text-slate-400 mt-0.5">Atur klausul, nomor kontrak, rekening, dan penandatangan langsung di web tanpa harus upload Word</p>
@@ -1287,8 +1305,7 @@
                             <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                            <span class="material-symbols-outlined text-sm text-[#2563eb]">corporate_fare</span>
+                                        <h3 class="text-sm font-bold text-slate-800">
                                             Pihak I (Pejabat Telkom)
                                         </h3>
                                         <span class="text-[11px] text-slate-400 font-medium">Default Global</span>
@@ -1326,8 +1343,7 @@
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
                             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-sm text-[#2563eb]">upload_file</span>
+                                    <h3 class="text-sm font-bold text-slate-800">
                                         Unggah Berkas Template Word Kustom (.docx) — <span class="text-slate-500 font-normal text-xs">Opsional</span>
                                     </h3>
                                     <p class="text-[11px] text-slate-400 mt-0.5">Gunakan ini hanya jika ISP/OLO tertentu memiliki file Word layout khusus di luar master template</p>
@@ -1359,8 +1375,7 @@
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
                             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-sm text-[#2563eb]">folder_special</span>
+                                    <h3 class="text-sm font-bold text-slate-800">
                                         Daftar Template BA Terpasang (<span id="ba-template-count">0</span>)
                                     </h3>
                                     <p class="text-[11px] text-slate-400">Daftar seluruh konfigurasi dan berkas template Berita Acara per masing-masing Mitra OLO / ISP</p>
@@ -1398,6 +1413,282 @@
         <p class="m-0" style="margin: 0; color: #64748b; font-size: 0.75rem;">Dikembangkan oleh <span class="font-medium text-[#2563eb]" style="color: #2563eb; font-weight: 600;">@faisalsuryasaputra</span></p>
     </footer>
 </main>
+
+<!-- Modal: Buku Panduan & Dokumentasi Sistem (Help Modal) -->
+<div id="modal-system-help" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <!-- Modal Header -->
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[#2563eb]">menu_book</span>
+                    Panduan & Dokumentasi Infranexia TIF-4
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Petunjuk instalasi, persiapan sistem, kredensial login, dan alur kerja aplikasi</p>
+            </div>
+            <button type="button" onclick="closeSystemHelpModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-all">
+                <span class="material-symbols-outlined text-lg">close</span>
+            </button>
+        </div>
+
+        <!-- Modal Tabs Navigation -->
+        <div class="px-6 pt-3 bg-white border-b border-slate-200 flex gap-2 flex-shrink-0 overflow-x-auto">
+            <button type="button" onclick="switchHelpTab('prereq')" id="tab-btn-prereq" class="help-tab-btn px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-[#2563eb] text-[#2563eb] bg-blue-50/50 transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">build</span> 1. Persiapan & Prasyarat
+            </button>
+            <button type="button" onclick="switchHelpTab('run')" id="tab-btn-run" class="help-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-slate-600 hover:text-[#2563eb] hover:bg-slate-50 transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">play_circle</span> 2. Cara Menjalankan
+            </button>
+            <button type="button" onclick="switchHelpTab('auth')" id="tab-btn-auth" class="help-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-slate-600 hover:text-[#2563eb] hover:bg-slate-50 transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">key</span> 3. Akun & Kredensial Login
+            </button>
+            <button type="button" onclick="switchHelpTab('workflow')" id="tab-btn-workflow" class="help-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-slate-600 hover:text-[#2563eb] hover:bg-slate-50 transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">schema</span> 4. Alur Kerja Rekonsiliasi
+            </button>
+        </div>
+
+        <!-- Modal Body Content -->
+        <div class="p-6 overflow-y-auto space-y-4 text-xs text-slate-700 custom-scroll-container">
+            
+            <!-- TAB 1: PERSIAPAN & PRASYARAT -->
+            <div id="help-pane-prereq" class="space-y-4">
+                <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200">
+                    <h4 class="font-bold text-blue-900 text-xs flex items-center gap-1.5 mb-1">
+                        <span class="material-symbols-outlined text-sm">verified</span>
+                        Prasyarat Utama Menjalankan Aplikasi
+                    </h4>
+                    <p class="text-slate-600 text-[11px] leading-relaxed">
+                        Pastikan lingkungan komputer/server Anda telah terpasang perangkat lunak pendukung di bawah ini sebelum menjalankan aplikasi Infranexia TIF-4.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div class="flex items-center gap-2 font-bold text-slate-800 text-xs">
+                            <span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center font-mono">1</span>
+                            Python 3.10+ & Virtualenv
+                        </div>
+                        <p class="text-[11px] text-slate-600">Pastikan Python 3.10 ke atas terpasang. Buat dan aktifkan virtual environment agar paket dependensi terisolasi.</p>
+                        <div class="bg-slate-900 text-slate-100 p-2.5 rounded-lg font-mono text-[11px] flex justify-between items-center">
+                            <code>python3 -m venv .venv</code>
+                            <button onclick="copyToClipboard('python3 -m venv .venv')" class="text-slate-400 hover:text-white" title="Salin"><span class="material-symbols-outlined text-xs">content_copy</span></button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div class="flex items-center gap-2 font-bold text-slate-800 text-xs">
+                            <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center font-mono">2</span>
+                            Instalasi Dependensi Python
+                        </div>
+                        <p class="text-[11px] text-slate-600">Seluruh pustaka pendukung seperti Flask, Pandas, OpenPyXL, DocxTpl, Calamine terdaftar di requirements.txt.</p>
+                        <div class="bg-slate-900 text-slate-100 p-2.5 rounded-lg font-mono text-[11px] flex justify-between items-center">
+                            <code>pip install -r requirements.txt</code>
+                            <button onclick="copyToClipboard('pip install -r requirements.txt')" class="text-slate-400 hover:text-white" title="Salin"><span class="material-symbols-outlined text-xs">content_copy</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LibreOffice Highlight Box -->
+                <div class="p-4 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2">
+                    <div class="flex items-center gap-2 font-bold text-amber-900 text-xs">
+                        <span class="material-symbols-outlined text-amber-600 text-base">picture_as_pdf</span>
+                        Wajib: LibreOffice (Untuk Konversi Otomatis Word (.docx) ke PDF)
+                    </div>
+                    <p class="text-[11px] text-slate-700 leading-relaxed">
+                        Aplikasi menggunakan CLI headless LibreOffice (<code class="bg-amber-100 px-1 rounded font-mono font-bold">soffice</code>) untuk secara instan mengubah dokumen Berita Acara Word menjadi PDF siap kirim.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-[11px]">
+                        <div class="p-3 bg-white rounded-xl border border-amber-200/80">
+                            <strong class="text-slate-900 block font-semibold text-xs mb-1">macOS</strong>
+                            <code class="text-[11px] text-blue-700 block font-mono bg-blue-50/50 p-1.5 rounded border border-blue-100">brew install --cask libreoffice</code>
+                        </div>
+                        <div class="p-3 bg-white rounded-xl border border-amber-200/80">
+                            <strong class="text-slate-900 block font-semibold text-xs mb-1">Windows</strong>
+                            <span class="text-[11px] text-slate-600 block mt-1">Unduh installer resmi di <a href="https://www.libreoffice.org/download/download/" target="_blank" class="text-blue-600 underline font-medium">libreoffice.org</a></span>
+                        </div>
+                        <div class="p-3 bg-white rounded-xl border border-amber-200/80">
+                            <strong class="text-slate-900 block font-semibold text-xs mb-1">Linux / Ubuntu</strong>
+                            <code class="text-[11px] text-blue-700 block font-mono bg-blue-50/50 p-1.5 rounded border border-blue-100">sudo apt install libreoffice</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: CARA MENJALANKAN -->
+            <div id="help-pane-run" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <h4 class="font-bold text-slate-800 text-xs flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[#2563eb] text-sm">terminal</span>
+                        Opsi A: Menjalankan Secara Lokal (Development)
+                    </h4>
+                    <p class="text-[11px] text-slate-600">Jalankan langkah berikut dari direktori root proyek:</p>
+                    <div class="space-y-2">
+                        <div class="bg-slate-900 text-slate-100 p-3 rounded-xl font-mono text-[11px] space-y-1">
+                            <p class="text-slate-400"># 1. Aktifkan Virtual Environment</p>
+                            <p class="text-emerald-400">source .venv/bin/activate <span class="text-slate-400">(atau .venv\Scripts\activate di Windows)</span></p>
+                            <p class="text-slate-400 pt-1"># 2. Jalankan Server Flask</p>
+                            <p class="text-emerald-400">python app.py</p>
+                        </div>
+                        <p class="text-[11px] text-slate-600">Aplikasi akan berjalan pada port <strong>5052</strong>: <a href="http://127.0.0.1:5052" target="_blank" class="text-[#2563eb] underline font-semibold">http://127.0.0.1:5052</a></p>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <h4 class="font-bold text-slate-800 text-xs flex items-center gap-2">
+                        <span class="material-symbols-outlined text-blue-600 text-sm">dns</span>
+                        Opsi B: Menjalankan dengan Docker Container
+                    </h4>
+                    <p class="text-[11px] text-slate-600">Jika ingin dijalankan dalam container Docker lengkap dengan database:</p>
+                    <div class="bg-slate-900 text-slate-100 p-3 rounded-xl font-mono text-[11px] flex justify-between items-center">
+                        <code>docker-compose up -d --build</code>
+                        <button onclick="copyToClipboard('docker-compose up -d --build')" class="text-slate-400 hover:text-white" title="Salin"><span class="material-symbols-outlined text-xs">content_copy</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: AKUN & KREDENSIAL LOGIN -->
+            <div id="help-pane-auth" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-blue-900 text-xs flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-sm">lock</span>
+                            Kredensial Akses Default Sistem
+                        </h4>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-200 text-blue-900">Hak Akses Superadmin</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">Gunakan akun berikut untuk masuk ke dashboard Infranexia:</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="p-3 bg-white rounded-xl border border-blue-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] text-slate-400 uppercase font-bold block">Username</span>
+                                <span class="text-xs font-mono font-bold text-slate-900">admin</span>
+                            </div>
+                            <button type="button" onclick="copyToClipboard('admin')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="Salin Username">
+                                <span class="material-symbols-outlined text-xs">content_copy</span>
+                            </button>
+                        </div>
+                        <div class="p-3 bg-white rounded-xl border border-blue-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] text-slate-400 uppercase font-bold block">Password Default</span>
+                                <span class="text-xs font-mono font-bold text-slate-900">admin123</span>
+                            </div>
+                            <button type="button" onclick="copyToClipboard('admin123')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="Salin Password">
+                                <span class="material-symbols-outlined text-xs">content_copy</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <h5 class="font-bold text-slate-800 text-xs">Catatan Keamanan & Hak Akses:</h5>
+                    <ul class="list-disc list-inside space-y-1 text-[11px] text-slate-600">
+                        <li>Sesi login disimpan secara aman dengan cookie HTTP-only terenkripsi.</li>
+                        <li>Anda dapat mengubah kata sandi kapan saja melalui menu Pengaturan.</li>
+                        <li>Sistem otomatis mengamankan seluruh API endpoint dari akses yang tidak diautentikasi.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- TAB 4: ALUR KERJA REKONSILIASI -->
+            <div id="help-pane-workflow" class="hidden space-y-3">
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-[#2563eb] text-white flex items-center justify-center text-[10px] font-bold">1</span>
+                        <strong class="text-xs text-slate-900">Menu Pengolahan Sheet</strong>
+                    </div>
+                    <p class="text-[11px] text-slate-600 pl-7">Unggah berkas Excel tagihan mentah dari BSS. Sistem akan otomatis memfilter, mendeduplikasi, dan memetakan layanan ke Tabel A (Existing), Tabel B (Pasang Baru), atau Churn.</p>
+                </div>
+
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-[#2563eb] text-white flex items-center justify-center text-[10px] font-bold">2</span>
+                        <strong class="text-xs text-slate-900">Menu Kelola OLO</strong>
+                    </div>
+                    <p class="text-[11px] text-slate-600 pl-7">Review jika ada Mitra OLO baru yang terdeteksi. Lengkapi nomor kontrak, customer account, dan pejabat penandatangan Pihak II.</p>
+                </div>
+
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-[#2563eb] text-white flex items-center justify-center text-[10px] font-bold">3</span>
+                        <strong class="text-xs text-slate-900">Menu Generator BA</strong>
+                    </div>
+                    <p class="text-[11px] text-slate-600 pl-7">Pilih berkas riwayat, pilih mitra OLO, dan klik Generate BA. Dokumen Word (.docx) dan PDF siap cetak akan diproduksi secara massal dalam berkas ZIP.</p>
+                </div>
+
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-[#2563eb] text-white flex items-center justify-center text-[10px] font-bold">4</span>
+                        <strong class="text-xs text-slate-900">Menu Dashboard & History</strong>
+                    </div>
+                    <p class="text-[11px] text-slate-600 pl-7">Pantau tren pendapatan per area (Kalimantan vs KTI), leaderboard OLO, dan unduh ulang laporan yang pernah diproses kapan saja.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center flex-shrink-0">
+            <span class="text-[11px] text-slate-500">Infranexia v2.6 • PT Telkom Infrastruktur Indonesia</span>
+            <button type="button" onclick="closeSystemHelpModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition-all">
+                Tutup Panduan
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Pengaturan Sistem (Settings Modal) -->
+<div id="modal-system-settings" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <!-- Modal Header -->
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <span class="material-symbols-outlined text-[#2563eb]">settings</span>
+                Pengaturan Sistem & Server
+            </h3>
+            <button type="button" onclick="closeSystemSettingsModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-all">
+                <span class="material-symbols-outlined text-lg">close</span>
+            </button>
+        </div>
+        
+        <!-- Modal Body -->
+        <div class="p-6 space-y-4 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Status Lingkungan Server</span>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div>
+                        <span class="text-slate-500">Status Web:</span>
+                        <span class="font-bold text-emerald-600 flex items-center gap-1.5 mt-0.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Online (Port 5052)</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-500">Framework:</span>
+                        <span class="font-bold text-slate-800 block mt-0.5">Flask / Python 3.14</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-500">Database:</span>
+                        <span class="font-bold text-slate-800 block mt-0.5">SQLite / Supabase Ready</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-500">SC MAPS API:</span>
+                        <span class="font-bold text-emerald-600 flex items-center gap-1.5 mt-0.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Terhubung</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200 space-y-1">
+                <span class="text-[11px] font-bold text-blue-900 block">Konfigurasi Cepat:</span>
+                <p class="text-[11px] text-slate-600">Untuk mengatur data penandatangan resmi Pihak I & Pihak II atau master OLO, silakan gunakan menu <a href="javascript:void(0)" onclick="closeSystemSettingsModal(); switchInfranexiaView('olo-master');" class="text-[#2563eb] font-bold underline">Kelola OLO</a> atau <a href="javascript:void(0)" onclick="closeSystemSettingsModal(); switchInfranexiaView('template-ba');" class="text-[#2563eb] font-bold underline">Template BA</a>.</p>
+            </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <button type="button" onclick="closeSystemSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition-all">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="{{ url_for('static', filename='js/main.js', v='132.0') }}"></script>

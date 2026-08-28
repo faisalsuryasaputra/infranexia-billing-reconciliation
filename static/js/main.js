@@ -3135,14 +3135,9 @@ function renderBaTemplateTable(templates) {
         if (isMaster) {
             tr.innerHTML = `
                 <td class="py-3.5 px-4">
-                    <div class="flex items-center gap-2">
-                        <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center flex-shrink-0">
-                            <span class="material-symbols-outlined text-xs">auto_awesome</span>
-                        </span>
-                        <div>
-                            <span class="font-bold text-slate-900 text-xs">UNIVERSAL MASTER TEMPLATE</span>
-                            <span class="block text-[10px] text-blue-700 font-semibold">Standard Fallback untuk seluruh Mitra</span>
-                        </div>
+                    <div>
+                        <span class="font-bold text-slate-900 text-xs">UNIVERSAL MASTER TEMPLATE</span>
+                        <span class="block text-[10px] text-blue-700 font-semibold">Standard Fallback untuk seluruh Mitra</span>
                     </div>
                 </td>
                 <td class="py-3.5 px-4 text-xs text-slate-600">
@@ -3408,3 +3403,108 @@ window.handleDeleteBaTemplate = async function(filename) {
 };
 
 // ═══════════════════════════════════════════════════════════════════
+// TOPBAR ACTION MODALS & HELP DOCUMENTATION SYSTEM
+// ═══════════════════════════════════════════════════════════════════
+
+window.openSystemHelpModal = function() {
+    const modal = document.getElementById('modal-system-help');
+    if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+};
+
+window.closeSystemHelpModal = function() {
+    const modal = document.getElementById('modal-system-help');
+    if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+};
+
+window.switchHelpTab = function(tabKey) {
+    const allPanes = ['prereq', 'run', 'auth', 'workflow'];
+    allPanes.forEach(pane => {
+        const paneEl = document.getElementById('help-pane-' + pane);
+        const btnEl = document.getElementById('tab-btn-' + pane);
+        if (paneEl) {
+            if (pane === tabKey) {
+                paneEl.classList.remove('hidden');
+            } else {
+                paneEl.classList.add('hidden');
+            }
+        }
+        if (btnEl) {
+            if (pane === tabKey) {
+                btnEl.classList.remove('font-medium', 'border-transparent', 'text-slate-600', 'hover:bg-slate-50');
+                btnEl.classList.add('font-bold', 'border-[#2563eb]', 'text-[#2563eb]', 'bg-blue-50/50');
+            } else {
+                btnEl.classList.remove('font-bold', 'border-[#2563eb]', 'text-[#2563eb]', 'bg-blue-50/50');
+                btnEl.classList.add('font-medium', 'border-transparent', 'text-slate-600', 'hover:bg-slate-50');
+            }
+        }
+    });
+};
+
+window.openSystemSettingsModal = function() {
+    const modal = document.getElementById('modal-system-settings');
+    if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+};
+
+window.closeSystemSettingsModal = function() {
+    const modal = document.getElementById('modal-system-settings');
+    if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+};
+
+window.toggleNotificationDropdown = function() {
+    const dropdown = document.getElementById('dropdown-notifications');
+    if (dropdown) {
+        dropdown.classList.toggle('hidden');
+    }
+};
+
+// Close dropdown on outside click
+document.addEventListener('click', function(event) {
+    const notifBtn = document.getElementById('btn-topbar-notifications');
+    const dropdown = document.getElementById('dropdown-notifications');
+    if (dropdown && notifBtn && !notifBtn.contains(event.target) && !dropdown.contains(event.target)) {
+        dropdown.classList.add('hidden');
+    }
+});
+
+// Close modals on Escape key or backdrop click
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        window.closeSystemHelpModal();
+        window.closeSystemSettingsModal();
+    }
+});
+
+window.copyToClipboard = function(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Tersalin ke clipboard!',
+            showConfirmButton: false,
+            timer: 1800,
+            timerProgressBar: true
+        });
+    }).catch(() => {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'info',
+            title: 'Teks: ' + text,
+            showConfirmButton: false,
+            timer: 2000
+        });
+    });
+};
