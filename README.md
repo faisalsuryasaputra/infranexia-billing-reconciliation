@@ -86,30 +86,33 @@ Proyek ini dibangun mengikuti prinsip **Clean Modular Architecture** dengan pemi
 ```mermaid
 graph TD
     subgraph Layer1 ["Presentation Layer (Controllers & Routes)"]
-        UI[templates/index.html & static/js/main.js]
-        APP[app.py - Initialization]
-        AUTH[controllers/auth_controller.py]
-        WEB[controllers/web_controller.py]
-        API[controllers/api_controller.py]
+        UI["templates/index.html & static/js/main.js"]
+        APP["app.py - Initialization & Factory"]
+        AUTH["controllers/auth_controller.py"]
+        WEB["controllers/web_controller.py"]
+        API["controllers/api_controller.py"]
     end
 
     subgraph Layer2 ["Application Service Layer"]
-        REC[service/reconciliation.py]
-        HIS[service/history_service.py]
-        ANA[service/analytics_service.py]
+        REC["service/reconciliation.py (Rolling Pipeline)"]
+        HIS["service/history_service.py (Sync & Self-Healing)"]
+        ANA["service/analytics_service.py (KPI & Charts)"]
+        SCM["service/scmaps_api_service.py (SC MAPS Retail API)"]
     end
 
     subgraph Layer3 ["Core Domain & Data Layer"]
-        MOD[infrastructure/models.py - SQLAlchemy]
-        CTS[domain/constants.py]
-        DB[(data/infranexia.db / Supabase)]
+        MOD["domain/models.py & constants.py"]
+        DB[("data/infranexia.db / Supabase Postgres")]
     end
 
     subgraph Layer4 ["Infrastructure & I/O Layer"]
-        EXR[infrastructure/excel_reader.py]
-        EXW[infrastructure/excel_writer.py]
-        DOC[infrastructure/doc_generator.py]
-        WRD[infrastructure/word_helper.py]
+        DAT["infrastructure/database.py & models.py (ORM)"]
+        EXR["infrastructure/excel_reader.py (Calamine Engine)"]
+        EXW["infrastructure/excel_writer.py (Official Excel Format)"]
+        ROL["infrastructure/rolling_writer.py (Rolling Engine)"]
+        DOC["infrastructure/doc_generator.py (Docx & PDF Generator)"]
+        WRD["infrastructure/word_helper.py (Document Styler)"]
+        HRE["infrastructure/history_repo.py (History Repository)"]
     end
 
     UI --> APP
@@ -118,14 +121,17 @@ graph TD
     APP --> API
     API --> REC
     API --> ANA
+    API --> SCM
     WEB --> REC
     REC --> MOD
     ANA --> MOD
     MOD --> DB
     REC --> EXR
     REC --> EXW
+    REC --> ROL
     REC --> DOC
     DOC --> WRD
+    HIS --> HRE
 ```
 
 ---
@@ -208,31 +214,64 @@ Jika ingin menggunakan PostgreSQL cloud di Supabase:
 
 ```text
 website-generate-tif/
-├── app.py                      # Flask App Initialization & Config
-├── controllers/                # Layer 1: Routing & Controllers
-│   ├── api_controller.py       # REST API Endpoints (/api/*)
-│   ├── auth_controller.py      # Autentikasi Login/Logout
-│   └── web_controller.py       # Halaman Web & Upload File
+├── app.py                            # Inisialisasi Aplikasi Flask & Konfigurasi Utama
+├── .env.example                      # Template Konfigurasi Environment & Database URL
+├── requirements.txt                  # Dependensi Pustaka Python
+├── docker-compose.yml                # Konfigurasi Layanan Multi-Container Docker
+├── Dockerfile                        # Konfigurasi Container Image (Python 3.10+ & LibreOffice)
+├── README.md                         # Dokumentasi Lengkap Proyek
+├── migrate_to_supabase.py            # Skrip Otomatis Migrasi SQLite ke Supabase Postgres
+├── issue.md                          # Panduan Arsitektur & Catatan Rekayasa Teknikal
 │
-├── requirements.txt            # Dependensi Pustaka Python
-├── docker-compose.yml          # Konfigurasi Docker Compose
-├── Dockerfile                  # Konfigurasi Docker Image
-├── README.md                   # Dokumentasi Utama Proyek
-├── migrate_to_supabase.py      # Skrip Migrasi SQLite -> Supabase
-├── issue.md                    # Buku Panduan Rekayasa Teknikal
+├── controllers/                      # Layer 1: Routing & Controllers
+│   ├── __init__.py
+│   ├── api_controller.py             # REST API (Rekonsiliasi, OLO Master, Template BA, Analytics)
+│   ├── auth_controller.py            # Autentikasi Login, Logout, & Session Handler
+│   └── web_controller.py             # Route Halaman Web & File Upload Interceptor
 │
-├── data/                       # Data Store Terpusat
-│   ├── infranexia.db           # SQLite Database Utama
-│   └── olo_master.json         # Backup JSON Master OLO
+├── service/                          # Layer 2: Application Use Cases & Business Services
+│   ├── __init__.py
+│   ├── reconciliation.py             # Rolling Rule Engine & Logika Inti Rekonsiliasi
+│   ├── analytics_service.py          # Kalkulasi KPI, Statistik Mutasi, & Dataset Chart
+│   ├── history_service.py            # Sinkronisasi Riwayat Berkas & Self-Healing Sync
+│   └── scmaps_api_service.py         # Integrasi API Eksternal SC MAPS Wholesale Retail Orders
 │
-├── migrations/                 # File Migrasi Database Alembic
-├── scripts_and_tests/          # Skrip Pembantu, Seeding, & Backup Cron
+├── domain/                           # Layer 3: Core Domain & Data Entities
+│   ├── __init__.py
+│   ├── constants.py                  # Pemetaan Alias OLO, Info Perusahaan, & Konstanta Sistem
+│   └── models.py                     # Definisi Struktur Data Domain & DTOs
 │
-├── domain/                     # Layer 3: Core Domain & Aturan Bisnis
-├── service/                    # Layer 2: Application Use Cases / Services
-├── infrastructure/             # Layer 4: Infrastructure, ORM, & File I/O
-├── templates/                  # Frontend Templates & Word BA Master Files
-└── static/                     # CSS, JS, Images, dan Folder History Hasil
+├── infrastructure/                   # Layer 4: Infrastructure, Database, & File I/O
+│   ├── __init__.py
+│   ├── database.py                   # Inisialisasi Database Engine & SQLAlchemy Instance
+│   ├── models.py                     # Model ORM Tabel (User, MasterOlo, History, dll.)
+│   ├── excel_reader.py               # Parser Excel Berkecepatan Tinggi (Python-Calamine Rust)
+│   ├── excel_writer.py               # Pembuat Berkas Laporan Excel Rekonsiliasi TIF-4
+│   ├── rolling_writer.py             # Writer Berkas Arsip Rolling Tagihan Bulanan
+│   ├── doc_generator.py              # Generator Berita Acara Word (.docx) & PDF Massal (ZIP)
+│   ├── word_helper.py                # Utilitas Manipulasi XML & Styling Tabel Word
+│   └── history_repo.py               # Repositori Akses & Persistensi Berkas Riwayat
+│
+├── data/                             # Penyimpanan Berkas Data Lokal & Master
+│   ├── infranexia.db                 # Database SQLite Utama
+│   ├── olo_master.json               # Master Data Mitra OLO (JSON Backup)
+│   ├── pihak1_config.json            # Konfigurasi Default Pejabat Telkom (Pihak I)
+│   └── rolling/                      # Folder Penyimpanan Berkas Rolling Arsip Bulanan
+│
+├── templates/                        # Template Frontend & Berkas Master Word
+│   ├── index.html                    # Frontend Single Page Application (Dashboard & 6 Modul)
+│   ├── login.html                    # Halaman Login Autentikasi Modern
+│   ├── MASTER_BA_TEMPLATE.docx       # Universal Master Template Berita Acara (.docx)
+│   └── TIF4_BA-REKON_*_TEMPLATE.docx # 10 Berkas Template Khusus OLO (Aulianet, Bagusnet, dll.)
+│
+├── static/                           # Aset Statis & Penyimpanan Output
+│   ├── css/                          # Stylesheet Kustom & Telkom Enterprise Design Tokens
+│   ├── js/                           # JavaScript ES6+ (Chart.js, SPA Router, Modal Handlers)
+│   ├── images/                       # Logo Telkom Infranexia, Preview, & Aset Visual
+│   └── history/                      # Folder Penyimpanan Berkas Output XLSX & ZIP
+│
+├── migrations/                       # Berkas Skema Migrasi Database Alembic
+└── scripts_and_tests/                # Skrip Pembantu, Seeding, Backup, & Unit Tests
 ```
 
 ---
