@@ -27,7 +27,19 @@ def format_currency(val):
         return str(val)
 
 def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_row):
-    # Add a new landscape section if template is single-section
+    # 1. Bersihkan paragraf kosong / section break berlebih di akhir template agar tabel langsung menempel di bawah Customer Account
+    body = doc.element.body
+    tables = [el for el in body if el.tag.endswith('tbl')]
+    if tables:
+        last_tbl = tables[-1]
+        last_tbl_idx = body.index(last_tbl)
+        for el in list(body[last_tbl_idx + 1:]):
+            if el.tag.endswith('p'):
+                p_text = "".join(el.itertext()).strip()
+                if not p_text:
+                    body.remove(el)
+
+    # 2. Pastikan section terakhir adalah Landscape dengan margin yang pas
     if len(doc.sections) == 1:
         new_section = doc.add_section(WD_SECTION.NEW_PAGE)
         new_section.orientation = WD_ORIENT.LANDSCAPE
@@ -39,6 +51,12 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
         last_section = new_section
     else:
         last_section = doc.sections[-1]
+        last_section.orientation = WD_ORIENT.LANDSCAPE
+        if last_section.page_width < last_section.page_height:
+            w = last_section.page_width
+            h = last_section.page_height
+            last_section.page_width = h
+            last_section.page_height = w
 
     last_section.top_margin = Mm(10)
     last_section.bottom_margin = Mm(10)
@@ -168,6 +186,11 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
                     
         doc.add_paragraph()
         return sub_total_otc, sub_total_rec, sub_total_add, sub_total_all
+
+    # 1 baris spasi antara Customer Account dan Tabel Lampiran (A. Layanan Existing)
+    spacer = doc.add_paragraph()
+    spacer.paragraph_format.space_before = Pt(2)
+    spacer.paragraph_format.space_after = Pt(2)
 
     tot_otc_a, tot_rec_a, tot_add_a, tot_all_a = add_styled_table("A. Layanan Existing", df_a)
     tot_otc_b, tot_rec_b, tot_add_b, tot_all_b = add_styled_table("B. Penambahan SSL Baru", df_b)

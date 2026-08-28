@@ -50,16 +50,20 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebarToggleBtn.addEventListener('click', toggleSidebar);
     }
 
-    // Auto-resize on mainEl size change
-    if (mainEl && window.ResizeObserver) {
-        const ro = new ResizeObserver(() => {
-            ['chartRevInstance','chartOloInstance','chartMutInstance','chartAreaInstance'].forEach(name => {
-                if (window[name]) try { window[name].resize(); } catch(e) {}
-            });
-        });
-        ro.observe(mainEl);
+    // Global helper to release any scroll lock from SweetAlert
+    function removeSwalLock() {
+        try {
+            document.documentElement.classList.remove('swal2-shown', 'swal2-height-auto');
+            document.body.classList.remove('swal2-shown', 'swal2-height-auto');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+            document.documentElement.style.removeProperty('overflow');
+            document.documentElement.style.removeProperty('height');
+            document.body.style.removeProperty('height');
+        } catch(e) {}
     }
-
+    window.removeSwalLock = removeSwalLock;
+    removeSwalLock();
 
     // Trigger file selection on click
     if (dropZone) {
@@ -1576,7 +1580,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sumBilling += billingEst;
 
             const areaVal = (o.area || '-').toUpperCase().trim();
-            let areaDot = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Belum Diset</span>`;
+            let areaDot = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Pending</span>`;
             if (areaVal === 'KALIMANTAN') {
                 areaDot = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100/90 text-slate-700 border border-slate-200"><span class="w-2 h-2 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`;
             } else if (areaVal === 'KTI') {
@@ -1736,14 +1740,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${formatBytes(file.size)}</td>
                 <td>
                     <div class="history-actions">
-                        ${file.has_summary ? `<button type="button" class="btn-table-view" title="Lihat Ringkasan" data-filename="${file.filename}">
-                            <span class="material-symbols-outlined" style="font-size: 17px;">visibility</span>
+                        ${file.has_summary ? `<button type="button" class="btn-table-view" title="Lihat Ringkasan" data-filename="${file.filename}" onclick="window.viewHistorySummary('${file.filename}')">
+                            <span class="material-symbols-outlined" style="font-size: 17px; pointer-events: none;">visibility</span>
                         </button>` : ''}
                         <a href="${file.url}" class="btn-table-download" title="Unduh File" download="${file.filename}">
-                            <span class="material-symbols-outlined" style="font-size: 17px;">download</span>
+                            <span class="material-symbols-outlined" style="font-size: 17px; pointer-events: none;">download</span>
                         </a>
-                        <button type="button" class="btn-table-delete" title="Hapus dari Riwayat" data-filename="${file.filename}">
-                            <span class="material-symbols-outlined" style="font-size: 17px;">delete</span>
+                        <button type="button" class="btn-table-delete" title="Hapus dari Riwayat" data-filename="${file.filename}" onclick="window.deleteHistoryItem('${file.filename}')">
+                            <span class="material-symbols-outlined" style="font-size: 17px; pointer-events: none;">delete</span>
                         </button>
                     </div>
                 </td>
@@ -1751,21 +1755,25 @@ document.addEventListener('DOMContentLoaded', () => {
             historyTableBody.appendChild(row);
         });
 
-        // Attach Delete Event Listeners
-        document.querySelectorAll('.btn-table-delete').forEach(button => {
-            button.addEventListener('click', (e) => {
-                const filename = button.getAttribute('data-filename');
-                deleteHistoryItem(filename);
-            });
-        });
-
-        // Attach View Event Listeners
-        document.querySelectorAll('.btn-table-view').forEach(button => {
-            button.addEventListener('click', (e) => {
-                const filename = button.getAttribute('data-filename');
-                viewHistorySummary(filename);
-            });
-        });
+        // Attach event delegation for View and Delete actions on history table
+        historyTableBody.onclick = (e) => {
+            const btnView = e.target.closest('.btn-table-view');
+            if (btnView) {
+                e.preventDefault();
+                e.stopPropagation();
+                const filename = btnView.getAttribute('data-filename');
+                if (filename) window.viewHistorySummary(filename);
+                return;
+            }
+            const btnDelete = e.target.closest('.btn-table-delete');
+            if (btnDelete) {
+                e.preventDefault();
+                e.stopPropagation();
+                const filename = btnDelete.getAttribute('data-filename');
+                if (filename) window.deleteHistoryItem(filename);
+                return;
+            }
+        };
     }
 
     // Attach Search & Filter Listeners
@@ -1795,208 +1803,355 @@ document.addEventListener('DOMContentLoaded', () => {
     function deleteHistoryItem(filename) {
         Swal.fire({
             html: `
-                <h3 class="swal2-title premium-swal-title">Hapus Laporan Rekonsiliasi</h3>
-                <p style="margin-bottom: 0.6rem; color: #475569; font-size: 0.9rem;">
-                    Apakah Anda yakin ingin menghapus berkas <code class="swal-code-filename">${filename}</code>?
-                </p>
-                <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 0.85rem;">
-                    Seluruh data riwayat dan ringkasan analitik terkait laporan ini akan dihapus secara permanen dari server.
-                </p>
-                <div class="swal-clean-warning">
-                    Perhatian: Tindakan ini permanen dan tidak dapat dipulihkan.
+                <button type="button" id="btn-x-close-del" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                </button>
+                <div class="shadcn-dialog-icon-wrapper destructive" style="width: 3.25rem; height: 3.25rem; margin: 0 auto 1rem auto;">
+                    <span class="material-symbols-outlined" style="font-size: 26px;">delete_forever</span>
+                </div>
+                <h3 class="shadcn-dialog-title" style="font-size: 1.15rem; margin-bottom: 0.25rem;">Hapus Laporan Rekonsiliasi?</h3>
+                <p class="shadcn-dialog-desc" style="font-size: 0.82rem; margin-bottom: 0.75rem;">Apakah Anda yakin ingin menghapus berkas berikut dari riwayat?</p>
+                
+                <!-- File Detail Badge -->
+                <div class="shadcn-file-card" style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.65rem 0.85rem; margin: 0.75rem 0 1rem 0; text-align: left;">
+                    <div style="width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">description</span>
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                        <p style="margin: 0; font-family: monospace; font-size: 0.78rem; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${filename}</p>
+                        <p style="margin: 2px 0 0 0; font-size: 0.68rem; color: #64748b;">Berkas Hasil Rekonsiliasi & Dokumen</p>
+                    </div>
+                </div>
+
+                <!-- Callout Warning -->
+                <div class="shadcn-alert-callout" style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 0.625rem; padding: 0.65rem 0.85rem; text-align: left; display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 1.25rem;">
+                    <span class="material-symbols-outlined text-rose-500" style="font-size: 18px; margin-top: 1px; flex-shrink: 0; color: #e11d48;">warning</span>
+                    <div>
+                        <p style="font-size: 0.76rem; font-weight: 700; color: #9f1239; margin: 0;">Tindakan Permanen</p>
+                        <p style="font-size: 0.7rem; color: #be123c; margin: 2px 0 0 0; line-height: 1.35;">Seluruh data riwayat dan ringkasan analitik terkait berkas ini akan dihapus permanen.</p>
+                    </div>
+                </div>
+
+                <div class="shadcn-dialog-actions" style="display: flex; gap: 0.75rem; width: 100%; margin-top: 0.5rem;">
+                    <button type="button" id="btn-del-cancel" class="shadcn-btn-secondary" style="flex: 1; height: 38px; font-weight: 600; font-size: 0.82rem;">Batal</button>
+                    <button type="button" id="btn-del-confirm" class="shadcn-btn-destructive" style="flex: 1.2; height: 38px; font-weight: 600; font-size: 0.82rem;">
+                        <span class="material-symbols-outlined" style="font-size: 16px;">delete</span> Hapus Laporan
+                    </button>
                 </div>
             `,
-            showCancelButton: true,
-            confirmButtonText: 'Hapus Laporan',
-            cancelButtonText: 'Batal',
-            focusCancel: true,
+            showConfirmButton: false,
+            showCancelButton: false,
+            allowOutsideClick: true,
+            allowEscapeKey: true,
             customClass: {
-                container: 'premium-swal-container',
-                popup: 'premium-swal-popup',
-                htmlContainer: 'premium-swal-html',
-                confirmButton: 'premium-swal-confirm-btn',
-                cancelButton: 'premium-swal-cancel-btn'
+                container: 'shadcn-dialog-container',
+                popup: 'shadcn-dialog-popup',
+                htmlContainer: 'shadcn-dialog-html'
             },
-            buttonsStyling: false
-        }).then((result) => {
-            if (result.isConfirmed) {
-                Swal.fire({
-                    html: `
-                        <h3 class="swal2-title premium-swal-title" style="margin-bottom: 0.5rem;">Menghapus Laporan...</h3>
-                        <p style="color: #64748b; font-size: 0.88rem; margin: 0;">Sedang menghapus berkas dan menyinkronkan database.</p>
-                    `,
-                    allowOutsideClick: false,
-                    showConfirmButton: false,
-                    customClass: {
-                        container: 'premium-swal-container',
-                        popup: 'premium-swal-popup',
-                        htmlContainer: 'premium-swal-html'
-                    }
-                });
-
-                fetch(`/api/history/delete/${encodeURIComponent(filename)}`, { method: 'DELETE' })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.success) {
-                            Swal.fire({
-                                html: `
-                                    <h3 class="swal2-title premium-swal-title" style="color: #166534; margin-bottom: 0.5rem;">Laporan Berhasil Dihapus</h3>
-                                    <p style="color: #64748b; font-size: 0.88rem; margin: 0;">Berkas riwayat dan analitik telah dibersihkan dari sistem.</p>
-                                `,
-                                confirmButtonText: 'Selesai',
-                                customClass: {
-                                    container: 'premium-swal-container',
-                                    popup: 'premium-swal-popup',
-                                    htmlContainer: 'premium-swal-html',
-                                    confirmButton: 'premium-swal-cancel-btn'
-                                },
-                                buttonsStyling: false
-                            }).then(() => {
-                                loadHistory();
-                                loadLiveAnalytics();
-                            });
-                        } else {
-                            throw new Error(data.error || 'Gagal menghapus riwayat');
-                        }
-                    })
-                    .catch(err => {
-                        Swal.fire({
-                            html: `
-                                <h3 class="swal2-title premium-swal-title" style="color: #991b1b; margin-bottom: 0.5rem;">Gagal Menghapus</h3>
-                                <p style="color: #ef4444; font-size: 0.88rem; margin: 0;">${err.message}</p>
-                            `,
-                            confirmButtonText: 'Tutup',
-                            customClass: {
-                                container: 'premium-swal-container',
-                                popup: 'premium-swal-popup',
-                                htmlContainer: 'premium-swal-html',
-                                confirmButton: 'premium-swal-cancel-btn'
-                            },
-                            buttonsStyling: false
-                        });
-                    });
+            buttonsStyling: false,
+            didOpen: (popup) => {
+                const btnCancel = popup.querySelector('#btn-del-cancel');
+                if (btnCancel) btnCancel.onclick = () => { Swal.close(); removeSwalLock(); };
+                const btnX = popup.querySelector('#btn-x-close-del');
+                if (btnX) btnX.onclick = () => { Swal.close(); removeSwalLock(); };
+                const btnConfirm = popup.querySelector('#btn-del-confirm');
+                if (btnConfirm) {
+                    btnConfirm.onclick = () => {
+                        performDeleteHistory(filename);
+                    };
+                }
+            },
+            didClose: () => {
+                removeSwalLock();
             }
         });
     }
 
-    function renderReconTable(tbody, tfoot, perOloList) {
-        if (!tbody) return;
-        tbody.innerHTML = '';
-        if (tfoot) tfoot.innerHTML = '';
+    function performDeleteHistory(filename) {
+        // 1. Instant optimistic UI removal: immediately hide the row from view
+        allHistoryData = allHistoryData.filter(f => f.filename !== filename);
+        renderHistoryTable();
 
-        if (!perOloList || perOloList.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem 1rem; font-size: 0.88rem;">Tidak ada rincian data OLO ditemukan.</td></tr>';
-            return;
-        }
-
-        let totExisting = 0;
-        let totUpgrade = 0;
-        let totDowngrade = 0;
-        let totDeactivate = 0;
-        let totBaru = 0;
-        let totDropped = 0;
-
-        perOloList.forEach(olo => {
-            const oloName = olo.olo || '-';
-            const existing = parseInt(olo.record_existing || 0, 10);
-            const upgrade = parseInt(olo.upgrade || 0, 10);
-            const downgrade = parseInt(olo.downgrade || 0, 10);
-            const deact = parseInt(olo.deactivate || 0, 10);
-            const baru = parseInt(olo.record_ao || 0, 10);
-            const dropped = parseInt(olo.dropped || 0, 10);
-
-            totExisting += existing;
-            totUpgrade += upgrade;
-            totDowngrade += downgrade;
-            totDeactivate += deact;
-            totBaru += baru;
-            totDropped += dropped;
-
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>
-                    <span style="font-weight: 600; color: #0f172a; font-size: 0.88rem;">${oloName}</span>
-                </td>
-                <td style="text-align: center;">
-                    ${existing > 0 ? `<span class="cell-val-active">${existing.toLocaleString('id-ID')}</span>` : `<span class="cell-val-zero">—</span>`}
-                </td>
-                <td style="text-align: center;">
-                    ${upgrade > 0 ? `<span class="val-pos">+${upgrade}</span>` : `<span class="cell-val-zero">—</span>`}
-                </td>
-                <td style="text-align: center;">
-                    ${downgrade > 0 ? `<span class="val-neg">-${downgrade}</span>` : `<span class="cell-val-zero">—</span>`}
-                </td>
-                <td style="text-align: center;">
-                    ${deact > 0 ? `<span class="val-churn">${deact}</span>` : `<span class="cell-val-zero">—</span>`}
-                </td>
-                <td style="text-align: center;">
-                    ${baru > 0 ? `<span class="val-new">+${baru}</span>` : `<span class="cell-val-zero">—</span>`}
-                </td>
-                <td style="text-align: center;">
-                    ${dropped > 0 ? `<span class="val-drop">${dropped}</span>` : `<span class="cell-val-zero">—</span>`}
-                </td>
-            `;
-            tbody.appendChild(tr);
+        Swal.fire({
+            html: `
+                <div class="shadcn-dialog-icon-wrapper loading" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
+                    <span class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full"></span>
+                </div>
+                <h3 class="shadcn-dialog-title" style="font-size: 1.1rem; margin-bottom: 0.25rem;">Menghapus Laporan...</h3>
+                <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin: 0;">Sedang membersihkan berkas dan sinkronisasi database.</p>
+            `,
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            customClass: {
+                container: 'shadcn-dialog-container',
+                popup: 'shadcn-dialog-popup',
+                htmlContainer: 'shadcn-dialog-html'
+            }
         });
 
-        if (tfoot) {
-            tfoot.innerHTML = `
-                <tr>
-                    <td><strong>TOTAL (${perOloList.length} OLO)</strong></td>
-                    <td style="text-align: center;"><span class="cell-val-active">${totExisting.toLocaleString('id-ID')}</span></td>
-                    <td style="text-align: center;">${totUpgrade > 0 ? `<span class="val-pos">+${totUpgrade}</span>` : `<span class="cell-val-zero">—</span>`}</td>
-                    <td style="text-align: center;">${totDowngrade > 0 ? `<span class="val-neg">-${totDowngrade}</span>` : `<span class="cell-val-zero">—</span>`}</td>
-                    <td style="text-align: center;">${totDeactivate > 0 ? `<span class="val-churn">${totDeactivate}</span>` : `<span class="cell-val-zero">—</span>`}</td>
-                    <td style="text-align: center;">${totBaru > 0 ? `<span class="val-new">+${totBaru}</span>` : `<span class="cell-val-zero">—</span>`}</td>
-                    <td style="text-align: center;">${totDropped > 0 ? `<span class="val-drop">${totDropped}</span>` : `<span class="cell-val-zero">—</span>`}</td>
-                </tr>
-            `;
-        }
-    }
-
-    function viewHistorySummary(filename) {
-        fetch(`/api/history/summary/${encodeURIComponent(filename)}`)
-            .then(res => {
-                if (!res.ok) throw new Error('Gagal memuat ringkasan.');
-                return res.json();
-            })
-            .then(summary => {
-                const formatRupiah = (number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
-                
-                const elFilename = document.getElementById('modal-filename');
-                if (elFilename) elFilename.textContent = filename;
-
-                const elMentah = document.getElementById('modal-summary-mentah');
-                const elDedup = document.getElementById('modal-summary-dedup');
-                const elHasil = document.getElementById('modal-summary-hasil');
-                if (elMentah) elMentah.textContent = formatRupiah(summary.total_mentah || 0);
-                if (elDedup) elDedup.textContent = formatRupiah(summary.total_setelah_dedup || 0);
-                if (elHasil) elHasil.textContent = formatRupiah(summary.total_hasil || 0);
-                
-                const tbody = document.getElementById('modal-preview-table-body');
-                const tfoot = document.getElementById('modal-preview-table-foot');
-                renderReconTable(tbody, tfoot, summary.per_olo || []);
-                
-                const modal = document.getElementById('summary-modal');
-                if (modal) modal.style.display = 'flex';
+        fetch(`/api/history/delete/${encodeURIComponent(filename)}`, { method: 'DELETE' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        html: `
+                            <div class="shadcn-dialog-icon-wrapper success" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
+                                <span class="material-symbols-outlined" style="font-size: 22px;">check</span>
+                            </div>
+                            <h3 class="shadcn-dialog-title" style="font-size: 1.1rem; color: #0f172a; margin-bottom: 0.25rem;">Laporan Berhasil Dihapus</h3>
+                            <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin: 0;">Berkas dan analitik telah dibersihkan secara aman dari server.</p>
+                        `,
+                        showConfirmButton: false,
+                        timer: 1300,
+                        timerProgressBar: true,
+                        customClass: {
+                            container: 'shadcn-dialog-container',
+                            popup: 'shadcn-dialog-popup',
+                            htmlContainer: 'shadcn-dialog-html'
+                        },
+                        didClose: () => {
+                            removeSwalLock();
+                            loadHistory();
+                            loadLiveAnalytics();
+                        }
+                    });
+                } else {
+                    throw new Error(data.error || 'Gagal menghapus riwayat');
+                }
             })
             .catch(err => {
-                Swal.fire('Error', err.message, 'error');
+                // If deletion fails, reload to restore accurate state
+                loadHistory();
+                Swal.fire({
+                    html: `
+                        <div class="shadcn-dialog-icon-wrapper destructive" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
+                            <span class="material-symbols-outlined" style="font-size: 22px;">error</span>
+                        </div>
+                        <h3 class="shadcn-dialog-title" style="color: #991b1b; font-size: 1.1rem; margin-bottom: 0.25rem;">Gagal Menghapus</h3>
+                        <p class="shadcn-dialog-desc" style="color: #ef4444; font-size: 0.78rem; margin-bottom: 0.75rem;">${err.message}</p>
+                        <div class="shadcn-dialog-actions">
+                            <button type="button" id="btn-del-err-close" class="shadcn-btn-secondary" style="height: 36px; padding: 0 1.25rem;">Tutup</button>
+                        </div>
+                    `,
+                    showConfirmButton: false,
+                    customClass: {
+                        container: 'shadcn-dialog-container',
+                        popup: 'shadcn-dialog-popup',
+                        htmlContainer: 'shadcn-dialog-html'
+                    },
+                    buttonsStyling: false,
+                    didOpen: (popup) => {
+                        const btn = popup.querySelector('#btn-del-err-close');
+                        if (btn) btn.onclick = () => { Swal.close(); removeSwalLock(); };
+                    },
+                    didClose: () => {
+                        removeSwalLock();
+                    }
+                });
             });
     }
 
-    // Modal close logic
-    const modal = document.getElementById('summary-modal');
-    if (modal) {
-        document.getElementById('modal-close-btn').addEventListener('click', () => {
-            modal.style.display = 'none';
-        });
-        window.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                modal.style.display = 'none';
+    function viewHistorySummary(filename) {
+        Swal.fire({
+            html: `
+                <div class="shadcn-dialog-icon-wrapper loading" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
+                    <span class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full"></span>
+                </div>
+                <h3 class="shadcn-dialog-title" style="font-size: 1.1rem; margin-bottom: 0.25rem;">Memuat Ringkasan Laporan...</h3>
+                <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin: 0; font-family: monospace;">${filename}</p>
+            `,
+            showConfirmButton: false,
+            allowOutsideClick: false,
+            customClass: {
+                container: 'shadcn-dialog-container',
+                popup: 'shadcn-dialog-popup',
+                htmlContainer: 'shadcn-dialog-html'
             }
         });
+
+        fetch(`/api/history/summary/${encodeURIComponent(filename)}`)
+            .then(res => {
+                if (!res.ok) throw new Error('Gagal memuat ringkasan atau berkas summary tidak ditemukan.');
+                return res.json();
+            })
+            .then(summary => {
+                const formatRupiah = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
+
+                const perOlo = summary.per_olo || [];
+                let totExisting = 0, totUpgrade = 0, totDowngrade = 0, totDeact = 0, totBaru = 0, totDropped = 0;
+
+                let tableRowsHtml = '';
+                if (perOlo.length === 0) {
+                    tableRowsHtml = `<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem 1rem; font-size: 0.85rem;">Tidak ada rincian data OLO ditemukan.</td></tr>`;
+                } else {
+                    perOlo.forEach(o => {
+                        const ex = parseInt(o.record_existing || 0, 10);
+                        const up = parseInt(o.upgrade || 0, 10);
+                        const dw = parseInt(o.downgrade || 0, 10);
+                        const de = parseInt(o.deactivate || 0, 10);
+                        const ba = parseInt(o.record_ao || 0, 10);
+                        const dr = parseInt(o.dropped || 0, 10);
+
+                        totExisting += ex;
+                        totUpgrade += up;
+                        totDowngrade += dw;
+                        totDeact += de;
+                        totBaru += ba;
+                        totDropped += dr;
+
+                        tableRowsHtml += `
+                            <tr>
+                                <td style="font-weight: 600; color: #0f172a; padding: 0.6rem 0.75rem;">${o.olo || '-'}</td>
+                                <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${ex > 0 ? 'font-weight: 600; color: #334155;' : 'color: #94a3b8;'}">${ex > 0 ? ex.toLocaleString('id-ID') : '—'}</td>
+                                <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${up > 0 ? 'font-weight: 600; color: #059669;' : 'color: #94a3b8;'}">${up > 0 ? '+' + up : '—'}</td>
+                                <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${dw > 0 ? 'font-weight: 600; color: #d97706;' : 'color: #94a3b8;'}">${dw > 0 ? '-' + dw : '—'}</td>
+                                <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${de > 0 ? 'font-weight: 600; color: #dc2626;' : 'color: #94a3b8;'}">${de > 0 ? de : '—'}</td>
+                                <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${ba > 0 ? 'font-weight: 700; color: #2563eb;' : 'color: #94a3b8;'}">${ba > 0 ? '+' + ba : '—'}</td>
+                                <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${dr > 0 ? 'font-weight: 600; color: #64748b;' : 'color: #94a3b8;'}">${dr > 0 ? dr : '—'}</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                Swal.fire({
+                    html: `
+                        <button type="button" id="btn-x-close-summary" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog">
+                            <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                        </button>
+                        <div style="display: flex; align-items: center; gap: 0.85rem; padding-bottom: 0.85rem; border-bottom: 1px solid #f1f5f9; margin-bottom: 1rem; text-align: left;">
+                            <div style="width: 2.75rem; height: 2.75rem; border-radius: 0.75rem; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <span class="material-symbols-outlined" style="font-size: 24px;">analytics</span>
+                            </div>
+                            <div style="min-width: 0; flex: 1;">
+                                <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2;">Ringkasan Hasil Rekonsiliasi</h3>
+                                <p style="font-size: 0.75rem; color: #64748b; font-family: monospace; margin: 3px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${filename}</p>
+                            </div>
+                        </div>
+
+                        <!-- 3 KPI Cards -->
+                        <div class="shadcn-summary-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1rem;">
+                            <div class="shadcn-summary-card">
+                                <div class="label">Total Pendapatan Mentah</div>
+                                <div class="val" style="color: #334155; font-size: 1.1rem;">${formatRupiah(summary.total_mentah)}</div>
+                            </div>
+                            <div class="shadcn-summary-card">
+                                <div class="label">Setelah Deduplikasi</div>
+                                <div class="val" style="color: #334155; font-size: 1.1rem;">${formatRupiah(summary.total_setelah_dedup)}</div>
+                            </div>
+                            <div class="shadcn-summary-card highlight">
+                                <div class="label">Total Hasil Akhir (Net)</div>
+                                <div class="val" style="color: #1d4ed8; font-size: 1.1rem;">${formatRupiah(summary.total_hasil)}</div>
+                            </div>
+                        </div>
+
+                        <!-- OLO Table Header -->
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; text-align: left;">
+                            <span style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569;">Rincian Mutasi Per Mitra OLO</span>
+                            <span style="font-size: 0.7rem; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 9999px; font-weight: 600;">${perOlo.length} Mitra</span>
+                        </div>
+
+                        <!-- OLO Table Breakdown -->
+                        <div class="shadcn-summary-table-wrap" style="max-height: 280px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #ffffff; margin-bottom: 1rem;">
+                            <table class="shadcn-summary-table" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+                                <thead>
+                                    <tr>
+                                        <th style="background: #f8fafc; color: #475569; font-weight: 600; padding: 0.65rem 0.75rem; text-align: left; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0;">Mitra OLO</th>
+                                        <th style="background: #f8fafc; color: #475569; font-weight: 600; padding: 0.65rem 0.75rem; text-align: center; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0;">Existing</th>
+                                        <th style="background: #f8fafc; color: #475569; font-weight: 600; padding: 0.65rem 0.75rem; text-align: center; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0;">Upgrade</th>
+                                        <th style="background: #f8fafc; color: #475569; font-weight: 600; padding: 0.65rem 0.75rem; text-align: center; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0;">Downgrade</th>
+                                        <th style="background: #f8fafc; color: #475569; font-weight: 600; padding: 0.65rem 0.75rem; text-align: center; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0;">Deaktivasi</th>
+                                        <th style="background: #f8fafc; color: #475569; font-weight: 600; padding: 0.65rem 0.75rem; text-align: center; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0;">Baru (AO)</th>
+                                        <th style="background: #f8fafc; color: #475569; font-weight: 600; padding: 0.65rem 0.75rem; text-align: center; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0;">Dropped</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${tableRowsHtml}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td style="padding: 0.65rem 0.75rem; font-weight: 700; color: #0f172a; background: #f8fafc; border-top: 2px solid #cbd5e1; position: sticky; bottom: 0;">TOTAL (${perOlo.length} OLO)</td>
+                                        <td style="padding: 0.65rem 0.75rem; text-align: center; font-family: monospace; font-weight: 700; color: #0f172a; background: #f8fafc; border-top: 2px solid #cbd5e1; position: sticky; bottom: 0;">${totExisting.toLocaleString('id-ID')}</td>
+                                        <td style="padding: 0.65rem 0.75rem; text-align: center; font-family: monospace; font-weight: 700; color: #059669; background: #f8fafc; border-top: 2px solid #cbd5e1; position: sticky; bottom: 0;">${totUpgrade > 0 ? '+' + totUpgrade : '—'}</td>
+                                        <td style="padding: 0.65rem 0.75rem; text-align: center; font-family: monospace; font-weight: 700; color: #d97706; background: #f8fafc; border-top: 2px solid #cbd5e1; position: sticky; bottom: 0;">${totDowngrade > 0 ? '-' + totDowngrade : '—'}</td>
+                                        <td style="padding: 0.65rem 0.75rem; text-align: center; font-family: monospace; font-weight: 700; color: #dc2626; background: #f8fafc; border-top: 2px solid #cbd5e1; position: sticky; bottom: 0;">${totDeact > 0 ? totDeact : '—'}</td>
+                                        <td style="padding: 0.65rem 0.75rem; text-align: center; font-family: monospace; font-weight: 700; color: #2563eb; background: #f8fafc; border-top: 2px solid #cbd5e1; position: sticky; bottom: 0;">${totBaru > 0 ? '+' + totBaru : '—'}</td>
+                                        <td style="padding: 0.65rem 0.75rem; text-align: center; font-family: monospace; font-weight: 700; color: #64748b; background: #f8fafc; border-top: 2px solid #cbd5e1; position: sticky; bottom: 0;">${totDropped > 0 ? totDropped : '—'}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div class="shadcn-dialog-actions" style="display: flex; justify-content: flex-end; gap: 0.75rem; padding-top: 0.85rem; border-top: 1px solid #f1f5f9; margin: 0;">
+                            <button type="button" id="btn-close-summary-modal" class="shadcn-btn-secondary" style="height: 38px; padding: 0 1.25rem; font-size: 0.82rem;">
+                                Tutup
+                            </button>
+                            <a href="/api/download/${encodeURIComponent(filename)}" class="shadcn-btn-primary" download="${filename}" style="height: 38px; padding: 0 1.25rem; font-size: 0.82rem; text-decoration: none;">
+                                <span class="material-symbols-outlined" style="font-size: 17px;">download</span>
+                                <span>Unduh File Excel</span>
+                            </a>
+                        </div>
+                    `,
+                    showConfirmButton: false,
+                    showCancelButton: false,
+                    allowOutsideClick: true,
+                    allowEscapeKey: true,
+                    customClass: {
+                        container: 'shadcn-dialog-container',
+                        popup: 'shadcn-dialog-popup shadcn-wide-modal',
+                        htmlContainer: 'shadcn-dialog-html'
+                    },
+                    buttonsStyling: false,
+                    didOpen: (popup) => {
+                        const closeHandler = (e) => {
+                            if (e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                            }
+                            Swal.close();
+                            removeSwalLock();
+                        };
+                        const btnClose = popup.querySelector('#btn-close-summary-modal');
+                        if (btnClose) btnClose.onclick = closeHandler;
+                        const btnX = popup.querySelector('#btn-x-close-summary');
+                        if (btnX) btnX.onclick = closeHandler;
+                    },
+                    didClose: () => {
+                        removeSwalLock();
+                    }
+                });
+            })
+            .catch(err => {
+                Swal.fire({
+                    html: `
+                        <div class="shadcn-dialog-icon-wrapper destructive" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
+                            <span class="material-symbols-outlined" style="font-size: 22px;">error</span>
+                        </div>
+                        <h3 class="shadcn-dialog-title" style="color: #991b1b; font-size: 1.1rem; margin-bottom: 0.25rem;">Ringkasan Tidak Tersedia</h3>
+                        <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin-bottom: 0.75rem;">${err.message}</p>
+                        <div class="shadcn-dialog-actions">
+                            <button type="button" id="btn-err-close" class="shadcn-btn-secondary" style="height: 36px; padding: 0 1.25rem;">Tutup</button>
+                        </div>
+                    `,
+                    showConfirmButton: false,
+                    showCancelButton: false,
+                    customClass: {
+                        container: 'shadcn-dialog-container',
+                        popup: 'shadcn-dialog-popup',
+                        htmlContainer: 'shadcn-dialog-html'
+                    },
+                    buttonsStyling: false,
+                    didOpen: (popup) => {
+                        const btn = popup.querySelector('#btn-err-close');
+                        if (btn) btn.onclick = () => { Swal.close(); removeSwalLock(); };
+                    },
+                    didClose: () => {
+                        removeSwalLock();
+                    }
+                });
+            });
     }
+    window.deleteHistoryItem = deleteHistoryItem;
+    window.viewHistorySummary = viewHistorySummary;
 
     // Generator Berita Acara UI Logic
     const docgenHistorySelect = document.getElementById('docgen-history-select');
@@ -2239,18 +2394,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
-                    title: 'Membuat Berita Acara...',
                     html: `
-                        <div class="py-2 text-center">
-                            <p class="text-xs text-slate-600 mb-2">Sedang merakit dokumen Microsoft Word (.docx) dan mengonversi ke PDF untuk <b>${selectedOlos.length || 'semua'} Mitra OLO</b>.</p>
-                            <p class="text-[11px] text-slate-400">Proses konversi dokumen membutuhkan waktu beberapa saat. Mohon tunggu...</p>
+                        <div class="shadcn-dialog-icon-wrapper loading">
+                            <span class="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full"></span>
                         </div>
+                        <h3 class="shadcn-dialog-title">Membuat Berita Acara...</h3>
+                        <p class="shadcn-dialog-desc">Sedang merakit dokumen Microsoft Word (.docx) dan mengonversi ke PDF untuk <b>${selectedOlos.length || 'semua'} Mitra OLO</b>.</p>
+                        <p style="font-size: 0.72rem; color: #94a3b8; margin: 0.5rem 0 0 0;">Proses konversi dokumen membutuhkan waktu beberapa saat. Mohon tunggu...</p>
                     `,
                     allowOutsideClick: false,
                     allowEscapeKey: false,
                     showConfirmButton: false,
-                    didOpen: () => {
-                        Swal.showLoading();
+                    customClass: {
+                        container: 'shadcn-dialog-container',
+                        popup: 'shadcn-dialog-popup',
+                        htmlContainer: 'shadcn-dialog-html'
                     }
                 });
             }
@@ -2278,51 +2436,112 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (typeof Swal !== 'undefined') {
+                    // Pastikan loading state SweetAlert sebelumnya dibersihkan
+                    try { Swal.hideLoading(); } catch (e) {}
+
                     Swal.fire({
-                        icon: 'success',
-                        title: 'Berita Acara Berhasil Dibuat!',
                         html: `
-                            <div class="text-center py-2">
-                                <p class="text-xs text-slate-700 mb-2">Seluruh paket bundling (Excel Hasil Olah, Dokumen Word .docx & PDF) telah selesai dibuat dan dikompresi ke dalam arsip ZIP.</p>
-                                <p class="text-[11px] font-mono text-slate-500 bg-slate-100 py-1.5 px-3 rounded-lg inline-block">${result.filename || 'BA_TIF4_Selected.zip'}</p>
+                            <button type="button" id="btn-x-close-ba" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                            </button>
+                            <div class="shadcn-dialog-icon-wrapper success">
+                                <span class="material-symbols-outlined" style="font-size: 26px;">check</span>
+                            </div>
+                            <h3 class="shadcn-dialog-title">Berita Acara Berhasil Dibuat!</h3>
+                            <p class="shadcn-dialog-desc">Seluruh paket bundling (Excel Hasil Olah, Dokumen Word .docx & PDF) telah selesai dibuat dan dikompresi ke dalam arsip ZIP.</p>
+                            <div class="shadcn-file-card">
+                                <div class="shadcn-file-icon">
+                                    <span class="material-symbols-outlined" style="font-size: 22px;">folder_zip</span>
+                                </div>
+                                <div class="shadcn-file-details">
+                                    <p class="shadcn-file-name" title="${result.filename || 'BA_TIF4_Selected.zip'}">${result.filename || 'BA_TIF4_Selected.zip'}</p>
+                                    <p class="shadcn-file-meta">
+                                        <span class="shadcn-status-dot"></span>
+                                        <span>Siap diunduh &bull; Arsip ZIP Bundling</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="shadcn-dialog-actions">
+                                <button type="button" id="btn-close-ba-modal" class="shadcn-btn-secondary">
+                                    Tutup
+                                </button>
+                                <a href="${result.download_url || '#'}" id="btn-download-ba-modal" class="shadcn-btn-primary" download="${result.filename || 'BA_TIF4_Selected.zip'}">
+                                    <span class="material-symbols-outlined" style="font-size: 17px;">download</span>
+                                    <span>Unduh File ZIP Sekarang</span>
+                                </a>
                             </div>
                         `,
-                        confirmButtonText: '<span class="flex items-center gap-1.5 justify-center"><span class="material-symbols-outlined text-sm">download</span> Unduh File ZIP Sekarang</span>',
-                        confirmButtonColor: '#2563eb',
-                        showCancelButton: true,
-                        cancelButtonText: 'Tutup',
+                        showConfirmButton: false,
+                        showCancelButton: false,
+                        allowOutsideClick: true,
+                        allowEscapeKey: true,
                         customClass: {
-                            confirmButton: 'rounded-xl text-xs font-semibold px-4 py-2.5',
-                            cancelButton: 'rounded-xl text-xs font-medium px-4 py-2.5'
-                        }
-                    }).then((swalRes) => {
-                        if (swalRes.isConfirmed && result.download_url) {
-                            window.location.href = result.download_url;
+                            container: 'shadcn-dialog-container',
+                            popup: 'shadcn-dialog-popup',
+                            htmlContainer: 'shadcn-dialog-html'
+                        },
+                        buttonsStyling: false,
+                        didOpen: (popup) => {
+                            const closeHandler = (e) => {
+                                if (e) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                }
+                                Swal.close();
+                                removeSwalLock();
+                                const container = document.querySelector('.swal2-container');
+                                if (container) {
+                                    container.classList.remove('swal2-shown');
+                                    container.style.setProperty('display', 'none', 'important');
+                                }
+                            };
+
+                            const btnClose = popup.querySelector('#btn-close-ba-modal');
+                            if (btnClose) {
+                                btnClose.onclick = closeHandler;
+                            }
+                            const btnX = popup.querySelector('#btn-x-close-ba');
+                            if (btnX) {
+                                btnX.onclick = closeHandler;
+                            }
+                        },
+                        didClose: () => {
+                            removeSwalLock();
                         }
                     });
                 }
 
                 // Otomatis unduh file ZIP
                 if (result.download_url) {
-                    const tempDownload = document.createElement('a');
-                    tempDownload.href = result.download_url;
-                    tempDownload.download = result.filename || 'BA_TIF4_Selected.zip';
-                    document.body.appendChild(tempDownload);
-                    tempDownload.click();
-                    document.body.removeChild(tempDownload);
+                    setTimeout(() => {
+                        const tempDownload = document.createElement('a');
+                        tempDownload.href = result.download_url;
+                        tempDownload.download = result.filename || 'BA_TIF4_Selected.zip';
+                        document.body.appendChild(tempDownload);
+                        tempDownload.click();
+                        document.body.removeChild(tempDownload);
+                    }, 300);
                 }
             } catch (err) {
                 if (docgenLoadingCard) docgenLoadingCard.classList.add('hidden');
                 showError(err.message);
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
-                        icon: 'error',
-                        title: 'Gagal Membuat Berita Acara',
-                        text: err.message,
-                        confirmButtonColor: '#2563eb',
+                        html: `
+                            <div class="shadcn-dialog-icon-wrapper destructive">
+                                <span class="material-symbols-outlined" style="font-size: 26px;">error</span>
+                            </div>
+                            <h3 class="shadcn-dialog-title" style="color: #991b1b;">Gagal Membuat Berita Acara</h3>
+                            <p class="shadcn-dialog-desc" style="color: #ef4444; margin-bottom: 0.5rem;">${err.message}</p>
+                        `,
+                        confirmButtonText: 'Tutup',
                         customClass: {
-                            confirmButton: 'rounded-xl text-xs font-semibold px-4 py-2.5'
-                        }
+                            container: 'shadcn-dialog-container',
+                            popup: 'shadcn-dialog-popup',
+                            htmlContainer: 'shadcn-dialog-html',
+                            confirmButton: 'shadcn-btn-secondary'
+                        },
+                        buttonsStyling: false
                     });
                 }
             } finally {
@@ -2429,7 +2648,7 @@ function renderMasterOloTable(olos) {
         const areaVal = (item.area || '-').toUpperCase();
         const isPending = areaVal === '-' || item.status === 'PENDING_REVIEW';
         
-        let areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Belum Diset</span>`;
+        let areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending</span>`;
         if (areaVal === 'KALIMANTAN') {
             areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`;
         } else if (areaVal === 'KTI') {
@@ -2746,8 +2965,8 @@ window.handleSavePihak1 = async function(event) {
 };
 
 async function populateOloDropdownForTemplates() {
-    const selectEl = document.getElementById('template-form-olo-select');
-    if (!selectEl) return;
+    const uploadSelectEl = document.getElementById('template-form-olo-select');
+    const editorSelectEl = document.getElementById('template-editor-olo-select');
 
     try {
         if (!globalMasterOlos || globalMasterOlos.length === 0) {
@@ -2756,18 +2975,132 @@ async function populateOloDropdownForTemplates() {
             if (data.success) globalMasterOlos = data.olos || [];
         }
 
-        selectEl.innerHTML = '<option value="">-- Pilih Mitra OLO Terdaftar --</option>';
-        globalMasterOlos.forEach(o => {
-            const opt = document.createElement('option');
-            const aliasVal = (o.aliases && o.aliases.length > 0) ? o.aliases[o.aliases.length - 1] : o.name;
-            opt.value = aliasVal;
-            opt.textContent = `${o.name} (${o.area || '-'}) [Alias: ${aliasVal}]`;
-            selectEl.appendChild(opt);
-        });
+        if (uploadSelectEl) {
+            uploadSelectEl.innerHTML = '<option value="">-- Pilih Mitra OLO Terdaftar --</option>';
+            globalMasterOlos.forEach(o => {
+                const opt = document.createElement('option');
+                const aliasVal = (o.aliases && o.aliases.length > 0) ? o.aliases[o.aliases.length - 1] : o.name;
+                opt.value = aliasVal;
+                opt.textContent = `${o.name} (${o.area || '-'}) [Alias: ${aliasVal}]`;
+                uploadSelectEl.appendChild(opt);
+            });
+        }
+
+        if (editorSelectEl) {
+            editorSelectEl.innerHTML = '<option value="">-- Pilih Mitra OLO untuk Diedit / Diset Template --</option>';
+            globalMasterOlos.forEach(o => {
+                const opt = document.createElement('option');
+                opt.value = o.name;
+                opt.textContent = `${o.name} (${o.area || 'KALIMANTAN'})`;
+                editorSelectEl.appendChild(opt);
+            });
+        }
     } catch (err) {
         console.error('Error populating OLO dropdown for templates:', err);
     }
 }
+
+window.onTemplateEditorOloChange = function() {
+    const selectEl = document.getElementById('template-editor-olo-select');
+    if (!selectEl) return;
+    const selectedName = selectEl.value;
+    if (!selectedName) {
+        resetOloTemplateForm();
+        return;
+    }
+
+    const found = (globalMasterOlos || []).find(o => String(o.name).toUpperCase() === String(selectedName).toUpperCase());
+    if (found) {
+        document.getElementById('template-editor-area').value = found.area || 'KALIMANTAN';
+        document.getElementById('template-editor-kontrak').value = (found.kontrak && found.kontrak !== '-') ? found.kontrak : '';
+        document.getElementById('template-editor-account').value = (found.account && found.account !== '-') ? found.account : '';
+        document.getElementById('template-editor-p2-nama').value = (found.pihak2_nama && found.pihak2_nama !== '-') ? found.pihak2_nama : 'Direktur';
+        document.getElementById('template-editor-p2-jabatan').value = (found.pihak2_jabatan && found.pihak2_jabatan !== '-') ? found.pihak2_jabatan : 'Direktur';
+        
+        let ptName = found.pihak2_perusahaan || '';
+        if (!ptName) {
+            ptName = selectedName.startsWith('PT') ? selectedName : `PT ${selectedName}`;
+        }
+        document.getElementById('template-editor-p2-pt').value = ptName;
+        document.getElementById('template-editor-p2-alamat').value = (found.pihak2_alamat && found.pihak2_alamat !== '-') ? found.pihak2_alamat : '';
+    }
+};
+
+window.resetOloTemplateForm = function() {
+    const form = document.getElementById('form-olo-template-editor');
+    if (form) form.reset();
+    const selectEl = document.getElementById('template-editor-olo-select');
+    if (selectEl) selectEl.value = '';
+};
+
+window.handleSaveOloTemplateConfig = async function(event) {
+    event.preventDefault();
+    const oloSelectEl = document.getElementById('template-editor-olo-select');
+    const areaEl = document.getElementById('template-editor-area');
+    const kontrakEl = document.getElementById('template-editor-kontrak');
+    const accountEl = document.getElementById('template-editor-account');
+    const p2NamaEl = document.getElementById('template-editor-p2-nama');
+    const p2JabatanEl = document.getElementById('template-editor-p2-jabatan');
+    const p2PtEl = document.getElementById('template-editor-p2-pt');
+    const p2AlamatEl = document.getElementById('template-editor-p2-alamat');
+
+    if (!oloSelectEl || !oloSelectEl.value) {
+        Swal.fire({
+            title: 'Mitra Belum Dipilih',
+            text: 'Silakan pilih Mitra OLO yang ingin diatur konfigurasi templatenya.',
+            icon: 'warning',
+            confirmButtonColor: '#2563eb'
+        });
+        return;
+    }
+
+    const payload = {
+        olo: oloSelectEl.value,
+        area: areaEl.value,
+        kontrak: kontrakEl.value.trim() || '-',
+        account: accountEl.value.trim() || '-',
+        pihak2_nama: p2NamaEl.value.trim() || 'Direktur',
+        pihak2_jabatan: p2JabatanEl.value.trim() || 'Direktur',
+        pihak2_perusahaan: p2PtEl.value.trim() || `PT ${oloSelectEl.value}`,
+        pihak2_alamat: p2AlamatEl.value.trim() || '-'
+    };
+
+    try {
+        const res = await fetch('/api/templates/save-config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            Swal.fire({
+                title: 'Berhasil Disimpan!',
+                html: `Konfigurasi Template BA untuk <b>${payload.olo}</b> berhasil diperbarui dan aktif di Daftar Template Terpasang.`,
+                icon: 'success',
+                confirmButtonColor: '#2563eb'
+            });
+            // Refresh Master OLO & Templates list
+            const oloRes = await fetch('/api/olos');
+            const oloData = await oloRes.json();
+            if (oloData.success) globalMasterOlos = oloData.olos || [];
+            await loadBaTemplates();
+        } else {
+            Swal.fire({
+                title: 'Gagal Menyimpan',
+                text: data.error || 'Terjadi kesalahan sistem',
+                icon: 'error',
+                confirmButtonColor: '#2563eb'
+            });
+        }
+    } catch (err) {
+        Swal.fire({
+            title: 'Kesalahan Koneksi',
+            text: 'Tidak dapat terhubung ke server saat menyimpan konfigurasi template.',
+            icon: 'error',
+            confirmButtonColor: '#2563eb'
+        });
+    }
+};
 
 async function loadBaTemplates() {
     try {
@@ -2785,50 +3118,97 @@ async function loadBaTemplates() {
 function renderBaTemplateTable(templates) {
     const tbody = document.getElementById('ba-template-table-body');
     const countSpan = document.getElementById('ba-template-count');
-    const countBadge = document.getElementById('ba-template-count-badge');
     if (countSpan) countSpan.textContent = templates.length;
-    if (countBadge) countBadge.textContent = `${templates.length} Template Terpasang`;
     if (!tbody) return;
 
     tbody.innerHTML = '';
     if (!templates || templates.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada template Word BA yang diunggah.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada template Berita Acara yang terpasang.</td></tr>';
         return;
     }
 
     templates.forEach(item => {
         const tr = document.createElement('tr');
-        const isMaster = item.filename === 'MASTER_BA_TEMPLATE.docx';
+        const isMaster = item.is_master || item.filename === 'MASTER_BA_TEMPLATE.docx';
         tr.className = isMaster ? 'bg-blue-50/40 hover:bg-blue-50/70 transition-colors' : 'hover:bg-slate-50/80 transition-colors';
 
         if (isMaster) {
             tr.innerHTML = `
-                <td class="py-3 px-4">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                        <span class="material-symbols-outlined text-xs">auto_awesome</span> MASTER TEMPLATE
-                    </span>
-                    <span class="block text-[11px] text-slate-500 mt-1">Fallback otomatis untuk seluruh OLO Baru</span>
+                <td class="py-3.5 px-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center flex-shrink-0">
+                            <span class="material-symbols-outlined text-xs">auto_awesome</span>
+                        </span>
+                        <div>
+                            <span class="font-bold text-slate-900 text-xs">UNIVERSAL MASTER TEMPLATE</span>
+                            <span class="block text-[10px] text-blue-700 font-semibold">Standard Fallback untuk seluruh Mitra</span>
+                        </div>
+                    </div>
                 </td>
-                <td class="py-3 px-4 text-xs font-mono text-slate-700 font-semibold">${item.filename}</td>
-                <td class="py-3 px-4 text-center text-xs text-slate-600">${item.size_kb} KB</td>
-                <td class="py-3 px-4 text-center text-xs text-slate-500">${item.updated_at}</td>
-                <td class="py-3 px-4 text-center">
-                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="inline-flex items-center gap-1 px-3 py-1 bg-[#2563eb] text-white hover:bg-blue-700 text-xs font-semibold rounded-lg shadow-sm transition-all">
+                <td class="py-3.5 px-4 text-xs text-slate-600">
+                    <span class="font-medium text-slate-800">Dinamis</span>
+                    <span class="block text-[10px] text-slate-400">Mengikuti nomor kontrak masing-masing OLO</span>
+                </td>
+                <td class="py-3.5 px-4 text-xs text-slate-600">
+                    <span class="font-medium text-slate-800">${item.pihak1_nama}</span> (Telkom) ➔ <span class="text-slate-500">Pejabat OLO Terkait</span>
+                </td>
+                <td class="py-3.5 px-4 text-center">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                        <span class="material-symbols-outlined text-[12px]">code</span> Master Engine (.docx)
+                    </span>
+                </td>
+                <td class="py-3.5 px-4 text-center space-x-1">
+                    <a href="/api/templates/download/MASTER_BA_TEMPLATE.docx" download class="inline-flex items-center gap-1 px-3 py-1.5 bg-[#2563eb] text-white hover:bg-blue-700 text-xs font-semibold rounded-lg shadow-sm transition-all">
                         <span class="material-symbols-outlined text-xs">download</span> Unduh Master
                     </a>
                 </td>
             `;
         } else {
+            const areaBadgeClass = item.area === 'KTI' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+            const engineBadge = item.has_custom_file ? 
+                `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                    <span class="material-symbols-outlined text-[12px]">description</span> Custom DOCX (${item.size_kb} KB)
+                 </span>` :
+                `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                    <span class="material-symbols-outlined text-[12px]">verified</span> Master Engine
+                 </span>`;
+
             tr.innerHTML = `
-                <td class="py-3 px-4 font-semibold text-slate-800">${item.olo || item.alias}</td>
-                <td class="py-3 px-4 text-xs font-mono text-slate-600">${item.filename}</td>
-                <td class="py-3 px-4 text-center text-xs text-slate-600">${item.size_kb} KB</td>
-                <td class="py-3 px-4 text-center text-xs text-slate-500">${item.updated_at}</td>
-                <td class="py-3 px-4 text-center space-x-1.5">
-                    <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg shadow-sm transition-all">
-                        <span class="material-symbols-outlined text-xs">download</span> Unduh
-                    </a>
-                    <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" class="px-2 py-1 text-xs font-medium text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">Hapus</button>
+                <td class="py-3.5 px-4">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800 text-xs">${item.olo}</span>
+                        <span class="px-1.5 py-0.2 rounded text-[9px] font-bold border ${areaBadgeClass}">${item.area || 'KALIMANTAN'}</span>
+                    </div>
+                    <span class="block text-[11px] text-slate-500 truncate max-w-[200px]">${item.pihak2_perusahaan || '-'}</span>
+                </td>
+                <td class="py-3.5 px-4 text-xs text-slate-700">
+                    <span class="font-mono text-[11px] font-semibold text-slate-900 block truncate max-w-[180px]" title="${item.kontrak}">${item.kontrak || '-'}</span>
+                    <span class="text-[10px] text-slate-500 font-mono">Acc: ${item.account || '-'}</span>
+                </td>
+                <td class="py-3.5 px-4 text-xs text-slate-700">
+                    <span class="font-semibold text-slate-900">${item.pihak2_nama || 'Direktur'}</span>
+                    <span class="block text-[10px] text-slate-500">${item.pihak2_jabatan || 'Direktur'}</span>
+                </td>
+                <td class="py-3.5 px-4 text-center">
+                    ${engineBadge}
+                </td>
+                <td class="py-3.5 px-4 text-center">
+                    <div class="inline-flex items-center gap-1 justify-center">
+                        <button type="button" onclick="editOloTemplate('${item.olo}')" class="p-1.5 rounded-lg bg-blue-50 text-[#2563eb] hover:bg-blue-100 transition-colors" title="Edit Konfigurasi Template OLO">
+                            <span class="material-symbols-outlined text-sm">edit</span>
+                        </button>
+                        <button type="button" onclick="previewBaTemplate('${item.olo}')" class="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" title="Preview Format Berita Acara">
+                            <span class="material-symbols-outlined text-sm">visibility</span>
+                        </button>
+                        ${item.has_custom_file ? `
+                            <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" title="Unduh File DOCX Khusus">
+                                <span class="material-symbols-outlined text-sm">download</span>
+                            </a>
+                            <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Hapus Berkas DOCX Khusus">
+                                <span class="material-symbols-outlined text-sm">delete</span>
+                            </button>
+                        ` : ''}
+                    </div>
                 </td>
             `;
         }
@@ -2836,24 +3216,109 @@ function renderBaTemplateTable(templates) {
     });
 }
 
+window.filterBaTemplateTable = function() {
+    const input = document.getElementById('ba-template-search');
+    if (!input) return;
+    const query = input.value.toUpperCase();
+    const filtered = (globalBaTemplates || []).filter(item => {
+        return (item.olo && item.olo.toUpperCase().includes(query)) ||
+               (item.kontrak && item.kontrak.toUpperCase().includes(query)) ||
+               (item.account && item.account.toUpperCase().includes(query)) ||
+               (item.pihak2_perusahaan && item.pihak2_perusahaan.toUpperCase().includes(query));
+    });
+    renderBaTemplateTable(filtered);
+};
+
+window.editOloTemplate = function(oloName) {
+    const selectEl = document.getElementById('template-editor-olo-select');
+    if (selectEl) {
+        selectEl.value = oloName;
+        onTemplateEditorOloChange();
+        selectEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+};
+
+window.previewBaTemplate = function(oloName) {
+    const item = (globalBaTemplates || []).find(t => String(t.olo).toUpperCase() === String(oloName).toUpperCase());
+    if (!item) return;
+
+    Swal.fire({
+        title: `Pratinjau Format BA: ${item.olo}`,
+        width: '650px',
+        html: `
+            <div style="text-align: left; font-size: 0.8rem; color: #1e293b; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.25rem; max-height: 480px; overflow-y: auto;">
+                <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                    <p style="margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: #64748b;">BERITA ACARA REKONSILIASI</p>
+                    <p style="margin: 3px 0 0 0; font-size: 0.85rem; font-weight: 800; color: #0f172a;">LAYANAN WHOLESALE INFRASTRUKTUR TIF-4</p>
+                    <p style="margin: 3px 0 0 0; font-size: 0.72rem; color: #2563eb; font-family: monospace;">Nomor Kontrak: ${item.kontrak || 'K.Tel.000/HK810/2026'}</p>
+                </div>
+
+                <div style="margin-bottom: 1rem; line-height: 1.5;">
+                    <p style="margin: 0 0 0.5rem 0;">Pada hari ini, Senin minggu pertama periode tagihan, telah dilakukan rekonsiliasi antara:</p>
+                    
+                    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.75rem; margin-bottom: 0.6rem;">
+                        <p style="margin: 0; font-weight: 700; color: #0f172a;">1. PIHAK I (TELKOM INDONESIA):</p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Nama: <strong>${item.pihak1_nama}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Jabatan: ${item.pihak1_jabatan}</p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Instansi: PT TELKOM INFRASTRUKTUR INDONESIA</p>
+                    </div>
+
+                    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.75rem;">
+                        <p style="margin: 0; font-weight: 700; color: #0f172a;">2. PIHAK II (MITRA OLO / ISP):</p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Nama: <strong>${item.pihak2_nama}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Jabatan: ${item.pihak2_jabatan}</p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Badan Usaha: <strong>${item.pihak2_perusahaan}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Customer Account: <strong>${item.account}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Alamat: ${item.pihak2_alamat}</p>
+                    </div>
+                </div>
+
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.65rem 0.85rem; font-size: 0.72rem; color: #1e40af;">
+                    <span style="font-weight: 700;">Status Engine:</span> ${item.has_custom_file ? 'Menggunakan Template Kustom (.docx)' : 'Menggunakan Master Engine Otomatis (Rekomendasi)'}
+                </div>
+            </div>
+        `,
+        confirmButtonText: 'Tutup Pratinjau',
+        confirmButtonColor: '#2563eb',
+        customClass: {
+            popup: 'shadcn-dialog-popup'
+        }
+    });
+};
+
 window.handleUploadBaTemplate = async function(event) {
     event.preventDefault();
     const oloSelectEl = document.getElementById('template-form-olo-select');
     const fileInputEl = document.getElementById('template-form-file-input');
 
     if (!oloSelectEl || !oloSelectEl.value) {
-        alert('Silakan pilih Mitra OLO terlebih dahulu!');
+        Swal.fire({
+            title: 'Mitra Belum Dipilih',
+            text: 'Silakan pilih Mitra OLO terlebih dahulu!',
+            icon: 'warning',
+            confirmButtonColor: '#2563eb'
+        });
         return;
     }
 
     if (!fileInputEl || !fileInputEl.files || fileInputEl.files.length === 0) {
-        alert('Silakan pilih berkas file template!');
+        Swal.fire({
+            title: 'Berkas Kosong',
+            text: 'Silakan pilih berkas file template Word (.docx)!',
+            icon: 'warning',
+            confirmButtonColor: '#2563eb'
+        });
         return;
     }
 
     const file = fileInputEl.files[0];
     if (!file.name.endsWith('.docx')) {
-        alert('File template harus berformat Word!');
+        Swal.fire({
+            title: 'Format Tidak Sesuai',
+            text: 'Berkas template harus berformat Word (.docx)!',
+            icon: 'warning',
+            confirmButtonColor: '#2563eb'
+        });
         return;
     }
 
@@ -2868,34 +3333,77 @@ window.handleUploadBaTemplate = async function(event) {
         });
         const data = await res.json();
         if (data.success) {
-            alert(data.message || 'Template BA berhasil diunggah!');
+            Swal.fire({
+                title: 'Template Berhasil Diunggah!',
+                text: data.message || 'Berkas template BA khusus berhasil diunggah.',
+                icon: 'success',
+                confirmButtonColor: '#2563eb'
+            });
             fileInputEl.value = '';
             await loadBaTemplates();
         } else {
-            alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+            Swal.fire({
+                title: 'Gagal Mengunggah',
+                text: data.error || 'Terjadi kesalahan sistem',
+                icon: 'error',
+                confirmButtonColor: '#2563eb'
+            });
         }
     } catch (err) {
-        alert('Terjadi kesalahan koneksi saat mengunggah template.');
+        Swal.fire({
+            title: 'Kesalahan Koneksi',
+            text: 'Terjadi kesalahan koneksi saat mengunggah template.',
+            icon: 'error',
+            confirmButtonColor: '#2563eb'
+        });
     }
 };
 
 window.handleDeleteBaTemplate = async function(filename) {
-    if (!confirm(`Apakah Anda yakin ingin menghapus file template "${filename}"?`)) {
-        return;
-    }
+    const result = await Swal.fire({
+        title: 'Hapus Berkas Template?',
+        text: `Apakah Anda yakin ingin menghapus file template "${filename}" dan kembali ke Master Engine?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#e11d48',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Ya, Hapus Berkas',
+        cancelButtonText: 'Batal',
+        customClass: {
+            popup: 'shadcn-dialog-popup'
+        }
+    });
+
+    if (!result.isConfirmed) return;
+
     try {
         const res = await fetch(`/api/templates/${encodeURIComponent(filename)}`, {
             method: 'DELETE'
         });
         const data = await res.json();
         if (data.success) {
-            alert(data.message || 'Template BA berhasil dihapus');
+            Swal.fire({
+                title: 'Berhasil Dihapus',
+                text: data.message || 'Template BA khusus berhasil dihapus.',
+                icon: 'success',
+                confirmButtonColor: '#2563eb'
+            });
             await loadBaTemplates();
         } else {
-            alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+            Swal.fire({
+                title: 'Gagal',
+                text: data.error || 'Terjadi kesalahan sistem',
+                icon: 'error',
+                confirmButtonColor: '#2563eb'
+            });
         }
     } catch (err) {
-        alert('Terjadi kesalahan koneksi saat menghapus template.');
+        Swal.fire({
+            title: 'Kesalahan Koneksi',
+            text: 'Terjadi kesalahan koneksi saat menghapus template.',
+            icon: 'error',
+            confirmButtonColor: '#2563eb'
+        });
     }
 };
 
