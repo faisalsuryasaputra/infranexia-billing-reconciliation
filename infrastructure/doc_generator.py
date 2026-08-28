@@ -220,91 +220,92 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
         df_b = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Baru"]
         df_c = pd.DataFrame(columns=df_olo.columns)
 
-        olo_info = get_olo_info(str(olo))
-        if olo_info:
-            aliases = olo_info.get("aliases", [])
-            template_name = aliases[-1] if aliases else str(olo).upper().replace(" ", "")
-            template_path = os.path.join(templates_dir, f"TIF4_BA-REKON_{template_name}_TEMPLATE.docx")
+        olo_info = get_olo_info(str(olo)) or {}
+        aliases = olo_info.get("aliases", [])
+        clean_olo = re.sub(r'[^A-Z0-9_]', '', str(olo).upper().replace(" ", "_"))
+        template_name = aliases[-1] if aliases else clean_olo
+        template_path = os.path.join(templates_dir, f"TIF4_BA-REKON_{template_name}_TEMPLATE.docx")
+        
+        if not os.path.exists(template_path) and aliases:
+            for alias in reversed(aliases):
+                clean_alias = re.sub(r'[^A-Z0-9_]', '', str(alias).upper().replace(" ", "_"))
+                cand = os.path.join(templates_dir, f"TIF4_BA-REKON_{clean_alias}_TEMPLATE.docx")
+                if os.path.exists(cand):
+                    template_path = cand
+                    template_name = clean_alias
+                    break
+
+        # Fallback ke MASTER_BA_TEMPLATE.docx jika template spesifik OLO tidak ada
+        if not os.path.exists(template_path) and os.path.exists(master_template_path):
+            template_path = master_template_path
+
+        if os.path.exists(template_path):
+            doc = DocxTemplate(template_path)
             
-            if not os.path.exists(template_path) and aliases:
-                for alias in reversed(aliases):
-                    cand = os.path.join(templates_dir, f"TIF4_BA-REKON_{alias}_TEMPLATE.docx")
-                    if os.path.exists(cand):
-                        template_path = cand
-                        template_name = alias
-                        break
+            date_info = get_first_monday_info(period_label)
 
-            # Fallback ke MASTER_BA_TEMPLATE.docx jika template spesifik OLO tidak ada
-            if not os.path.exists(template_path) and os.path.exists(master_template_path):
-                template_path = master_template_path
+            # Context dinamis untuk Master Template
+            kontrak_no = olo_info.get("kontrak", "000/KTI/2026")
+            cust_account = olo_info.get("account", "-")
+            pihak2_nama = olo_info.get("pihak2_nama", "Direktur")
+            pihak2_jabatan = olo_info.get("pihak2_jabatan", "Direktur")
+            
+            p2_pt = olo_info.get("pihak2_perusahaan", "")
+            if not p2_pt:
+                raw_name = str(olo).strip()
+                p2_pt = raw_name if raw_name.upper().startswith("PT") else f"PT {raw_name}"
+            
+            pihak2_alamat = olo_info.get("pihak2_alamat", "Jl. Poros Utama Kalimantan")
 
-            if os.path.exists(template_path):
-                doc = DocxTemplate(template_path)
-                
-                date_info = get_first_monday_info(period_label)
+            context = {
+                "TANGGAL_SENIN_PERTAMA": date_info["TANGGAL_SENIN_PERTAMA"],
+                "NOMOR_KONTRAK": kontrak_no,
+                "CUSTOMER_ACCOUNT": cust_account,
+                "PERIODE_TAGIHAN": period_label.upper(),
+                "PIHAK1_NAMA": pihak1.get("nama", "Affandhi Arief"),
+                "PIHAK1_JABATAN": pihak1.get("jabatan", "Manager Sales Support & Commercial Kalimantan"),
+                "PIHAK1_PERUSAHAAN": pihak1.get("perusahaan", "PT TELKOM INFRASTRUKTUR INDONESIA"),
+                "PIHAK1_ALAMAT": pihak1.get("alamat", "Jl. MT Haryono No.169 Balikpapan"),
+                "PIHAK2_NAMA": pihak2_nama,
+                "PIHAK2_JABATAN": pihak2_jabatan,
+                "PIHAK2_PERUSAHAAN": p2_pt,
+                "PIHAK2_ALAMAT": pihak2_alamat,
+                "HARI": date_info["HARI"],
+                "TANGGAL_TEKS": date_info["TANGGAL_TEKS"],
+                "BULAN_TEKS": date_info["BULAN_TEKS"],
+                "TAHUN_TEKS": date_info["TAHUN_TEKS"],
+                "TANGGAL_ANGKA": date_info["TANGGAL_ANGKA"]
+            }
 
-                # Context dinamis untuk Master Template
-                kontrak_no = olo_info.get("kontrak", "000/KTI/2026")
-                cust_account = olo_info.get("account", "-")
-                pihak2_nama = olo_info.get("pihak2_nama", "Direktur")
-                pihak2_jabatan = olo_info.get("pihak2_jabatan", "Direktur")
-                
-                p2_pt = olo_info.get("pihak2_perusahaan", "")
-                if not p2_pt:
-                    raw_name = str(olo).strip()
-                    p2_pt = raw_name if raw_name.upper().startswith("PT") else f"PT {raw_name}"
-                
-                pihak2_alamat = olo_info.get("pihak2_alamat", "Jl. Poros Utama Kalimantan")
+            doc.render(context)
+            replace_dates_in_doc(doc, period_label)
 
-                context = {
-                    "TANGGAL_SENIN_PERTAMA": date_info["TANGGAL_SENIN_PERTAMA"],
-                    "NOMOR_KONTRAK": kontrak_no,
-                    "CUSTOMER_ACCOUNT": cust_account,
-                    "PERIODE_TAGIHAN": period_label.upper(),
-                    "PIHAK1_NAMA": pihak1.get("nama", "Affandhi Arief"),
-                    "PIHAK1_JABATAN": pihak1.get("jabatan", "Manager Sales Support & Commercial Kalimantan"),
-                    "PIHAK1_PERUSAHAAN": pihak1.get("perusahaan", "PT TELKOM INFRASTRUKTUR INDONESIA"),
-                    "PIHAK1_ALAMAT": pihak1.get("alamat", "Jl. MT Haryono No.169 Balikpapan"),
-                    "PIHAK2_NAMA": pihak2_nama,
-                    "PIHAK2_JABATAN": pihak2_jabatan,
-                    "PIHAK2_PERUSAHAAN": p2_pt,
-                    "PIHAK2_ALAMAT": pihak2_alamat,
-                    "HARI": date_info["HARI"],
-                    "TANGGAL_TEKS": date_info["TANGGAL_TEKS"],
-                    "BULAN_TEKS": date_info["BULAN_TEKS"],
-                    "TAHUN_TEKS": date_info["TAHUN_TEKS"],
-                    "TANGGAL_ANGKA": date_info["TANGGAL_ANGKA"]
-                }
+            from .word_helper import append_excel_layout_to_docx
+            append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_row)
 
-                doc.render(context)
-                replace_dates_in_doc(doc, period_label)
+            yyyymm = ""
+            try:
+                months_map = {"JANUARI": "01", "FEBRUARI": "02", "MARET": "03", "APRIL": "04", "MEI": "05", "JUNI": "06", "JULI": "07", "AGUSTUS": "08", "SEPTEMBER": "09", "OKTOBER": "10", "NOVEMBER": "11", "DESEMBER": "12"}
+                match = re.search(r"USAGE\s+([A-Z]+)\s+(\d{4})", period_label.upper())
+                if match:
+                    m_str = match.group(1)
+                    y_str = match.group(2)
+                    if m_str in months_map:
+                        yyyymm = f"_{y_str}{months_map[m_str]}"
+            except Exception:
+                pass
 
-                from .word_helper import append_excel_layout_to_docx
-                append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_row)
+            olo_clean_name = str(olo).upper().replace(" ", "")
+            docx_filename = f"TIF4_BA-REKON_{olo_clean_name}{yyyymm}.docx"
+            docx_path = os.path.join(output_dir, docx_filename)
+            doc.save(docx_path)
+            generated_files.append(docx_path)
 
-                yyyymm = ""
-                try:
-                    months_map = {"JANUARI": "01", "FEBRUARI": "02", "MARET": "03", "APRIL": "04", "MEI": "05", "JUNI": "06", "JULI": "07", "AGUSTUS": "08", "SEPTEMBER": "09", "OKTOBER": "10", "NOVEMBER": "11", "DESEMBER": "12"}
-                    match = re.search(r"USAGE\s+([A-Z]+)\s+(\d{4})", period_label.upper())
-                    if match:
-                        m_str = match.group(1)
-                        y_str = match.group(2)
-                        if m_str in months_map:
-                            yyyymm = f"_{y_str}{months_map[m_str]}"
-                except Exception:
-                    pass
-
-                olo_clean_name = str(olo).upper().replace(" ", "")
-                docx_filename = f"TIF4_BA-REKON_{olo_clean_name}{yyyymm}.docx"
-                docx_path = os.path.join(output_dir, docx_filename)
-                doc.save(docx_path)
-                generated_files.append(docx_path)
-
-                try:
-                    pdf_path = convert_docx_to_pdf(docx_path, output_dir)
-                    if pdf_path and os.path.exists(pdf_path):
-                        generated_files.append(pdf_path)
-                except Exception as e:
-                    print(f"Failed to convert PDF for {olo_clean_name}: {e}")
+            try:
+                pdf_path = convert_docx_to_pdf(docx_path, output_dir)
+                if pdf_path and os.path.exists(pdf_path):
+                    generated_files.append(pdf_path)
+            except Exception as e:
+                print(f"Failed to convert PDF for {olo_clean_name}: {e}")
 
     return generated_files

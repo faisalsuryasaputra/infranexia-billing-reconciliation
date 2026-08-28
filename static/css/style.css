@@ -77,18 +77,37 @@ h1, h2, h3, h4, h5, h6 {
     font-feature-settings: "tnum", "cv02", "cv03", "cv04";
 }
 
+html {
+    overflow-x: hidden;
+    overflow-y: auto !important;
+    scroll-behavior: smooth;
+    height: auto !important;
+}
+
 body {
     background-color: var(--bg-main);
     font-family: var(--font-body);
     color: var(--text-body);
     min-height: 100vh;
     overflow-x: hidden;
+    overflow-y: auto !important;
     margin: 0;
     padding: 0;
     width: 100%;
     max-width: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+body:not(.swal2-shown),
+html:not(.swal2-shown) {
+    overflow-y: auto !important;
+    height: auto !important;
+}
+
+#infra-main {
+    overflow-y: visible !important;
+    min-height: 100vh;
 }
 
 /* ==========================================================================
@@ -1463,7 +1482,7 @@ h1, h2, h3, h4, h5 {
 .history-table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 0.5rem;
+    margin-top: 0;
     text-align: left;
 }
 
@@ -1732,9 +1751,8 @@ h1, h2, h3, h4, h5 {
 .recon-metric-card.hero {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-left: 4px solid #e11d48;
     color: #0f172a;
-    box-shadow: 0 2px 6px rgba(225, 29, 72, 0.06);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .recon-metric-label {
@@ -3155,51 +3173,318 @@ select {
 }
 
 /* ==========================================================================
-   ENTERPRISE DIALOG MODAL (Anti-AI-Slop, Clean Human Design)
+   SHADCN / RADIX UI ALERT-DIALOG DESIGN SYSTEM (CENTERED LAYOUT)
    ========================================================================== */
-.swal2-container.premium-swal-container {
+.shadcn-dialog-overlay,
+.swal2-container,
+.swal2-container.shadcn-dialog-container,
+.swal2-container.premium-swal-container,
+.swal2-container.swal2-backdrop-show,
+body.swal2-shown .swal2-container {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    z-index: 100000 !important;
+    padding: 1rem !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
     backdrop-filter: blur(8px) !important;
     -webkit-backdrop-filter: blur(8px) !important;
-    background: rgba(15, 23, 42, 0.5) !important;
-    transition: opacity 0.2s ease !important;
+    background: rgba(15, 23, 42, 0.55) !important;
+    transition: all 0.2s ease !important;
 }
 
+.swal2-container.swal2-backdrop-hide,
+.swal2-container.swal2-hide {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+}
+
+body:not(.swal2-shown) .swal2-container:not(.swal2-backdrop-show) {
+    display: none !important;
+}
+
+.shadcn-dialog-popup,
+.swal2-popup.shadcn-dialog-popup,
 .swal2-popup.premium-swal-popup {
-    border-radius: 14px !important;
-    padding: 1.75rem 1.75rem 1.5rem 1.75rem !important;
-    font-family: var(--font-body) !important;
-    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px #e2e8f0 !important;
-    border: none !important;
     background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1.125rem !important; /* 18px */
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+    padding: 1.75rem 1.75rem 1.5rem 1.75rem !important;
     max-width: 460px !important;
-    width: 90% !important;
-    text-align: left !important;
-}
-
-.swal2-title.premium-swal-title {
-    font-family: var(--font-heading) !important;
-    font-size: 1.25rem !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.02em !important;
-    color: #0f172a !important;
-    margin: 0 0 0.75rem 0 !important;
-    text-align: left !important;
-    padding: 0 !important;
-}
-
-.swal2-html-container.premium-swal-html {
-    font-size: 0.9rem !important;
-    color: #475569 !important;
-    line-height: 1.6 !important;
-    margin: 0 0 1.25rem 0 !important;
-    text-align: left !important;
+    width: 92% !important;
+    box-sizing: border-box !important;
+    font-family: var(--font-body, 'Inter', -apple-system, sans-serif) !important;
+    text-align: center !important;
+    margin: auto !important;
+    position: relative !important;
     overflow: visible !important;
+    animation: shadcnDialogIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.shadcn-dialog-popup.shadcn-wide-modal,
+.swal2-popup.shadcn-dialog-popup.shadcn-wide-modal {
+    max-width: 880px !important;
+    width: 96% !important;
+    text-align: left !important;
+    padding: 1.5rem 1.75rem !important;
+    max-height: 88vh !important;
+    overflow-y: auto !important;
+    margin: auto !important;
+    position: relative !important;
+}
+
+.shadcn-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin: 1rem 0 1.25rem 0;
+}
+
+@media (max-width: 640px) {
+    .shadcn-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.shadcn-summary-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 0.85rem 1rem;
+    text-align: left;
+}
+
+.shadcn-summary-card.highlight {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.shadcn-summary-card .label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 0.25rem;
+}
+
+.shadcn-summary-card .val {
+    font-family: var(--font-heading, sans-serif);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.shadcn-summary-card.highlight .val {
+    color: #1d4ed8;
+}
+
+.shadcn-summary-table-wrap {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    margin-bottom: 1rem;
+}
+
+.shadcn-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.shadcn-summary-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.shadcn-summary-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+}
+
+.shadcn-summary-table tfoot td {
+    background: #f8fafc;
+    font-weight: 700;
+    color: #0f172a;
+    border-top: 2px solid #cbd5e1;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+}
+
+@keyframes shadcnDialogIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.shadcn-dialog-html,
+.swal2-html-container.shadcn-dialog-html,
+.swal2-html-container.premium-swal-html {
+    margin: 0 !important;
     padding: 0 !important;
+    font-size: 0.875rem !important;
+    color: #475569 !important;
+    overflow: visible !important;
+    text-align: center !important;
+    line-height: normal !important;
+}
+
+/* Hide default SweetAlert2 animated SVG icons when custom header badge is provided */
+.shadcn-dialog-popup .swal2-icon,
+.premium-swal-popup .swal2-icon {
+    display: none !important;
+}
+
+.shadcn-dialog-icon-wrapper {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.125rem auto;
+}
+
+.shadcn-dialog-icon-wrapper.success {
+    background-color: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+    box-shadow: 0 0 0 8px #f0fdf4;
+}
+
+.shadcn-dialog-icon-wrapper.error,
+.shadcn-dialog-icon-wrapper.destructive {
+    background-color: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    box-shadow: 0 0 0 8px #fff1f2;
+}
+
+.shadcn-dialog-icon-wrapper.warning {
+    background-color: #fffbeb;
+    color: #d97706;
+    border: 1px solid #fde68a;
+    box-shadow: 0 0 0 8px #fffdf5;
+}
+
+.shadcn-dialog-icon-wrapper.loading {
+    background-color: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 0 0 8px #f8faff;
+}
+
+.shadcn-dialog-title {
+    font-family: var(--font-heading, 'Inter', sans-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #0f172a;
+    margin-bottom: 0.5rem;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.shadcn-dialog-desc {
+    font-size: 0.84rem;
+    color: #64748b;
+    line-height: 1.55;
+    margin-bottom: 0.85rem;
+    text-align: center;
+}
+
+/* File Attachment Card in Alert Dialog */
+.shadcn-file-card {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.75rem 1rem;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    margin: 1.125rem 0 1.25rem 0;
+    text-align: left;
+}
+
+.shadcn-file-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.5rem;
+    background-color: #eff6ff;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.shadcn-file-details {
+    min-width: 0;
+    flex: 1;
+}
+
+.shadcn-file-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.shadcn-file-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.72rem;
+    color: #64748b;
+    margin-top: 0.2rem;
+    margin-bottom: 0;
+}
+
+.shadcn-status-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 9999px;
+    background-color: #10b981;
+    display: inline-block;
+    flex-shrink: 0;
 }
 
 .swal-code-filename {
     display: inline-block;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.84rem;
     font-weight: 600;
     color: #be123c;
@@ -3210,84 +3495,157 @@ select {
     word-break: break-all;
 }
 
-.swal-clean-warning {
-    margin-top: 0.85rem;
-    padding: 0.65rem 0.85rem;
-    background-color: #fef2f2;
-    border-left: 3px solid #ef4444;
-    border-radius: 0 6px 6px 0;
-    color: #991b1b;
-    font-size: 0.82rem;
-    font-weight: 500;
+/* Callout Warning Card */
+.shadcn-alert-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
+    background-color: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-radius: 0.625rem;
+    margin: 0.85rem 0 1rem 0;
+    text-align: left;
 }
 
-/* Action Buttons Layout - Clean Left/Right Alignment */
-.swal2-actions {
+/* Action Buttons Layout - Clean Balanced Alignment */
+.shadcn-dialog-actions,
+.shadcn-dialog-popup .swal2-actions,
+.premium-swal-popup .swal2-actions {
     display: flex !important;
     flex-direction: row !important;
-    justify-content: flex-end !important;
+    justify-content: center !important;
+    align-items: center !important;
     gap: 0.75rem !important;
     width: 100% !important;
     margin: 1.25rem 0 0 0 !important;
     padding: 0 !important;
+    position: relative !important;
+    z-index: 40 !important;
+    pointer-events: auto !important;
 }
 
-button.premium-swal-confirm-btn,
-.swal2-confirm.premium-swal-confirm-btn {
+.shadcn-wide-modal .shadcn-dialog-actions,
+.swal2-popup.shadcn-wide-modal .shadcn-dialog-actions {
+    justify-content: flex-end !important;
+    border-top: 1px solid #f1f5f9 !important;
+    padding-top: 1rem !important;
+    margin-top: 1rem !important;
+}
+
+.shadcn-wide-modal .shadcn-dialog-actions .shadcn-btn-primary,
+.shadcn-wide-modal .shadcn-dialog-actions .shadcn-btn-secondary,
+.shadcn-wide-modal .shadcn-dialog-actions button,
+.shadcn-wide-modal .shadcn-dialog-actions a {
+    flex: initial !important;
+    width: auto !important;
+    min-width: 110px !important;
+    padding: 0 1.25rem !important;
+}
+
+.shadcn-dialog-close-btn {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.85rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    z-index: 60;
+}
+
+.shadcn-dialog-close-btn:hover {
+    color: #0f172a;
+    background-color: #f1f5f9;
+}
+
+.shadcn-btn-primary,
+button.shadcn-btn-primary,
+a.shadcn-btn-primary,
+.swal2-confirm.shadcn-btn-primary {
+    flex: 1.4 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    border-radius: 0.625rem !important; /* 10px */
+    font-family: var(--font-body, sans-serif) !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid #1d4ed8 !important;
+    outline: none !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25) !important;
+    cursor: pointer !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    min-height: 40px !important;
-    height: 40px !important;
-    border-radius: 8px !important;
-    padding: 0 1.25rem !important;
-    font-family: var(--font-body) !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    background-color: #e11d48 !important;
-    color: #ffffff !important;
-    border: 1px solid #be123c !important;
-    outline: none !important;
-    box-shadow: 0 1px 3px rgba(225, 29, 72, 0.25) !important;
-    cursor: pointer !important;
+    gap: 0.4rem !important;
     transition: all 0.15s ease !important;
     margin: 0 !important;
+    position: relative !important;
+    z-index: 50 !important;
+    pointer-events: auto !important;
+    text-decoration: none !important;
 }
 
-button.premium-swal-confirm-btn:hover,
-.swal2-confirm.premium-swal-confirm-btn:hover {
-    background-color: #be123c !important;
-    box-shadow: 0 3px 8px rgba(225, 29, 72, 0.35) !important;
+.shadcn-btn-primary:hover,
+button.shadcn-btn-primary:hover,
+a.shadcn-btn-primary:hover,
+.swal2-confirm.shadcn-btn-primary:hover {
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35) !important;
 }
 
-button.premium-swal-confirm-btn:active,
-.swal2-confirm.premium-swal-confirm-btn:active {
-    background-color: #9f1239 !important;
+.shadcn-btn-primary:active,
+button.shadcn-btn-primary:active,
+a.shadcn-btn-primary:active,
+.swal2-confirm.shadcn-btn-primary:active {
+    background-color: #1e40af !important;
     transform: translateY(1px) !important;
 }
 
+.shadcn-btn-secondary,
+button.shadcn-btn-secondary,
+a.shadcn-btn-secondary,
+.swal2-cancel.shadcn-btn-secondary,
 button.premium-swal-cancel-btn,
 .swal2-cancel.premium-swal-cancel-btn {
+    flex: 1 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    border-radius: 0.625rem !important;
+    font-family: var(--font-body, sans-serif) !important;
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+    background-color: #ffffff !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+    outline: none !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+    cursor: pointer !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    min-height: 40px !important;
-    height: 40px !important;
-    border-radius: 8px !important;
-    padding: 0 1.25rem !important;
-    font-family: var(--font-body) !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    background-color: #ffffff !important;
-    color: #475569 !important;
-    border: 1px solid #cbd5e1 !important;
-    outline: none !important;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
-    cursor: pointer !important;
+    gap: 0.4rem !important;
     transition: all 0.15s ease !important;
     margin: 0 !important;
+    position: relative !important;
+    z-index: 50 !important;
+    pointer-events: auto !important;
+    text-decoration: none !important;
 }
 
+.shadcn-btn-secondary:hover,
+button.shadcn-btn-secondary:hover,
+.swal2-cancel.shadcn-btn-secondary:hover,
 button.premium-swal-cancel-btn:hover,
 .swal2-cancel.premium-swal-cancel-btn:hover {
     background-color: #f8fafc !important;
@@ -3295,10 +3653,48 @@ button.premium-swal-cancel-btn:hover,
     border-color: #94a3b8 !important;
 }
 
+.shadcn-btn-secondary:active,
+button.shadcn-btn-secondary:active,
+.swal2-cancel.shadcn-btn-secondary:active,
 button.premium-swal-cancel-btn:active,
 .swal2-cancel.premium-swal-cancel-btn:active {
     background-color: #f1f5f9 !important;
     transform: translateY(1px) !important;
+}
+
+.shadcn-btn-destructive,
+button.shadcn-btn-destructive,
+.swal2-confirm.shadcn-btn-destructive,
+button.premium-swal-confirm-btn,
+.swal2-confirm.premium-swal-confirm-btn {
+    flex: 1.4 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    border-radius: 0.625rem !important;
+    font-family: var(--font-body, sans-serif) !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    background-color: #e11d48 !important;
+    color: #ffffff !important;
+    border: 1px solid #be123c !important;
+    outline: none !important;
+    box-shadow: 0 1px 3px rgba(225, 29, 72, 0.25) !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.4rem !important;
+    transition: all 0.15s ease !important;
+    margin: 0 !important;
+}
+
+.shadcn-btn-destructive:hover,
+button.shadcn-btn-destructive:hover,
+.swal2-confirm.shadcn-btn-destructive:hover,
+button.premium-swal-confirm-btn:hover,
+.swal2-confirm.premium-swal-confirm-btn:hover {
+    background-color: #be123c !important;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35) !important;
 }
 
 

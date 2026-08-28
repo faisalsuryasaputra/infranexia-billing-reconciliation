@@ -7,7 +7,7 @@
 <title>Infranexia - Executive Revenue Intelligence Dashboard</title>
 
     <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico', v='2') }}" type="image/x-icon">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='99.0') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='111.0') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <!-- Material Symbols -->
@@ -776,8 +776,8 @@
 
 <!-- DocGen View -->
                 
-<div id="view-docgen" class="hidden">
-    <div class="p-margin_mobile md:p-margin_desktop grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+<div id="view-docgen" class="hidden p-gutter md:p-8 flex-1 space-y-6 w-full">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <!-- Left Panel: Configuration -->
         <div class="xl:col-span-5 space-y-6">
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-surface-container-highest/50">
@@ -984,8 +984,8 @@
 </div>
 
 <!-- History View -->
-                <div id="view-history" class="hidden">
-                    <div class="card-container" style="margin-top: 0;">
+                <div id="view-history" class="hidden p-gutter md:p-8 flex-1 space-y-6 w-full">
+                    <div class="card-container">
                         <div class="clean-card history-card">
                             <!-- Search and Filter Toolbar -->
                             <div class="history-toolbar bg-white p-4 rounded-2xl border border-slate-200/80 mb-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
@@ -1016,18 +1016,18 @@
                             </div>
 
                             <!-- History Table -->
-                            <div class="history-table-container">
-                                <table class="history-table">
-                                    <thead>
+                            <div class="history-table-container overflow-x-auto overflow-y-auto max-h-[480px] custom-scroll-container rounded-xl border border-slate-200 bg-white">
+                                <table class="history-table w-full relative">
+                                    <thead class="sticky top-0 z-10 bg-slate-50 shadow-[0_1px_0_0_#e2e8f0]">
                                         <tr>
-                                            <th style="width: 60px;">No</th>
-                                            <th>Nama File Laporan</th>
-                                            <th>Tanggal Dibuat</th>
-                                            <th>Ukuran</th>
-                                            <th style="width: 140px; text-align: center;">Aksi</th>
+                                            <th style="width: 60px;" class="bg-slate-50">No</th>
+                                            <th class="bg-slate-50">Nama File Laporan</th>
+                                            <th class="bg-slate-50">Tanggal Dibuat</th>
+                                            <th class="bg-slate-50">Ukuran</th>
+                                            <th style="width: 140px; text-align: center;" class="bg-slate-50">Aksi</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="history-table-body">
+                                    <tbody id="history-table-body" class="bg-white">
                                         <!-- Dynamic rows -->
                                     </tbody>
                                 </table>
@@ -1041,14 +1041,13 @@
                 </div> <!-- /view-history -->
 
                 <!-- View Kelola Master Data Mitra OLO (Full Page View) -->
-                <div id="view-olo-master" class="hidden flex-1 space-y-6 w-full p-gutter">
-                    <div class="card-container space-y-6">
+                <div id="view-olo-master" class="hidden p-gutter md:p-8 flex-1 space-y-6 w-full">
+                    <div class="card-container">
                         
                         <!-- Page Header Banner / Info -->
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
                             <div>
-                                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2.5">
-                                    <span class="material-symbols-outlined text-[#2563eb]">hub</span>
+                                <h2 class="text-xl font-bold text-slate-800">
                                     Kelola Master Data Mitra OLO
                                 </h2>
                                 <p class="text-xs text-slate-500 mt-1">Atur area operasional (Kalimantan/KTI), nomor kontrak PKS, rekening, dan penanggung jawab mitra untuk Berita Acara</p>
@@ -1062,18 +1061,19 @@
                         </div>
 
                         <!-- Alert Banner OLO Baru Perlu Review -->
-                        <div id="olo-pending-alert" class="alert-banner-warning hidden p-4 rounded-2xl bg-amber-50/90 border border-amber-200 border-l-4 border-l-amber-500 text-slate-800 text-xs shadow-sm flex items-center justify-between">
+                        <div id="olo-pending-alert" class="alert-banner-warning hidden p-3.5 px-4 rounded-xl bg-amber-50/80 border border-amber-200 text-slate-800 text-xs flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
-                                <span class="material-symbols-outlined text-amber-600 text-xl">warning</span>
-                                <span>Terdapat <strong id="olo-pending-count" class="font-bold text-amber-900">0</strong> Mitra OLO baru terdeteksi dari Excel yang memerlukan penentuan Area &amp; Kontrak.</span>
+                                <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-base">warning</span>
+                                </div>
+                                <span class="text-xs text-slate-700">Terdapat <strong id="olo-pending-count" class="font-bold text-amber-900">0</strong> Mitra OLO baru terdeteksi dari Excel yang memerlukan penentuan Area &amp; Kontrak.</span>
                             </div>
                         </div>
 
                         <!-- Form Card: Tambah / Update Mitra OLO Baru -->
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
                             <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
-                                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-sm text-[#2563eb]">edit_note</span>
+                                <h3 class="text-sm font-bold text-slate-800">
                                     Formulir Data Mitra OLO
                                 </h3>
                                 <span class="text-[11px] text-slate-400 font-medium">* Wajib diisi</span>
@@ -1132,8 +1132,7 @@
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
                             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-sm text-[#2563eb]">list_alt</span>
+                                    <h3 class="text-sm font-bold text-slate-800">
                                         Daftar Master OLO Terdaftar (<span id="olo-master-count">0</span>)
                                     </h3>
                                     <p class="text-[11px] text-slate-400">Daftar seluruh mitra operator telekomunikasi yang tercatat di sistem</p>
@@ -1144,18 +1143,18 @@
                                 </div>
                             </div>
 
-                            <div class="overflow-x-auto rounded-xl border border-slate-200">
-                                <table class="w-full text-left text-xs border-collapse min-w-[700px]">
-                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                            <div class="overflow-x-auto overflow-y-auto max-h-[480px] custom-scroll-container rounded-xl border border-slate-200">
+                                <table class="w-full text-left text-xs border-collapse min-w-[700px] relative">
+                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
                                         <tr>
-                                            <th class="py-3 px-4">Nama Mitra OLO</th>
-                                            <th class="py-3 px-4 text-center">Area</th>
-                                            <th class="py-3 px-4">Nomor Kontrak BA</th>
-                                            <th class="py-3 px-4">No. Account</th>
-                                            <th class="py-3 px-4 text-center w-36">Aksi</th>
+                                            <th class="py-3 px-4 bg-slate-50">Nama Mitra OLO</th>
+                                            <th class="py-3 px-4 text-center bg-slate-50">Area</th>
+                                            <th class="py-3 px-4 bg-slate-50">Nomor Kontrak BA</th>
+                                            <th class="py-3 px-4 bg-slate-50">No. Account</th>
+                                            <th class="py-3 px-4 text-center w-36 bg-slate-50">Aksi</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="olo-master-table-body" class="divide-y divide-slate-100">
+                                    <tbody id="olo-master-table-body" class="divide-y divide-slate-100 bg-white">
                                         <!-- Dynamic rows rendered from JS -->
                                     </tbody>
                                 </table>
@@ -1166,8 +1165,8 @@
                 </div> <!-- /view-olo-master -->
 
                 <!-- View Kelola Template BA (Full Page View) -->
-                <div id="view-template-ba" class="hidden flex-1 space-y-6 w-full p-gutter">
-                    <div class="card-container space-y-6">
+                <div id="view-template-ba" class="hidden p-gutter md:p-8 flex-1 space-y-6 w-full">
+                    <div class="card-container">
                         
                         <!-- Page Header Banner / Info -->
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
@@ -1187,17 +1186,104 @@
                         </div>
 
                         <!-- Information Banner Pihak I & Pihak II -->
-                        <div class="p-4 rounded-2xl bg-blue-50/80 border border-blue-200 border-l-4 border-l-[#2563eb] text-slate-800 text-xs shadow-sm flex items-center justify-between">
+                        <div class="p-3.5 px-4 rounded-xl bg-blue-50/70 border border-blue-200 text-slate-800 text-xs flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
-                                <span class="material-symbols-outlined text-[#2563eb] text-xl">info</span>
-                                <span><strong class="font-bold text-slate-900">Struktur Penandatangan:</strong> Pihak I adalah Pejabat Telkom Indonesia. Pihak II adalah Pejabat Mitra OLO yang dapat disesuaikan secara instan di bawah atau di menu <a href="javascript:void(0)" onclick="switchInfranexiaView('olo-master')" class="text-[#2563eb] font-semibold underline">Kelola OLO</a>.</span>
+                                <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-base">info</span>
+                                </div>
+                                <span class="text-xs text-slate-700"><strong class="font-bold text-slate-900">Struktur Penandatangan:</strong> Pihak I adalah Pejabat Telkom Indonesia. Pihak II adalah Pejabat Mitra OLO yang dapat disesuaikan secara instan di bawah atau di menu <a href="javascript:void(0)" onclick="switchInfranexiaView('olo-master')" class="text-[#2563eb] font-semibold underline">Kelola OLO</a>.</span>
                             </div>
                         </div>
 
-                        <!-- Grid 2 Kolom: Pihak I (Telkom) & Pihak II (Mitra OLO) -->
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Grid 2 Kolom: Editor Template BA per OLO & Pejabat Global Telkom -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             
-                            <!-- Card Pihak I (Telkom) -->
+                            <!-- Card 1 (Span 2): Formulir Editor Template BA per Mitra OLO -->
+                            <div class="lg:col-span-2 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                                        <div>
+                                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                                <span class="material-symbols-outlined text-sm text-[#2563eb]">edit_document</span>
+                                                Editor Konfigurasi Template BA per Mitra OLO
+                                            </h3>
+                                            <p class="text-[11px] text-slate-400 mt-0.5">Atur klausul, nomor kontrak, rekening, dan penandatangan langsung di web tanpa harus upload Word</p>
+                                        </div>
+                                        <button type="button" onclick="resetOloTemplateForm()" class="text-xs font-semibold text-slate-500 hover:text-[#2563eb] flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-xs">restart_alt</span> Reset Form
+                                        </button>
+                                    </div>
+
+                                    <form id="form-olo-template-editor" onsubmit="handleSaveOloTemplateConfig(event)" class="space-y-4">
+                                        <!-- Baris 1: Pilih / Input OLO & Area -->
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div class="sm:col-span-2">
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Mitra OLO / ISP *</label>
+                                                <div class="flex gap-2">
+                                                    <select id="template-editor-olo-select" onchange="onTemplateEditorOloChange()" class="flex-1 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" required>
+                                                        <option value="">-- Pilih Mitra OLO Terdaftar --</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Area Operasional *</label>
+                                                <select id="template-editor-area" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" required>
+                                                    <option value="KALIMANTAN">KALIMANTAN</option>
+                                                    <option value="KTI">KTI (Kawasan Timur)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- Baris 2: Kontrak & Account -->
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Kontrak BA / PKS</label>
+                                                <input type="text" id="template-editor-kontrak" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: K.Tel.0716/HK810/R4W-40000000/2026">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Customer Account</label>
+                                                <input type="text" id="template-editor-account" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: 2-2498471966">
+                                            </div>
+                                        </div>
+
+                                        <!-- Baris 3: Pihak II OLO (Pejabat & PT) -->
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pejabat OLO (Pihak II)</label>
+                                                <input type="text" id="template-editor-p2-nama" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: Iswandi">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jabatan Pejabat OLO</label>
+                                                <input type="text" id="template-editor-p2-jabatan" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: Direktur">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama PT Resmi Mitra</label>
+                                                <input type="text" id="template-editor-p2-pt" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: PT AULIA SENTRAL MULTIDATA">
+                                            </div>
+                                        </div>
+
+                                        <!-- Baris 4: Alamat OLO -->
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Kantor Resmi OLO</label>
+                                            <input type="text" id="template-editor-p2-alamat" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: Jl. Poros Balai Riam, Sukamara, Kalimantan Tengah">
+                                        </div>
+
+                                        <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-slate-100 gap-3">
+                                            <p class="text-[11px] text-slate-500 m-0">
+                                                <span class="font-semibold text-slate-700">Format:</span> Tersimpan ke DB & otomatis dipakai saat Generate BA.
+                                            </p>
+                                            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                                                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#2563eb] hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1.5">
+                                                    <span class="material-symbols-outlined text-sm">save</span>
+                                                    Simpan ke Daftar Template Terpasang
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Pihak I (Pejabat Telkom Global) -->
                             <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
@@ -1205,9 +1291,9 @@
                                             <span class="material-symbols-outlined text-sm text-[#2563eb]">corporate_fare</span>
                                             Pihak I (Pejabat Telkom)
                                         </h3>
-                                        <span class="text-[11px] text-slate-400 font-medium">Konfigurasi Global</span>
+                                        <span class="text-[11px] text-slate-400 font-medium">Default Global</span>
                                     </div>
-                                    <form id="form-pihak1-config" onsubmit="handleSavePihak1(event)" class="space-y-3.5">
+                                    <form id="form-pihak1-config" onsubmit="handleSavePihak1(event)" class="space-y-3">
                                         <div>
                                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pejabat Telkom *</label>
                                             <input type="text" id="pihak1-form-nama" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: Affandhi Arief" required>
@@ -1217,7 +1303,7 @@
                                             <input type="text" id="pihak1-form-jabatan" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: Manager Sales Support..." required>
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Instansi / Perusahaan</label>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Instansi / Perusahaan</label>
                                             <input type="text" id="pihak1-form-perusahaan" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="PT TELKOM INFRASTRUKTUR INDONESIA">
                                         </div>
                                         <div>
@@ -1234,73 +1320,18 @@
                                 </div>
                             </div>
 
-                            <!-- Card Pihak II (Mitra OLO) Quick Edit -->
-                            <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
-                                <div>
-                                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                            <span class="material-symbols-outlined text-sm text-[#2563eb]">badge</span>
-                                            Pihak II (Pejabat Mitra OLO)
-                                        </h3>
-                                        <button type="button" onclick="switchInfranexiaView('olo-master')" class="text-[11px] font-semibold text-[#2563eb] hover:underline flex items-center gap-0.5">
-                                            Kelola OLO Lengkap ↗
-                                        </button>
-                                    </div>
-                                    <form id="form-pihak2-quick" onsubmit="handleSavePihak2Quick(event)" class="space-y-3">
-                                        <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Mitra OLO *</label>
-                                            <select id="pihak2-quick-olo-select" onchange="onPihak2QuickOloChange()" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" required>
-                                                <option value="">-- Pilih Mitra OLO --</option>
-                                            </select>
-                                        </div>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <div>
-                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pejabat OLO</label>
-                                                <input type="text" id="pihak2-quick-nama" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: Iswandi">
-                                            </div>
-                                            <div>
-                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jabatan Pejabat</label>
-                                                <input type="text" id="pihak2-quick-jabatan" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: Direktur">
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama PT Resmi OLO</label>
-                                            <input type="text" id="pihak2-quick-pt" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: PT AULIA SENTRAL MULTIDATA">
-                                        </div>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <div>
-                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Kontrak BA</label>
-                                                <input type="text" id="pihak2-quick-kontrak" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: K.Tel.0716/HK810...">
-                                            </div>
-                                            <div>
-                                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Account</label>
-                                                <input type="text" id="pihak2-quick-account" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Contoh: 2-2498471966">
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Kantor OLO</label>
-                                            <input type="text" id="pihak2-quick-alamat" class="w-full rounded-xl bg-slate-50 border border-slate-200 focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] text-xs p-2.5 outline-none transition-all" placeholder="Jl. Poros Balai Riam, Sukamara">
-                                        </div>
-                                        <div class="flex justify-end pt-3 border-t border-slate-100">
-                                            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2563eb] hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1.5">
-                                                <span class="material-symbols-outlined text-sm">save</span>
-                                                Simpan Pihak II OLO Ini
-                                            </button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-
                         </div>
 
-                        <!-- Card Upload Template Word BA -->
+                        <!-- Card Upload Berkas Word Opsional (Jika Ingin Format Fisik Kustom) -->
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
                             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-sm text-[#2563eb]">upload_file</span>
-                                    Unggah / Perbarui Template BA Word (.docx)
-                                </h3>
-                                <span class="text-[11px] text-slate-400">Pilih mitra OLO dan unggah template Word khusus</span>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-sm text-[#2563eb]">upload_file</span>
+                                        Unggah Berkas Template Word Kustom (.docx) — <span class="text-slate-500 font-normal text-xs">Opsional</span>
+                                    </h3>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Gunakan ini hanya jika ISP/OLO tertentu memiliki file Word layout khusus di luar master template</p>
+                                </div>
                             </div>
                             <form id="form-upload-ba-template" onsubmit="handleUploadBaTemplate(event)">
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1316,9 +1347,9 @@
                                     </div>
                                 </div>
                                 <div class="flex justify-end pt-4 mt-4 border-t border-slate-100">
-                                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#2563eb] hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1.5">
+                                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition-all shadow-sm flex items-center gap-1.5">
                                         <span class="material-symbols-outlined text-sm">cloud_upload</span>
-                                        Unggah Template BA
+                                        Unggah Template Word
                                     </button>
                                 </div>
                             </form>
@@ -1329,25 +1360,28 @@
                             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                                 <div>
                                     <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-sm text-[#2563eb]">folder</span>
+                                        <span class="material-symbols-outlined text-sm text-[#2563eb]">folder_special</span>
                                         Daftar Template BA Terpasang (<span id="ba-template-count">0</span>)
                                     </h3>
-                                    <p class="text-[11px] text-slate-400">Template Word yang digunakan untuk rendering Berita Acara</p>
+                                    <p class="text-[11px] text-slate-400">Daftar seluruh konfigurasi dan berkas template Berita Acara per masing-masing Mitra OLO / ISP</p>
+                                </div>
+                                <div class="w-full sm:w-64">
+                                    <input type="text" id="ba-template-search" onkeyup="filterBaTemplateTable()" placeholder="Cari template OLO..." class="w-full rounded-xl bg-slate-50 border border-slate-200 text-xs px-3 py-2 outline-none focus:border-[#2563eb]">
                                 </div>
                             </div>
 
-                            <div class="overflow-x-auto rounded-xl border border-slate-200">
-                                <table class="w-full text-left text-xs border-collapse min-w-[700px]">
-                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                            <div class="overflow-x-auto overflow-y-auto max-h-[480px] custom-scroll-container rounded-xl border border-slate-200">
+                                <table class="w-full text-left text-xs border-collapse min-w-[760px] relative">
+                                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
                                         <tr>
-                                            <th class="py-3 px-4">Mitra OLO / Status</th>
-                                            <th class="py-3 px-4">Nama File Template</th>
-                                            <th class="py-3 px-4 text-center">Ukuran</th>
-                                            <th class="py-3 px-4 text-center">Terakhir Diperbarui</th>
-                                            <th class="py-3 px-4 text-center w-36">Aksi</th>
+                                            <th class="py-3 px-4 bg-slate-50">Mitra OLO / ISP</th>
+                                            <th class="py-3 px-4 bg-slate-50">Kontrak & Akun Tagihan</th>
+                                            <th class="py-3 px-4 bg-slate-50">Penandatangan (Pihak II)</th>
+                                            <th class="py-3 px-4 text-center bg-slate-50">Format Engine</th>
+                                            <th class="py-3 px-4 text-center w-48 bg-slate-50">Aksi</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="ba-template-table-body" class="divide-y divide-slate-100">
+                                    <tbody id="ba-template-table-body" class="divide-y divide-slate-100 bg-white">
                                         <!-- Dynamic rows rendered from JS -->
                                     </tbody>
                                 </table>
@@ -1366,7 +1400,6 @@
 </main>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="{{ url_for('static', filename='js/main.js', v='117.0') }}"></script>
-    <script src="{{ url_for('static', filename='js/shooting-stars.js', v='5.0') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js', v='132.0') }}"></script>
 </body>
 </html>
