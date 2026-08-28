@@ -134,6 +134,15 @@ graph TD
     HIS --> HRE
 ```
 
+### Penjelasan 4 Layer Clean Architecture
+
+| Layer | Direktori | Tanggung Jawab & Fungsi Utama |
+| :--- | :--- | :--- |
+| **Layer 1: Presentation Layer** | `controllers/`, `templates/`, `static/` | Menangani interaksi pengguna, routing Flask Blueprints (`/auth`, `/api`, `/`), antarmuka Single Page Application (SPA), modal pop-up panduan, dan rendering halaman web. |
+| **Layer 2: Application Service Layer** | `service/` | Berisi use case dan alur logika bisnis utama: *Rolling Rule Engine* (`reconciliation.py`), kalkulasi analitik KPI (`analytics_service.py`), self-healing history sync (`history_service.py`), serta integrasi SC MAPS API (`scmaps_api_service.py`). |
+| **Layer 3: Core Domain Layer** | `domain/` | Pusat aturan bisnis independen: struktur entitas domain & DTO (`models.py`), standarisasi nama OLO & kamus template kustom (`constants.py`). |
+| **Layer 4: Infrastructure & I/O Layer** | `infrastructure/` | Menangani operasi teknis I/O: parser Excel berkecepatan tinggi dengan Rust engine (`excel_reader.py`), penulisan berkas Excel resmi (`excel_writer.py`), generator Word & PDF massal (`doc_generator.py`), dan database ORM SQLAlchemy (`database.py`, `models.py`). |
+
 ---
 
 ## 📥 Panduan Deployment & Menjalankan Aplikasi
