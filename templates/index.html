@@ -215,12 +215,12 @@
 
         /* ---- Sidebar Collapse ---- */
         #infra-sidebar {
-            width: 280px;
+            width: 205px;
             transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             overflow: hidden;
         }
         #infra-sidebar.collapsed {
-            width: 72px;
+            width: 68px;
         }
         /* hide text labels when collapsed */
         #infra-sidebar.collapsed .sidebar-label {
@@ -254,14 +254,14 @@
         #infra-main {
             transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
                         width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            margin-left: 280px;
-            width: calc(100% - 280px);
+            margin-left: 205px;
+            width: calc(100% - 205px);
             min-width: 0;
             box-sizing: border-box;
         }
         #infra-main.sidebar-collapsed {
-            margin-left: 72px !important;
-            width: calc(100% - 72px) !important;
+            margin-left: 68px !important;
+            width: calc(100% - 68px) !important;
         }
         @media (max-width: 767px) {
             #infra-sidebar { display: none !important; }
@@ -292,28 +292,28 @@
 <!-- Sidebar -->
 <nav id="infra-sidebar" class="fixed left-0 top-0 h-full bg-surface shadow-sm flex flex-col z-50 border-r border-surface-container-low">
     <!-- Logo full -->
-    <div class="sidebar-logo flex items-center justify-center mb-8 px-4 mt-4">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-9 w-auto object-contain max-w-[160px]">
+    <div class="sidebar-logo flex items-center justify-center mb-6 px-3 mt-4">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-8 w-auto object-contain max-w-[130px]">
     </div>
     <!-- Logo collapsed (icon only) -->
-    <div class="sidebar-logo-collapsed mb-8 mt-4 px-2">
+    <div class="sidebar-logo-collapsed mb-6 mt-4 px-2">
         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Infranexia" class="h-8 w-8 object-contain rounded-lg">
     </div>
 
     <div class="mb-4 flex-1 overflow-y-auto">
-        <ul class="space-y-1 px-3">
-            <li><a id="menu-dashboard" class="flex items-center gap-3 p-3 bg-[#2563eb] text-white rounded-xl font-bold cursor-pointer transition-all shadow-sm" onclick="switchInfranexiaView('dashboard')"><span class="material-symbols-outlined flex-shrink-0">dashboard</span><span class="sidebar-label">Dashboard</span></a></li>
-            <li><a id="menu-automation" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('automation')"><span class="material-symbols-outlined flex-shrink-0">table_chart</span><span class="sidebar-label">Pengolahan Sheet</span></a></li>
-            <li><a id="menu-docgen" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('docgen')"><span class="material-symbols-outlined flex-shrink-0">description</span><span class="sidebar-label">Generator BA</span></a></li>
-            <li><a id="menu-history" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('history')"><span class="material-symbols-outlined flex-shrink-0">history</span><span class="sidebar-label">History Laporan</span></a></li>
-            <li><a id="menu-olo-master" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('olo-master')"><span class="material-symbols-outlined flex-shrink-0">hub</span><span class="sidebar-label">Kelola OLO</span></a></li>
-            <li><a id="menu-template-ba" class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium" onclick="switchInfranexiaView('template-ba')"><span class="material-symbols-outlined flex-shrink-0">article</span><span class="sidebar-label">Template BA</span></a></li>
+        <ul class="space-y-1 px-2.5">
+            <li><a id="menu-dashboard" class="flex items-center gap-2.5 px-3 py-2.5 bg-[#2563eb] text-white rounded-xl font-bold cursor-pointer transition-all shadow-sm text-[0.88rem]" onclick="switchInfranexiaView('dashboard')"><span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;">dashboard</span><span class="sidebar-label">Dashboard</span></a></li>
+            <li><a id="menu-automation" class="flex items-center gap-2.5 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium text-[0.88rem]" onclick="switchInfranexiaView('automation')"><span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;">table_chart</span><span class="sidebar-label">Pengolahan Sheet</span></a></li>
+            <li><a id="menu-docgen" class="flex items-center gap-2.5 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium text-[0.88rem]" onclick="switchInfranexiaView('docgen')"><span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;">description</span><span class="sidebar-label">Generator BA</span></a></li>
+            <li><a id="menu-history" class="flex items-center gap-2.5 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium text-[0.88rem]" onclick="switchInfranexiaView('history')"><span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;">history</span><span class="sidebar-label">History Laporan</span></a></li>
+            <li><a id="menu-olo-master" class="flex items-center gap-2.5 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium text-[0.88rem]" onclick="switchInfranexiaView('olo-master')"><span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;">hub</span><span class="sidebar-label">Kelola OLO</span></a></li>
+            <li><a id="menu-template-ba" class="flex items-center gap-2.5 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-all cursor-pointer font-medium text-[0.88rem]" onclick="switchInfranexiaView('template-ba')"><span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;">article</span><span class="sidebar-label">Template BA</span></a></li>
         </ul>
     </div>
 
-    <div class="px-3 pb-4">
+    <div class="px-2.5 pb-4">
         <ul class="space-y-1">
-            <li><a class="sidebar-logout-link flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-colors" href="{{ url_for('auth.logout') }}"><span class="material-symbols-outlined flex-shrink-0">logout</span><span class="sidebar-label">Logout</span></a></li>
+            <li><a class="sidebar-logout-link flex items-center gap-2.5 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant rounded-xl transition-colors text-[0.88rem]" href="{{ url_for('auth.logout') }}"><span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;">logout</span><span class="sidebar-label">Logout</span></a></li>
         </ul>
     </div>
 </nav>
