@@ -240,7 +240,18 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
             template_path = master_template_path
 
         if os.path.exists(template_path):
-            doc = DocxTemplate(template_path)
+            try:
+                doc = DocxTemplate(template_path)
+            except Exception as e_tpl:
+                print(f"[WARN] Gagal membaca template kustom {template_path}: {e_tpl}. Mencoba fallback ke MASTER_BA_TEMPLATE.docx")
+                if template_path != master_template_path and os.path.exists(master_template_path):
+                    try:
+                        doc = DocxTemplate(master_template_path)
+                    except Exception as e_m:
+                        print(f"[ERROR] Gagal membuka master template: {e_m}")
+                        continue
+                else:
+                    continue
             
             date_info = get_first_monday_info(period_label)
 
@@ -277,8 +288,21 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
                 "TANGGAL_ANGKA": date_info["TANGGAL_ANGKA"]
             }
 
-            doc.render(context)
-            replace_dates_in_doc(doc, period_label)
+            try:
+                doc.render(context)
+                replace_dates_in_doc(doc, period_label)
+            except Exception as e_rnd:
+                print(f"[WARN] Error rendering template {template_path}: {e_rnd}. Mencoba master template fallback...")
+                if template_path != master_template_path and os.path.exists(master_template_path):
+                    try:
+                        doc = DocxTemplate(master_template_path)
+                        doc.render(context)
+                        replace_dates_in_doc(doc, period_label)
+                    except Exception as e_mrnd:
+                        print(f"[ERROR] Gagal render master template: {e_mrnd}")
+                        continue
+                else:
+                    continue
 
             from .word_helper import append_excel_layout_to_docx
             append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_row)
