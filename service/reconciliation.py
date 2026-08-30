@@ -470,22 +470,24 @@ class ReconciliationService:
         
         for olo_short in sorted(engine_result.keys()):
             olo_data = engine_result.get(olo_short, {})
-            existing = olo_data.get("existing", [])
-            baru     = olo_data.get("baru", [])
-            churn    = olo_data.get("churn", [])
-            stats    = olo_data.get("stats", {})
+            existing   = olo_data.get("existing", [])
+            baru       = olo_data.get("baru", [])
+            adjustment = olo_data.get("adjustment", [])
+            churn      = olo_data.get("churn", [])
+            stats      = olo_data.get("stats", {})
 
-            
             sub_a = sum(_safe_num(r.get("SUB_TOTAL", 0)) for r in existing)
             sub_b = sum(_safe_num(r.get("SUB_TOTAL", 0)) for r in baru)
-            total_hasil += sub_a + sub_b
+            sub_c = sum(_safe_num(r.get("SUB_TOTAL", 0)) for r in adjustment)
+            total_hasil += sub_a + sub_b + sub_c
 
-            info = build_rolling_olo_sheet(wb, olo_short, existing, baru, period_label)
+            info = build_rolling_olo_sheet(wb, olo_short, existing, baru, period_label, adjustment_rows=adjustment)
             info["olo"] = str(olo_short)
             info["area"] = get_olo_area(str(olo_short))
             info["dropped"] = stats.get("indikasi_cabut", 0) + stats.get("indikasi_hilang", 0) + stats.get("churn_eksekusi", 0)
             info["record_ao"] = info.get("record_baru", 0)
             info["record_existing"] = info.get("record_existing", 0)
+            info["record_adjustment"] = info.get("record_adjustment", len(adjustment))
             info["upgrade"] = stats.get("upgrade", 0)
             info["downgrade"] = stats.get("downgrade", 0)
             info["deactivate"] = info["dropped"]
@@ -501,13 +503,20 @@ class ReconciliationService:
                 import pandas as pd
                 df_a = pd.DataFrame(existing)
                 df_b = pd.DataFrame(baru)
+                df_c = pd.DataFrame(adjustment)
                 dfs_to_concat = []
-                if not df_a.empty: dfs_to_concat.append(df_a)
-                if not df_b.empty: dfs_to_concat.append(df_b)
+                if not df_a.empty:
+                    df_a["TIPE LAYANAN"] = "Layanan Existing"
+                    dfs_to_concat.append(df_a)
+                if not df_b.empty:
+                    df_b["TIPE LAYANAN"] = "Layanan Baru"
+                    dfs_to_concat.append(df_b)
+                if not df_c.empty:
+                    df_c["TIPE LAYANAN"] = "Rapel Adjustment"
+                    dfs_to_concat.append(df_c)
                 df_olo = pd.concat(dfs_to_concat, ignore_index=True) if dfs_to_concat else pd.DataFrame()
                 
                 if not df_olo.empty:
-                    df_olo["TIPE LAYANAN"] = df_olo["KETERANGAN"].apply(lambda x: "Layanan Baru" if KET_PASANG_BARU in str(x) else "Layanan Existing")
                     docs = generate_all_olo_docs(df_olo, period_label, out_dir, templates_dir, alamat_lookup_file)
                     files_to_zip.extend(docs)
 

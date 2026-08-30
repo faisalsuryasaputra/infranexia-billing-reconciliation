@@ -100,7 +100,10 @@ def _build_record(src, no):
     }
 
 
-def build_rolling_olo_sheet(wb, olo_short, existing_rows, baru_rows, period_label):
+def build_rolling_olo_sheet(wb, olo_short, existing_rows, baru_rows, period_label, adjustment_rows=None):
+    if adjustment_rows is None:
+        adjustment_rows = []
+
     sheet_title = f"TIF-4 {olo_short}"[:31]
     ws = wb.create_sheet(sheet_title)
     ws.sheet_view.showGridLines = False
@@ -149,13 +152,38 @@ def build_rolling_olo_sheet(wb, olo_short, existing_rows, baru_rows, period_labe
     _write_subtotal_row(ws, subtotal_b, data_b_start, data_b_end, label="SUBTOTAL B")
     row += 2
 
-    # Jumlah Total (A+B)
+    # Section C
+    ws.cell(row=row, column=1, value="C. Rapel/Adjustment").font = BOLD
+    row += 1
+    _write_header_row(ws, row)
+    row += 1
+    data_c_start = row
+    if adjustment_rows:
+        for idx, rec in enumerate(adjustment_rows):
+            _write_data_row(ws, row, _build_record(rec, idx + 1))
+            row += 1
+        data_c_end = row - 1
+    else:
+        # Default 2 empty boxed rows
+        for empty_no in [1, 2]:
+            ws.cell(row=row, column=1, value=empty_no).font = NORMAL
+            ws.cell(row=row, column=1).border = BORDER
+            for col_idx in range(2, len(HEADER_COLS) + 1):
+                ws.cell(row=row, column=col_idx).border = BORDER
+            row += 1
+        data_c_end = data_c_start - 1
+
+    subtotal_c = row
+    _write_subtotal_row(ws, subtotal_c, data_c_start, data_c_end, label="SUBTOTAL C")
+    row += 2
+
+    # Jumlah Total (A+B+C)
     total_row = row
-    lbl = ws.cell(row=total_row, column=1, value="JUMLAH TOTAL (A+B)")
+    lbl = ws.cell(row=total_row, column=1, value="JUMLAH TOTAL (A+B+C)")
     lbl.font = BOLD; lbl.fill = FILL_TOTAL; lbl.border = BORDER
     for col_idx in [10, 11, 12, 13]:
         letter = get_column_letter(col_idx)
-        c = ws.cell(row=total_row, column=col_idx, value=f"={letter}{subtotal_a}+{letter}{subtotal_b}")
+        c = ws.cell(row=total_row, column=col_idx, value=f"={letter}{subtotal_a}+{letter}{subtotal_b}+{letter}{subtotal_c}")
         c.font = BOLD; c.fill = FILL_TOTAL; c.number_format = "#,##0"
         c.border = BORDER; c.alignment = ALIGN_RIGHT
     row = total_row + 2
@@ -168,12 +196,16 @@ def build_rolling_olo_sheet(wb, olo_short, existing_rows, baru_rows, period_labe
     return {
         "sheet": sheet_title, "olo": olo_short,
         "record_existing": len(existing_rows), "record_baru": len(baru_rows),
+        "record_adjustment": len(adjustment_rows),
         "cell_sub_a": f"{sub_l}{subtotal_a}", "cell_sub_b": f"{sub_l}{subtotal_b}",
+        "cell_sub_c": f"{sub_l}{subtotal_c}",
         "cell_total": f"{sub_l}{total_row}",
         "cell_otc_a": f"{get_column_letter(10)}{subtotal_a}",
         "cell_mrc_a": f"{get_column_letter(11)}{subtotal_a}",
         "cell_otc_b": f"{get_column_letter(10)}{subtotal_b}",
         "cell_mrc_b": f"{get_column_letter(11)}{subtotal_b}",
+        "cell_otc_c": f"{get_column_letter(10)}{subtotal_c}",
+        "cell_mrc_c": f"{get_column_letter(11)}{subtotal_c}",
     }
 
 
@@ -197,8 +229,9 @@ def build_summary_tif4_sheet(wb, summary_rows, period_label=""):
         olo   = info["olo"]; sheet = info["sheet"]
         nama  = SHORT_NAME_TO_FULL.get(olo, olo)
         for section, rec_count, cell_key in [
-            ("A. Layanan Existing", info["record_existing"], "cell_sub_a"),
-            ("B. Pelanggan Baru",   info["record_baru"],    "cell_sub_b"),
+            ("A. Layanan Existing", info["record_existing"],   "cell_sub_a"),
+            ("B. Pelanggan Baru",   info["record_baru"],       "cell_sub_b"),
+            ("C. Rapel/Adjustment", info.get("record_adjustment", 0), "cell_sub_c"),
         ]:
             ws.cell(row=r, column=1, value=olo).border = BORDER
             ws.cell(row=r, column=2, value=nama).border = BORDER
@@ -213,8 +246,8 @@ def build_summary_tif4_sheet(wb, summary_rows, period_label=""):
         for ci in range(1, 6):
             ws.cell(row=r, column=ci).fill = FILL_TOTAL
             ws.cell(row=r, column=ci).border = BORDER
-        ws.cell(row=r, column=4, value=f"=SUM(D{r-2}:D{r-1})").font = BOLD
-        c_tot = ws.cell(row=r, column=5, value=f"=SUM(E{r-2}:E{r-1})")
+        ws.cell(row=r, column=4, value=f"=SUM(D{r-3}:D{r-1})").font = BOLD
+        c_tot = ws.cell(row=r, column=5, value=f"=SUM(E{r-3}:E{r-1})")
         c_tot.font = BOLD; c_tot.fill = FILL_TOTAL; c_tot.number_format = "#,##0"
         r += 1
 

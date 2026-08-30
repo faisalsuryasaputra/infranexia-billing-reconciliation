@@ -218,7 +218,9 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
     for olo, df_olo in df.groupby("OLO", sort=True):
         df_a = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Existing"]
         df_b = df_olo[df_olo.get("TIPE LAYANAN", "") == "Layanan Baru"]
-        df_c = pd.DataFrame(columns=df_olo.columns)
+        df_c = df_olo[df_olo.get("TIPE LAYANAN", "") == "Rapel Adjustment"]
+        if df_c.empty:
+            df_c = pd.DataFrame(columns=df_olo.columns)
 
         olo_info = get_olo_info(str(olo)) or {}
         aliases = olo_info.get("aliases", [])
