@@ -19,6 +19,7 @@ Sistem ini didesain khusus untuk mendukung operasional divisi **Sales Support & 
 ## 🔒 Akses Default Akun (Private Enterprise)
 
 Halaman aplikasi dilindungi oleh sistem autentikasi session-based dengan proteksi CSRF:
+
 * **Username**: `admin`
 * **Password**: `admin123`
 * **Port Standar**: `5052` (Local) / `5050` (Docker)
@@ -28,31 +29,44 @@ Halaman aplikasi dilindungi oleh sistem autentikasi session-based dengan proteks
 ## 🚀 Fitur & Modul Utama
 
 ### 1. 📊 Executive Revenue Intelligence Dashboard
+
 * **Ringkasan Metrik KPI Real-Time**: Total Pendapatan, Layanan Aktif, Efisiensi Deduplikasi, dan Tingkat Mutasi Layanan.
 * **Top 20 Mitra OLO**: Peringkat dinamis kontributor SID dan revenue terbesar.
 * **Visualisasi Interaktif (Chart.js)**: Grafik perbandingan revenue bulanan, distribusi area operasional (Kalimantan & KTI), serta breakdown mutasi (Existing, Pasang Baru/AO, Upgrade, Downgrade, Deactivate, Dropped).
 * **Filter Periode Dinamis**: Kemampuan memfilter data per bulan rekonsiliasi atau menganalisis total kumulatif semua periode.
 
 ### 2. ⚡ Otomasi Rekonsiliasi & Rolling Rule Engine
+
 * **Multi-File Rolling Pipeline**: Memproses satu atau beberapa berkas Excel mentah secara simultan dengan parser Rust (*Python-Calamine*) berkecepatan tinggi.
 * **Auto-Kategorisasi Layanan**: Mengidentifikasi status SID otomatis (Existing, Pasang Baru, Churn/Cabut, dan Anomali Biaya).
-* **Aturan Finansial Otomatis**: Menyelaraskan harga recurring dengan data bulan sebelumnya, meniadakan OTC ganda, dan menghitung total tagihan per OLO secara presisi.
+* **Aturan Finansial Anti-Overbilling**: Menyelaraskan harga recurring dengan data bulan sebelumnya, meniadakan penagihan OTC ganda pada pelanggan existing (Tabel A), dan menghitung total tagihan per OLO secara presisi.
 
-### 3. 📝 Generator Berita Acara (BA) Massal (Word & PDF)
+### 3. 📝 Modul Data Rapel & Adjustment (Tabel C)
+
+* **Input Form Cepat & Interaktif**: Memungkinkan admin operasional menambahkan penyesuaian tarif amandemen surut, selisih tagihan, atau order lampau tanpa bantuan tim IT.
+* **Smart Contract Tariff Auto-Fill**: Pemilihan Mitra OLO dan Paket Layanan (Bitstream Standard, Bitstream Lite, VULA) otomatis mengisi tarif kontrak resmi PKS.
+* **Dukungan Upload Excel Adjustment**: Tersedia opsi upload file Excel adjustment tambahan beserta fitur unduh template format standar (`Template_Adjustment_TIF4.xlsx`).
+* **Integrasi Penuh**: Data adjustment otomatis menyusun **Tabel C (Rapel/Adjustment)** di Excel, menghitung subtotal C, mengkalkulasi formula $\text{JUMLAH TOTAL }(A+B+C)$, mengisi kolom summary, serta tersemat otomatis pada lampiran Berita Acara Word dan PDF.
+
+### 4. 📄 Generator Berita Acara (BA) Massal (Word & PDF)
+
 * **Penyimpanan 100% Cloud Database (BLOB Storage)**: Seluruh berkas template Word `.docx` dan output laporan `.xlsx`/`.zip` tersimpan aman di tabel database Supabase PostgreSQL Cloud.
 * **Konfigurasi Terpadu 3 Bagian (Unified 3-Section Form)**:
   * **Section I: Data Projek** (Bulan Penagihan, Periode Pemakaian, Tanggal Pelaksanaan).
   * **Section II: Pihak I (Telkom Infra)** (Nama, Jabatan, Perusahaan, Alamat Pejabat Resmi).
   * **Section III: Pihak II (Mitra OLO)** (Nama Direktur, Jabatan, Perusahaan, Alamat Kantor).
 * **Ekspor Massal Otomatis**: Menghasilkan arsip `.zip` berisi dokumen Word `.docx` dan konversi `.pdf` resmi via headless LibreOffice engine.
-* **Dukungan Template Kustom OLO & Universal Master Template**: Dilengkapi template khusus untuk mitra seperti `AULIANET`, `BAGUSNET`, `COMTEL`, `CYBERNET`, `KHAMSANET`, `LINTASMAYA`, `NEXPLUS`, `TEENNET`, `TIGAPILAR`, `UWAIS`, serta `MASTER_BA_TEMPLATE.docx` untuk ratusan OLO lainnya.
+* **Dukungan Template 11 Mitra OLO & Master Engine**: Dilengkapi template khusus untuk mitra `AULIANET`, `BAGUSNET`, `COMTEL`, `CYBERNET`, `JEFFNET`, `KHAMSANET`, `LINTASMAYA`, `NEXPLUS`, `TEENNET`, `TIGAPILAR`, `UWAIS`, serta `MASTER_BA_TEMPLATE.docx` untuk ratusan mitra lainnya.
 
-### 4. 🏢 Manajemen Master OLO & Auto-Discovery
+### 5. 🏢 Manajemen Master OLO & Auto-Discovery
+
 * **Direktori 150+ Mitra OLO**: Pengelolaan nama legal, alias penulisan, nomor kontrak, billing account, dan data penandatangan Pihak II.
+* **Pendaftaran Mitra Baru (PT Jeff Network Nusantara)**: Integrasi penuh OLO ke-11 area Kalimantan dengan mapping kontrak dan profil penandatangan resmi.
 * **Auto-Discovery Engine**: Mendeteksi otomatis nama OLO baru yang muncul pada berkas tagihan bulanan dan mendaftarkannya sebagai draft `PENDING_REVIEW` agar dapat diverifikasi oleh admin.
 
-### 5. 🗄️ Manajemen Template BA & Riwayat Laporan (Self-Healing)
-* **Template BA**: Upload berkas Word kustom, preview dokumen langsung di modal web, unduh, dan hapus berkas template.
+### 6. 🗄️ Manajemen Template BA & Riwayat Laporan (Self-Healing)
+
+* **Template BA**: Upload berkas Word kustom, preview dokumen langsung di modal web, unduh, dan kelola template aktif.
 * **History Laporan**: Arsip lengkap berkas output rekonsiliasi. Penghapusan riwayat otomatis menyinkronkan dan mengkalkulasi ulang seluruh KPI Dashboard (*Self-Healing Sync*).
 
 ---
@@ -62,11 +76,12 @@ Halaman aplikasi dilindungi oleh sistem autentikasi session-based dengan proteks
 Aplikasi dibangun dengan standar kualitas kode dan keamanan enterprise:
 
 | Pilar | Fitur & Implementasi |
-|---|---|
+| :--- | :--- |
 | **🔒 Keamanan Data** | **CSRF Protection** (Flask-WTF), **Rate Limiting** (Flask-Limiter), **Anti-XSS Input Sanitization** (strip HTML & null bytes), **Magic Bytes File Validation** (.xlsx & .docx integrity check), **Security Audit Trail** (`data/security_audit.log`). |
 | **🛡️ Header Keamanan** | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `X-XSS-Protection: 1; mode=block`, `Referrer-Policy: strict-origin-when-cross-origin`. |
 | **⚡ Performa Ekstrem** | **In-Memory Caching Layer** (`infrastructure/cache.py`) & **Lightweight Querying** (eliminasi N+1 query database, respon API sub-detik < 450ms). |
-| **👥 Multi-User Ready** | Arsitektur database cloud terpusat (*Supabase Cloud PostgreSQL*) dengan *isolated process workspace* mendukung akses bersamaan oleh 2 orang atau lebih tanpa bentrok. |
+| **👥 Multi-User Ready** | Arsitektur database cloud terpusat (*Supabase Cloud PostgreSQL*) dengan *isolated process workspace* mendukung akses bersamaan oleh banyak pengguna tanpa bentrok. |
+| **🧪 Testing & Kualitas** | **18/18 Automated Unit & Integration Tests (Pytest)** mencakup verifikasi API Health, Auth, Cache, Sanitasi Input, Template Binary, dan Rate Limiting. |
 
 ---
 
@@ -92,7 +107,7 @@ graph TD
     subgraph L2 ["⚡ LAYER 2: Application Services & Use Cases"]
         RECON_SRV["📊 Reconciliation Service (Rolling Multi-Sheet Engine)"]:::serv
         ANALYTICS_SRV["📈 Analytics Service (Live KPI & Mutation Matrix)"]:::serv
-        EXCEL_WRT["📑 Excel Writer (Official Format & Styling)"]:::serv
+        EXCEL_WRT["📑 Excel Writer & Rolling Sheet Builder"]:::serv
         SCMAPS_SRV["📡 SC MAPS API Service (Retail Order Integration)"]:::serv
     end
 
@@ -105,7 +120,7 @@ graph TD
     end
 
     subgraph L1 ["💎 LAYER 1: Core Domain Entities & Business Rules"]
-        CONSTANTS["📜 Domain Constants & Business Rules (OLO Mappings, Area, Columns)"]:::domain
+        CONSTANTS["📜 Domain Constants & Business Rules (OLO Mappings, Area, Columns, Rates)"]:::domain
     end
 
     subgraph CLOUD ["☁️ External Services & Database Storage"]
@@ -153,26 +168,27 @@ website-generate-tif/
 ├── README.md                         # Dokumentasi Resmi Proyek
 │
 ├── controllers/                      # Layer 4: HTTP Routes & Request Dispatchers
-│   ├── api_controller.py             # REST API (Analytics, OLO, Templates, BA Gen, History)
+│   ├── api_controller.py             # REST API (Analytics, OLO, Templates, Adjustment, History)
 │   ├── auth_controller.py            # Autentikasi Login, Logout & CSRF Validation
 │   └── web_controller.py             # Rendering Halaman Web Utama & Favicon
 │
 ├── service/                          # Layer 2: Business Logic & Application Use Cases
-│   ├── reconciliation_service.py     # Engine Rekonsiliasi Multi-Sheet & Deduplikasi
-│   ├── analytics_service.py          # Kalkulasi Metrik KPI, Mutasi, & Data Visualisasi
-│   ├── excel_writer.py               # Pembuat Output Excel Rekonsiliasi Berstandar Resmi
+│   ├── reconciliation.py             # Engine Rekonsiliasi Multi-Sheet, Deduplikasi & Tabel C
+│   ├── analytics.py                  # Kalkulasi Metrik KPI, Mutasi, & Data Visualisasi
 │   └── scmaps_api_service.py         # Adapter Integrasi SC MAPS Retail Orders API
 │
 ├── infrastructure/                   # Layer 3: Database, Security, Caching & File Engine
 │   ├── database.py                   # SQLAlchemy DB Instance & Migrate Setup
-│   ├── models.py                     # Definisi Tabel (User, MasterOlo, BaTemplate, ReportFile, dll.)
+│   ├── models.py                     # Definisi Tabel (User, MasterOlo, BaTemplate, HistoryReport)
 │   ├── security.py                   # Sanitasi Anti-XSS, Validasi Magic Bytes, Audit Log
 │   ├── cache.py                      # Sistem In-Memory Caching untuk Respon Cepat
 │   ├── doc_generator.py              # Generator Dokumen Word (BLOB Reader) & PDF Converter
-│   └── history_repo.py               # Repositori Penyimpanan Riwayat Laporan
+│   ├── excel_writer.py               # Pembuat Output Excel Standar & Template Adjustment
+│   ├── rolling_writer.py             # Rolling Sheet Builder (Tabel A, B, C, Summary TIF 4)
+│   └── word_helper.py                # Formatting Tabel Lampiran Word
 │
 ├── domain/                           # Layer 1: Domain Entities & Constants
-│   └── constants.py                  # Master Alias OLO, Formatter Kolom, & Aturan Bisnis
+│   └── constants.py                  # Master Alias OLO, Formatter Kolom, & Aturan Bisnis PKS
 │
 ├── data/                             # Data Lokal, SQLite Cache, & Audit Log
 │   ├── infranexia.db                 # Database SQLite Lokal (Backup)
@@ -189,7 +205,11 @@ website-generate-tif/
 │   ├── images/                       # Logo Infranexia, Preview, & Aset Visual
 │   └── history/                      # Direktori Cache Berkas XLSX & ZIP
 │
-└── scripts_and_tests/                # Skrip Pengujian Otomatis & Utilitas Migrasi
+└── tests/                            # Automated Test Suite (Pytest)
+    ├── conftest.py                   # Test Fixtures & Mock App Context
+    ├── test_api.py                   # Test Integration REST API & Adjustment
+    ├── test_cache.py                 # Test In-Memory Cache Layer
+    └── test_security.py              # Test Input Sanitization & Magic Bytes
 ```
 
 ---
@@ -230,7 +250,12 @@ website-generate-tif/
    * **Windows**: Unduh installer resmi dari [libreoffice.org](https://www.libreoffice.org/download/download/)
    * **Linux / Ubuntu**: `sudo apt install -y libreoffice`
 
-6. **Jalankan Aplikasi Web**:
+6. **Menjalankan Test Suite (Opsional)**:
+   ```bash
+   pytest
+   ```
+
+7. **Jalankan Aplikasi Web**:
    ```bash
    python app.py
    ```
