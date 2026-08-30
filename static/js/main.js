@@ -1714,15 +1714,12 @@ document.addEventListener('DOMContentLoaded', () => {
         filtered.forEach((file, index) => {
             const row = document.createElement('tr');
             
-            // Format Date
+            // Format Date (Only Date Month Year without time)
             const dateObj = new Date(file.timestamp * 1000);
             const dateStr = dateObj.toLocaleDateString('id-ID', {
                 day: '2-digit',
                 month: 'short',
                 year: 'numeric'
-            }) + ' ' + dateObj.toLocaleTimeString('id-ID', {
-                hour: '2-digit',
-                minute: '2-digit'
             });
 
             // Badge type
