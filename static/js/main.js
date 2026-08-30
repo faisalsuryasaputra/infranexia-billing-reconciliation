@@ -3050,26 +3050,41 @@ window.onTemplateEditorOloChange = function() {
     }
 };
 
-window.resetOloTemplateForm = function() {
-    const ids = [
-        'template-editor-olo-select',
-        'template-editor-kontrak',
-        'template-editor-account',
-        'template-editor-p2-nama',
-        'template-editor-p2-jabatan',
-        'template-editor-p2-pt',
-        'template-editor-p2-alamat'
-    ];
-    ids.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-    });
-    const areaEl = document.getElementById('template-editor-area');
-    if (areaEl) areaEl.value = 'KALIMANTAN';
+window.resetAllBaTemplateForms = function() {
+    resetOloTemplateForm();
+    loadPihak1();
 };
 
-window.handleSaveOloTemplateConfig = async function(event) {
+window.handleSaveAllBaConfig = async function(event) {
     if (event) event.preventDefault();
+
+    // 1. Get Pihak 1 (Telkom) fields
+    const p1NamaEl = document.getElementById('pihak1-form-nama');
+    const p1JabatanEl = document.getElementById('pihak1-form-jabatan');
+    const p1PerusahaanEl = document.getElementById('pihak1-form-perusahaan');
+    const p1AlamatEl = document.getElementById('pihak1-form-alamat');
+
+    const p1Nama = p1NamaEl ? p1NamaEl.value.trim() : '';
+    const p1Jabatan = p1JabatanEl ? p1JabatanEl.value.trim() : '';
+
+    if (!p1Nama || !p1Jabatan) {
+        Swal.fire({
+            title: 'Data Pihak 1 Belum Lengkap',
+            text: 'Nama dan Jabatan Pejabat Telkom (Pihak 1) wajib diisi.',
+            icon: 'warning',
+            confirmButtonColor: '#2563eb'
+        });
+        return;
+    }
+
+    const pihak1Payload = {
+        nama: p1Nama,
+        jabatan: p1Jabatan,
+        perusahaan: p1PerusahaanEl ? p1PerusahaanEl.value.trim() : '',
+        alamat: p1AlamatEl ? p1AlamatEl.value.trim() : ''
+    };
+
+    // 2. Get OLO & Data Projek & Pihak 2 fields
     const oloSelectEl = document.getElementById('template-editor-olo-select');
     const areaEl = document.getElementById('template-editor-area');
     const kontrakEl = document.getElementById('template-editor-kontrak');
@@ -3079,55 +3094,72 @@ window.handleSaveOloTemplateConfig = async function(event) {
     const p2PtEl = document.getElementById('template-editor-p2-pt');
     const p2AlamatEl = document.getElementById('template-editor-p2-alamat');
 
-    if (!oloSelectEl || !oloSelectEl.value) {
-        Swal.fire({
-            title: 'Mitra Belum Dipilih',
-            text: 'Silakan pilih Mitra OLO yang ingin diatur konfigurasi templatenya.',
-            icon: 'warning',
-            confirmButtonColor: '#2563eb'
-        });
-        return;
-    }
-
-    const payload = {
-        olo: oloSelectEl.value,
-        area: areaEl.value,
-        kontrak: kontrakEl.value.trim() || '-',
-        account: accountEl.value.trim() || '-',
-        pihak2_nama: p2NamaEl.value.trim() || 'Direktur',
-        pihak2_jabatan: p2JabatanEl.value.trim() || 'Direktur',
-        pihak2_perusahaan: p2PtEl.value.trim() || `PT ${oloSelectEl.value}`,
-        pihak2_alamat: p2AlamatEl.value.trim() || '-'
-    };
+    const selectedOlo = oloSelectEl ? oloSelectEl.value : '';
 
     try {
-        const res = await fetch('/api/templates/save-config', {
+        const p1Promise = fetch('/api/pihak1', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(pihak1Payload)
         });
-        const data = await res.json();
-        if (data.success) {
+
+        let oloPromise = null;
+        let oloPayload = null;
+
+        if (selectedOlo) {
+            oloPayload = {
+                olo: selectedOlo,
+                area: areaEl ? areaEl.value : 'KALIMANTAN',
+                kontrak: (kontrakEl && kontrakEl.value.trim()) ? kontrakEl.value.trim() : '-',
+                account: (accountEl && accountEl.value.trim()) ? accountEl.value.trim() : '-',
+                pihak2_nama: (p2NamaEl && p2NamaEl.value.trim()) ? p2NamaEl.value.trim() : 'Direktur',
+                pihak2_jabatan: (p2JabatanEl && p2JabatanEl.value.trim()) ? p2JabatanEl.value.trim() : 'Direktur',
+                pihak2_perusahaan: (p2PtEl && p2PtEl.value.trim()) ? p2PtEl.value.trim() : `PT ${selectedOlo}`,
+                pihak2_alamat: (p2AlamatEl && p2AlamatEl.value.trim()) ? p2AlamatEl.value.trim() : '-'
+            };
+            oloPromise = fetch('/api/templates/save-config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(oloPayload)
+            });
+        }
+
+        const [p1Res, oloRes] = await Promise.all([
+            p1Promise,
+            oloPromise ? oloPromise : Promise.resolve(null)
+        ]);
+
+        const p1Data = await p1Res.json();
+        let oloData = oloRes ? await oloRes.json() : null;
+
+        if (p1Data.success && (!oloRes || (oloData && oloData.success))) {
+            let msg = selectedOlo
+                ? `Konfigurasi Berita Acara untuk <b>${selectedOlo}</b> (Data Projek & Pihak 2) serta data <b>Pihak 1 (Telkom)</b> berhasil disimpan.`
+                : `Data <b>Pihak 1 (Telkom Indonesia)</b> berhasil disimpan ke database.`;
+
             Swal.fire({
-                title: 'Berhasil Disimpan!',
-                html: `Konfigurasi Template BA untuk <b>${payload.olo}</b> berhasil diperbarui dan aktif di Daftar Template Terpasang.`,
+                title: 'Konfigurasi Tersimpan!',
+                html: msg,
                 icon: 'success',
                 confirmButtonColor: '#2563eb'
             });
-            // Refresh Master OLO & Templates list
-            const oloRes = await fetch('/api/olos');
-            const oloData = await oloRes.json();
-            if (oloData.success) globalMasterOlos = oloData.olos || [];
+
+            // Refresh master data & list
+            const oloRefreshRes = await fetch('/api/olos');
+            const refreshedOlos = await oloRefreshRes.json();
+            if (refreshedOlos.success) globalMasterOlos = refreshedOlos.olos || [];
             await loadBaTemplates();
         } else {
+            const errorMsg = (oloData && oloData.error) || (p1Data && p1Data.error) || 'Gagal menyimpan konfigurasi.';
             Swal.fire({
                 title: 'Gagal Menyimpan',
-                text: data.error || 'Terjadi kesalahan sistem',
+                text: errorMsg,
                 icon: 'error',
                 confirmButtonColor: '#2563eb'
             });
         }
     } catch (err) {
+        console.error('Error saving all BA config:', err);
         Swal.fire({
             title: 'Kesalahan Koneksi',
             text: 'Tidak dapat terhubung ke server saat menyimpan konfigurasi template.',
@@ -3136,6 +3168,9 @@ window.handleSaveOloTemplateConfig = async function(event) {
         });
     }
 };
+
+window.handleSavePihak1 = window.handleSaveAllBaConfig;
+window.handleSaveOloTemplateConfig = window.handleSaveAllBaConfig;
 
 async function loadBaTemplates() {
     try {
