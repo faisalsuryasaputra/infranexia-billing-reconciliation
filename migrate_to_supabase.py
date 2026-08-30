@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from dotenv import load_dotenv
 from infrastructure.database import db
-from infrastructure.models import User, MasterOlo, HistoryReport, Pihak1Config
+from infrastructure.models import User, MasterOlo, HistoryReport, Pihak1Config, BaTemplate, ReportFile
 from app import app
 
 load_dotenv()
@@ -90,7 +90,7 @@ def migrate():
         except Exception as e:
             print(f"[-] Pihak 1 error: {e}")
 
-        # 4. Bersihkan & Migrasi History Reports (Lengkap dengan summary_data JSON)
+        # 4. Bersihkan & Migrasi History Reports
         HistoryReport.query.delete()
         try:
             cur.execute("SELECT * FROM history_reports")
@@ -112,12 +112,50 @@ def migrate():
                     summary_data=summary_val
                 )
                 db.session.add(new_r)
-            print(f"[+] Migrasi {len(reports)} History Reports (Lengkap dengan Metrik Analitik) selesai.")
+            print(f"[+] Migrasi {len(reports)} History Reports selesai.")
         except Exception as e:
             print(f"[-] History report error: {e}")
 
+        # 5. Bersihkan & Migrasi BaTemplates (Dokumen Word .docx BLOB)
+        BaTemplate.query.delete()
+        try:
+            cur.execute("SELECT * FROM ba_templates")
+            tpl_rows = cur.fetchall()
+            for t in tpl_rows:
+                new_tpl = BaTemplate(
+                    id=t['id'],
+                    olo_alias=t['olo_alias'],
+                    filename=t['filename'],
+                    file_content=t['file_content'],
+                    file_size=t['file_size'],
+                    is_master=bool(t['is_master'])
+                )
+                db.session.add(new_tpl)
+            print(f"[+] Migrasi {len(tpl_rows)} Template Word (.docx BLOB) selesai.")
+        except Exception as e:
+            print(f"[-] BaTemplate error: {e}")
+
+        # 6. Bersihkan & Migrasi ReportFiles (.xlsx & .zip BLOB)
+        ReportFile.query.delete()
+        try:
+            cur.execute("SELECT * FROM report_files")
+            rf_rows = cur.fetchall()
+            for rf in rf_rows:
+                new_rf = ReportFile(
+                    id=rf['id'],
+                    filename=rf['filename'],
+                    file_type=rf['file_type'],
+                    file_content=rf['file_content'],
+                    size_bytes=rf['size_bytes'],
+                    history_report_id=rf['history_report_id']
+                )
+                db.session.add(new_rf)
+            print(f"[+] Migrasi {len(rf_rows)} Berkas Laporan (.xlsx & .zip BLOB) selesai.")
+        except Exception as e:
+            print(f"[-] ReportFile error: {e}")
+
         db.session.commit()
-        print("\n🎉 SELURUH DATA LENGKAP (Termasuk Metrik Analytics) BERHASIL DIPINDAHKAN KE SUPABASE POSTGRESQL!")
+        print("\n🎉 SELURUH DATA & FILE DOKUMEN BERHASIL DIMIGRASIKAN KE SUPABASE POSTGRESQL!")
 
 if __name__ == '__main__':
     migrate()

@@ -1,23 +1,54 @@
 import os
 from flask import Flask, request, jsonify, redirect, url_for
 from flask_login import LoginManager, current_user
+from flask_wtf.csrf import CSRFProtect, CSRFError
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from datetime import timedelta
 from infrastructure.database import db, migrate
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'default-secret-key-for-local-dev-123')
+app.secret_key = os.environ.get('SECRET_KEY', 'infranexia-telkom-secret-key-2026')
 app.config['TEMPLATES_AUTO_RELOAD'] = True
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
-app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=365)
-app.config['REMEMBER_COOKIE_SECURE'] = False
-app.config['REMEMBER_COOKIE_HTTPONLY'] = True
 
+# ──────────────────────────────────────────────────────────────
+# Session & Cookie Security
+# ──────────────────────────────────────────────────────────────
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=30)
+app.config['REMEMBER_COOKIE_SECURE'] = False  # Set True in production with HTTPS
+app.config['REMEMBER_COOKIE_HTTPONLY'] = True
+app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+
+# ──────────────────────────────────────────────────────────────
+# CSRF Protection (Flask-WTF)
+# ──────────────────────────────────────────────────────────────
+app.config['WTF_CSRF_TIME_LIMIT'] = 86400  # 24 hours token validity
+csrf = CSRFProtect(app)
+
+# ──────────────────────────────────────────────────────────────
+# Rate Limiting (Flask-Limiter)
+# ──────────────────────────────────────────────────────────────
+limiter = Limiter(
+    app=app,
+    key_func=get_remote_address,
+    default_limits=["500 per minute"],
+    storage_uri="memory://",
+)
+
+# ──────────────────────────────────────────────────────────────
+# Flask-Login
+# ──────────────────────────────────────────────────────────────
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'auth.login'
 login_manager.login_message = "Silakan login untuk mengakses halaman ini."
 
-# Configure SQLAlchemy
+# ──────────────────────────────────────────────────────────────
+# SQLAlchemy Database Configuration (Supabase PostgreSQL Cloud / SQLite)
+# ──────────────────────────────────────────────────────────────
 try:
     from dotenv import load_dotenv
     load_dotenv()
@@ -55,10 +86,12 @@ from infrastructure.models import User
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
 
-# Max content length: 16MB
-app.config['MAX_CONTENT_LENGTH'] = 128 * 1024 * 1024  # 128 MB (multi-file rolling pipeline)
+# ──────────────────────────────────────────────────────────────
+# Max Content Length: 64MB (enough for .xlsx and .docx files)
+# ──────────────────────────────────────────────────────────────
+app.config['MAX_CONTENT_LENGTH'] = 64 * 1024 * 1024
 
 # Create static/history on startup
 if not os.path.exists(app.static_folder):
@@ -67,13 +100,53 @@ history_dir = os.path.join(app.static_folder, 'history')
 if not os.path.exists(history_dir):
     os.makedirs(history_dir)
 
+# ──────────────────────────────────────────────────────────────
+# Security Headers & Cache Control
+# ──────────────────────────────────────────────────────────────
 @app.after_request
-def add_cache_control_headers(response):
+def add_security_headers(response):
+    # Core Security Headers (Anti-Clickjacking, MIME-sniffing, XSS)
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-XSS-Protection'] = '1; mode=block'
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    
+    # Always prevent stale cache in development for clean data delivery
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     response.headers['Pragma'] = 'no-cache'
     response.headers['Expires'] = '-1'
+
     return response
 
+# ──────────────────────────────────────────────────────────────
+# CSRF Error Handler
+# ──────────────────────────────────────────────────────────────
+@app.errorhandler(CSRFError)
+def handle_csrf_error(e):
+    from infrastructure.security import log_security_event
+    log_security_event('CSRF_REJECT', f'CSRF validation failed: {e.description}', request)
+    if request.path.startswith('/api/') or request.headers.get('Accept') == 'application/json':
+        return jsonify({'error': 'Sesi keamanan kedaluwarsa. Silakan refresh halaman.'}), 400
+    from flask import flash
+    flash('Sesi keamanan kedaluwarsa. Silakan coba lagi.')
+    return redirect(url_for('auth.login'))
+
+# ──────────────────────────────────────────────────────────────
+# Rate Limit Error Handler
+# ──────────────────────────────────────────────────────────────
+@app.errorhandler(429)
+def handle_rate_limit(e):
+    from infrastructure.security import log_security_event
+    log_security_event('RATE_LIMIT', f'Rate limit exceeded on {request.path}', request)
+    if request.path.startswith('/api/'):
+        return jsonify({'error': 'Terlalu banyak permintaan. Silakan coba lagi nanti.'}), 429
+    from flask import flash
+    flash('Terlalu banyak percobaan. Silakan tunggu beberapa menit.')
+    return redirect(url_for('auth.login'))
+
+# ──────────────────────────────────────────────────────────────
+# Login Required Middleware
+# ──────────────────────────────────────────────────────────────
 @app.before_request
 def require_login():
     allowed_routes = ['auth.login', 'static', 'web.favicon']
@@ -82,7 +155,9 @@ def require_login():
             return jsonify({'error': 'Unauthorized. Please login.'}), 401
         return redirect(url_for('auth.login'))
 
+# ──────────────────────────────────────────────────────────────
 # Register Blueprints
+# ──────────────────────────────────────────────────────────────
 from controllers.auth_controller import auth_bp
 from controllers.web_controller import web_bp
 from controllers.api_controller import api_bp
@@ -90,6 +165,9 @@ from controllers.api_controller import api_bp
 app.register_blueprint(auth_bp)
 app.register_blueprint(web_bp)
 app.register_blueprint(api_bp)
+
+# Exempt API blueprint from CSRF (uses session auth + same-origin)
+csrf.exempt(api_bp)
 
 if __name__ == '__main__':
     # Running locally (menggunakan port 5052)

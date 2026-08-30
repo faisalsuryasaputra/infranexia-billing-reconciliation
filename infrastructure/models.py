@@ -22,7 +22,7 @@ class MasterOlo(db.Model):
     __tablename__ = 'master_olo'
 
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), nullable=False)
+    name = db.Column(db.String(100), nullable=False, index=True)
     area = db.Column(db.String(50), default='KALIMANTAN')
     kontrak = db.Column(db.String(100), default='-')
     account = db.Column(db.String(50), default='-')
@@ -55,7 +55,7 @@ class HistoryReport(db.Model):
     __tablename__ = 'history_reports'
 
     id = db.Column(db.Integer, primary_key=True)
-    filename = db.Column(db.String(255), nullable=False)
+    filename = db.Column(db.String(255), nullable=False, index=True)
     period_label = db.Column(db.String(100), nullable=True)
     file_type = db.Column(db.String(10), nullable=False) # 'xlsx' or 'zip'
     size_bytes = db.Column(db.Integer, default=0)
@@ -92,3 +92,50 @@ class Pihak1Config(db.Model):
             'perusahaan': self.perusahaan,
             'alamat': self.alamat
         }
+
+
+class BaTemplate(db.Model):
+    __tablename__ = 'ba_templates'
+
+    id = db.Column(db.Integer, primary_key=True)
+    olo_alias = db.Column(db.String(100), unique=True, nullable=False)
+    filename = db.Column(db.String(255), nullable=False)
+    file_content = db.Column(db.LargeBinary, nullable=False)
+    file_size = db.Column(db.Integer, default=0)
+    is_master = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'olo_alias': self.olo_alias,
+            'filename': self.filename,
+            'file_size': self.file_size,
+            'is_master': self.is_master,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+
+
+class ReportFile(db.Model):
+    __tablename__ = 'report_files'
+
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(255), unique=True, nullable=False)
+    file_type = db.Column(db.String(10), nullable=False)
+    file_content = db.Column(db.LargeBinary, nullable=False)
+    size_bytes = db.Column(db.Integer, default=0)
+    history_report_id = db.Column(db.Integer, db.ForeignKey('history_reports.id', ondelete='SET NULL'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'filename': self.filename,
+            'file_type': self.file_type,
+            'size_bytes': self.size_bytes,
+            'history_report_id': self.history_report_id,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+

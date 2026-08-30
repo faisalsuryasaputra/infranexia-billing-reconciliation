@@ -249,6 +249,7 @@
                 {% endwith %}
 
                 <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <!-- Email / Username Field -->
                     <div class="space-y-1.5">
                         <label class="block text-[11px] text-slate-600 font-bold uppercase tracking-wider" for="email">Alamat Email / Nama Pengguna</label>

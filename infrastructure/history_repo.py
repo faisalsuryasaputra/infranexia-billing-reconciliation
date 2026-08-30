@@ -111,23 +111,8 @@ def read_history_data(history_path):
 
 def save_history_copy(history_dir, out_filename, temp_output_zip, summary):
     """
-    Menyimpan salinan arsip .zip hasil rekonsiliasi ke folder 'static/history/'
-    dan mencatat metadata ringkasan kpi dalam format .json dengan nama yang sepadan.
-    
-    Cara Kerja:
-    1. Pastikan folder history_dir ada.
-    2. Copy file ZIP dari temporary output ke folder history.
-    3. Tulis summary object ke file JSON (contoh: Hasil_TIF4_APRIL2026.json).
-    4. Metadata JSON ini nantinya dibaca langsung oleh Frontend / Live Analytics Dashboard.
-    
-    Parameter:
-        history_dir (str): Path direktori history.
-        out_filename (str): Nama file keluaran (misal: "Hasil_TIF4_202604.zip").
-        temp_output_zip (str): Path file sementara yang baru selesai digenerate.
-        summary (dict): Object ringkasan kpi rekonsiliasi.
-    
-    Return:
-        tuple[str, str]: Path (dest_zip_path, summary_json_path).
+    Menyimpan salinan arsip hasil rekonsiliasi ke database (ReportFile & HistoryReport)
+    serta ke folder 'static/history/' sebagai cache lokal.
     """
     if not os.path.exists(history_dir):
         os.makedirs(history_dir)
@@ -137,5 +122,51 @@ def save_history_copy(history_dir, out_filename, temp_output_zip, summary):
     summary_json_path = os.path.join(history_dir, out_filename.replace(".zip", ".json"))
     with open(summary_json_path, "w") as f:
         json.dump(summary, f)
+
+    # Simpan ke Database (HistoryReport & ReportFile BLOB)
+    try:
+        from infrastructure.database import db
+        from infrastructure.models import HistoryReport, ReportFile
+        
+        with open(temp_output_zip, 'rb') as fp:
+            content = fp.read()
+
+        file_size = len(content)
+        ftype = 'zip' if out_filename.endswith('.zip') else 'xlsx'
+        
+        report = HistoryReport.query.filter_by(filename=out_filename).first()
+        if report:
+            report.size_bytes = file_size
+            report.summary_data = summary
+        else:
+            report = HistoryReport(
+                filename=out_filename,
+                period_label=out_filename.replace('.xlsx', '').replace('.zip', ''),
+                file_type=ftype,
+                size_bytes=file_size,
+                summary_data=summary
+            )
+            db.session.add(report)
+        db.session.flush()
+
+        rf = ReportFile.query.filter_by(filename=out_filename).first()
+        if rf:
+            rf.file_content = content
+            rf.size_bytes = file_size
+            rf.history_report_id = report.id
+        else:
+            rf = ReportFile(
+                filename=out_filename,
+                file_type=ftype,
+                file_content=content,
+                size_bytes=file_size,
+                history_report_id=report.id
+            )
+            db.session.add(rf)
+
+        db.session.commit()
+    except Exception as e_db:
+        print(f"[WARN] Gagal menyimpan riwayat ke database: {e_db}")
+
     return dest_path, summary_json_path
 

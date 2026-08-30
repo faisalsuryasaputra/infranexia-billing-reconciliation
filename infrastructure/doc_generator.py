@@ -225,33 +225,61 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
         clean_olo = re.sub(r'[^A-Z0-9_]', '', str(olo).upper().replace(" ", "_"))
         template_name = aliases[-1] if aliases else clean_olo
         template_path = os.path.join(templates_dir, f"TIF4_BA-REKON_{template_name}_TEMPLATE.docx")
-        
-        if not os.path.exists(template_path) and aliases:
-            for alias in reversed(aliases):
-                clean_alias = re.sub(r'[^A-Z0-9_]', '', str(alias).upper().replace(" ", "_"))
-                cand = os.path.join(templates_dir, f"TIF4_BA-REKON_{clean_alias}_TEMPLATE.docx")
-                if os.path.exists(cand):
-                    template_path = cand
-                    template_name = clean_alias
+
+        # 1. Resolve template from Database (BaTemplate) or Disk
+        tpl_record = None
+        try:
+            from infrastructure.models import BaTemplate
+            check_keys = [template_name, clean_olo] + (aliases if aliases else [])
+            for k in check_keys:
+                clean_k = re.sub(r'[^A-Z0-9_]', '', str(k).upper().replace(" ", "_"))
+                tpl_record = BaTemplate.query.filter(
+                    (BaTemplate.olo_alias == clean_k) | (BaTemplate.filename.ilike(f"%{clean_k}%"))
+                ).first()
+                if tpl_record and tpl_record.file_content:
                     break
+            
+            if not tpl_record:
+                tpl_record = BaTemplate.query.filter_by(is_master=True).first()
+        except Exception as e_db:
+            tpl_record = None
 
-        # Fallback ke MASTER_BA_TEMPLATE.docx jika template spesifik OLO tidak ada
-        if not os.path.exists(template_path) and os.path.exists(master_template_path):
-            template_path = master_template_path
-
-        if os.path.exists(template_path):
+        doc = None
+        if tpl_record and tpl_record.file_content:
             try:
-                doc = DocxTemplate(template_path)
-            except Exception as e_tpl:
-                print(f"[WARN] Gagal membaca template kustom {template_path}: {e_tpl}. Mencoba fallback ke MASTER_BA_TEMPLATE.docx")
-                if template_path != master_template_path and os.path.exists(master_template_path):
-                    try:
-                        doc = DocxTemplate(master_template_path)
-                    except Exception as e_m:
-                        print(f"[ERROR] Gagal membuka master template: {e_m}")
+                import io
+                doc = DocxTemplate(io.BytesIO(tpl_record.file_content))
+            except Exception as e_mem:
+                print(f"[WARN] Gagal membuka template dari database binary: {e_mem}")
+                doc = None
+
+        if not doc:
+            # Fallback to disk file if DB template is not available
+            if not os.path.exists(template_path) and aliases:
+                for alias in reversed(aliases):
+                    clean_alias = re.sub(r'[^A-Z0-9_]', '', str(alias).upper().replace(" ", "_"))
+                    cand = os.path.join(templates_dir, f"TIF4_BA-REKON_{clean_alias}_TEMPLATE.docx")
+                    if os.path.exists(cand):
+                        template_path = cand
+                        break
+
+            if not os.path.exists(template_path) and os.path.exists(master_template_path):
+                template_path = master_template_path
+
+            if os.path.exists(template_path):
+                try:
+                    doc = DocxTemplate(template_path)
+                except Exception as e_tpl:
+                    print(f"[WARN] Gagal membaca template kustom {template_path}: {e_tpl}. Mencoba master template fallback...")
+                    if template_path != master_template_path and os.path.exists(master_template_path):
+                        try:
+                            doc = DocxTemplate(master_template_path)
+                        except Exception:
+                            continue
+                    else:
                         continue
-                else:
-                    continue
+
+        if doc:
             
             date_info = get_first_monday_info(period_label)
 

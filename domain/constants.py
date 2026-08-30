@@ -173,13 +173,24 @@ import json
 
 def load_dynamic_olo_list():
     try:
+        from infrastructure.cache import app_cache
+        cached = app_cache.get('domain_olos_list')
+        if cached is not None:
+            return cached
+    except Exception:
+        app_cache = None
+
+    try:
         from flask import current_app
         if not current_app:
             raise RuntimeError("No app context")
         from infrastructure.models import MasterOlo
         olos = MasterOlo.query.all()
         if olos:
-            return [o.to_dict() for o in olos]
+            res = [o.to_dict() for o in olos]
+            if app_cache:
+                app_cache.set('domain_olos_list', res)
+            return res
     except Exception:
         pass
 
@@ -205,6 +216,8 @@ def load_dynamic_olo_list():
                 "area": "KALIMANTAN",
                 "status": "VERIFIED"
             })
+    if app_cache:
+        app_cache.set('domain_olos_list', res)
     return res
 
 

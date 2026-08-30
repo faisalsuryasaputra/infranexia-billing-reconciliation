@@ -1,4 +1,5 @@
 import os
+import io
 import tempfile
 import re
 import shutil
@@ -7,9 +8,11 @@ import pandas as pd
 from datetime import datetime
 from flask import Blueprint, request, jsonify, send_file, current_app
 from service import ReconciliationService
-from infrastructure.models import HistoryReport, MasterOlo, Pihak1Config
+from infrastructure.models import HistoryReport, MasterOlo, Pihak1Config, BaTemplate, ReportFile
 from infrastructure.database import db
 from domain.constants import load_dynamic_olo_list, get_olo_info
+from infrastructure.security import sanitize_input, validate_file_type, safe_error_response, log_security_event
+from infrastructure.cache import app_cache
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 
@@ -93,6 +96,10 @@ def generate_ba_route():
             db.session.add(report_zip)
         db.session.commit()
 
+        # Invalidate caches
+        app_cache.delete('history_list')
+        app_cache.delete('analytics_data')
+
         return jsonify({
             'success': True,
             'filename': zip_filename,
@@ -100,16 +107,26 @@ def generate_ba_route():
             'message': 'Berita Acara (Word & PDF) berhasil dibuat!'
         })
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': f'Gagal generate BA: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal generate BA. Silakan coba lagi.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/download/<name>', methods=['GET'])
+@api_bp.route('/history/download/<name>', methods=['GET'])
 def download_file(name):
     name = os.path.basename(name)
+    mimetype = 'application/zip' if name.endswith('.zip') else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    
+    # 1. Coba ambil dari Database BLOB (ReportFile)
+    try:
+        rf = ReportFile.query.filter_by(filename=name).first()
+        if rf and rf.file_content:
+            return send_file(io.BytesIO(rf.file_content), as_attachment=True, download_name=name, mimetype=mimetype)
+    except Exception as e_db:
+        print(f"[WARN] Gagal membaca berkas dari database: {e_db}")
+
+    # 2. Fallback ke static history folder
     path_static = os.path.join(current_app.static_folder, 'history', name)
     if os.path.exists(path_static):
-        mimetype = 'application/zip' if name.endswith('.zip') else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         return send_file(path_static, as_attachment=True, download_name=name, mimetype=mimetype)
     return jsonify({'error': 'File tidak ditemukan'}), 404
 
@@ -147,7 +164,14 @@ def inspect_excel():
     f = request.files['file']
     if f.filename == '':
         return jsonify({'error': 'Nama file kosong'}), 400
-        
+
+    # Validate file type via magic bytes
+    first_bytes = f.read(4)
+    f.seek(0)
+    if not validate_file_type(first_bytes, 'xlsx'):
+        log_security_event('INVALID_FILE', f'Invalid file type uploaded: {f.filename}', request)
+        return jsonify({'error': 'File bukan format Excel (.xlsx) yang valid'}), 400
+
     try:
         tmp_dir = tempfile.gettempdir()
         tmp_path = os.path.join(tmp_dir, f"inspect_{next(tempfile._get_candidate_names())}.xlsx")
@@ -185,18 +209,24 @@ def inspect_excel():
             
         return jsonify({'success': True, 'olos': sorted(list(detected_olos))})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        msg = safe_error_response(e, 'Gagal memproses file Excel.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/analytics', methods=['GET'])
 def get_analytics():
+    cached = app_cache.get('analytics_data')
+    if cached:
+        return jsonify(cached)
     from service.analytics_service import get_live_analytics_data
     result = get_live_analytics_data()
+    app_cache.set('analytics_data', result)
     return jsonify(result)
 
 @api_bp.route('/history', methods=['GET'])
 def get_history():
+    cached = app_cache.get('history_list')
+    if cached:
+        return jsonify(cached)
     reports = HistoryReport.query.order_by(HistoryReport.created_at.desc()).all()
     
     files = []
@@ -209,6 +239,7 @@ def get_history():
             'has_summary': bool(r.summary_data)
         })
         
+    app_cache.set('history_list', files)
     return jsonify(files)
 
 @api_bp.route('/history/delete/<path:name>', methods=['DELETE', 'POST'])
@@ -261,29 +292,36 @@ def delete_history(name):
     except Exception as e:
         print(f"DB clean error: {e}")
         
+    app_cache.delete('history_list')
+    app_cache.delete('analytics_data')
     return jsonify({'success': True, 'message': 'Laporan berhasil dihapus'})
 
 @api_bp.route('/olos', methods=['GET'])
 def get_master_olos():
+    cached = app_cache.get('olos_list')
+    if cached:
+        return jsonify(cached)
     olos = load_dynamic_olo_list()
-    return jsonify({'success': True, 'olos': olos})
+    res = {'success': True, 'olos': olos}
+    app_cache.set('olos_list', res)
+    return jsonify(res)
 
 @api_bp.route('/olos', methods=['POST'])
 def save_master_olo():
     try:
         data = request.json or {}
-        original_name = str(data.get('original_name', '')).strip()
-        name = str(data.get('name', '')).strip()
-        area = str(data.get('area', 'KALIMANTAN') or 'KALIMANTAN').strip().upper()
+        original_name = sanitize_input(data.get('original_name', ''))
+        name = sanitize_input(data.get('name', ''))
+        area = sanitize_input(data.get('area', 'KALIMANTAN') or 'KALIMANTAN').upper()
         if not area: area = '-'
-        kontrak = str(data.get('kontrak', '')).strip()
-        account = str(data.get('account', '')).strip()
+        kontrak = sanitize_input(data.get('kontrak', ''))
+        account = sanitize_input(data.get('account', ''))
         aliases_raw = data.get('aliases', [])
         
-        pihak2_nama = str(data.get('pihak2_nama', '')).strip()
-        pihak2_jabatan = str(data.get('pihak2_jabatan', '')).strip()
-        pihak2_perusahaan = str(data.get('pihak2_perusahaan', '')).strip()
-        pihak2_alamat = str(data.get('pihak2_alamat', '')).strip()
+        pihak2_nama = sanitize_input(data.get('pihak2_nama', ''))
+        pihak2_jabatan = sanitize_input(data.get('pihak2_jabatan', ''))
+        pihak2_perusahaan = sanitize_input(data.get('pihak2_perusahaan', ''))
+        pihak2_alamat = sanitize_input(data.get('pihak2_alamat', ''))
         
         if not name:
             return jsonify({'error': 'Nama OLO wajib diisi'}), 400
@@ -334,9 +372,13 @@ def save_master_olo():
             db.session.add(new_olo)
             
         db.session.commit()
+        app_cache.delete('olos_list')
+        app_cache.delete('domain_olos_list')
+        app_cache.delete('templates_list')
         return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil disimpan!'})
     except Exception as e:
-        return jsonify({'error': f'Gagal menyimpan OLO: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal menyimpan OLO.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/pihak1', methods=['GET'])
 def get_pihak1_config():
@@ -353,16 +395,17 @@ def get_pihak1_config():
             }
             return jsonify({'success': True, 'pihak1': defaults})
     except Exception as e:
-        return jsonify({'error': f'Gagal membaca konfigurasi Pihak I: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal membaca konfigurasi Pihak I.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/pihak1', methods=['POST'])
 def save_pihak1_config():
     try:
         data = request.json or {}
-        nama = str(data.get('nama', '')).strip()
-        jabatan = str(data.get('jabatan', '')).strip()
-        perusahaan = str(data.get('perusahaan', '')).strip()
-        alamat = str(data.get('alamat', '')).strip()
+        nama = sanitize_input(data.get('nama', ''))
+        jabatan = sanitize_input(data.get('jabatan', ''))
+        perusahaan = sanitize_input(data.get('perusahaan', ''))
+        alamat = sanitize_input(data.get('alamat', ''))
         
         if not nama or not jabatan:
             return jsonify({'error': 'Nama dan Jabatan Pihak I wajib diisi'}), 400
@@ -383,9 +426,11 @@ def save_pihak1_config():
             db.session.add(config)
             
         db.session.commit()
+        app_cache.delete('templates_list')
         return jsonify({'success': True, 'message': 'Pengaturan Pejabat Telkom (Pihak I) berhasil diperbarui!'})
     except Exception as e:
-        return jsonify({'error': f'Gagal menyimpan konfigurasi Pihak I: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal menyimpan konfigurasi Pihak I.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/olos/<name>', methods=['DELETE'])
 def delete_master_olo(name):
@@ -396,17 +441,22 @@ def delete_master_olo(name):
             
         db.session.delete(olo)
         db.session.commit()
+        app_cache.delete('olos_list')
+        app_cache.delete('domain_olos_list')
+        app_cache.delete('templates_list')
         return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil dihapus'})
     except Exception as e:
-        return jsonify({'error': f'Gagal menghapus OLO: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal menghapus OLO.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/templates', methods=['GET'])
 def get_ba_templates():
+    cached = app_cache.get('templates_list')
+    if cached:
+        return jsonify(cached)
     try:
-        templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
         olos = load_dynamic_olo_list()
         
-        # Load global pihak 1 config for fallback
         pihak1_global = {}
         try:
             p1_obj = Pihak1Config.query.first()
@@ -422,10 +472,17 @@ def get_ba_templates():
                 "alamat": "Jl. MT Haryono No.169 Balikpapan"
             }
 
-        # Master Template File Info
-        master_path = os.path.join(templates_dir, "MASTER_BA_TEMPLATE.docx")
-        master_size_kb = round(os.path.getsize(master_path) / 1024, 1) if os.path.exists(master_path) else 45.2
-        master_mtime = datetime.fromtimestamp(os.path.getmtime(master_path)).strftime("%d-%m-%Y %H:%M") if os.path.exists(master_path) else "-"
+        # Fetch lightweight template metadata (EXCLUDE heavy binary blob)
+        db_templates = BaTemplate.query.with_entities(
+            BaTemplate.id, BaTemplate.olo_alias, BaTemplate.filename,
+            BaTemplate.file_size, BaTemplate.is_master, BaTemplate.updated_at
+        ).all()
+        db_tpl_map = {t.olo_alias.upper(): t for t in db_templates}
+
+        # Master Template
+        master_tpl = next((t for t in db_templates if t.is_master), None)
+        master_size_kb = round(master_tpl.file_size / 1024, 1) if master_tpl else 45.2
+        master_mtime = master_tpl.updated_at.strftime("%d-%m-%Y %H:%M") if (master_tpl and master_tpl.updated_at) else datetime.now().strftime("%d-%m-%Y %H:%M")
 
         template_list = []
         
@@ -433,7 +490,7 @@ def get_ba_templates():
         template_list.append({
             'olo': 'UNIVERSAL MASTER TEMPLATE',
             'alias': 'MASTER_BA',
-            'filename': 'MASTER_BA_TEMPLATE.docx',
+            'filename': master_tpl.filename if master_tpl else 'MASTER_BA_TEMPLATE.docx',
             'is_master': True,
             'has_custom_file': False,
             'area': 'SEMUA AREA',
@@ -454,13 +511,14 @@ def get_ba_templates():
         custom_olo_rows = []
         master_olo_rows = []
 
+        templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
+
         for o in olos:
             olo_name = str(o.get('name', '')).strip()
             if not olo_name or olo_name.upper() in seen_olos:
                 continue
             seen_olos.add(olo_name.upper())
             
-            # Check candidate names/aliases for matching custom template docx
             aliases = list(o.get('aliases', []) or [])
             info = get_olo_info(olo_name)
             if info and info.get('aliases'):
@@ -471,27 +529,41 @@ def get_ba_templates():
             candidate_names = [olo_name] + aliases
             has_custom_file = False
             custom_filename = ""
-            custom_path = ""
             matched_alias = re.sub(r'[^A-Z0-9_]', '', olo_name.upper().replace(" ", "_"))
+            tpl_obj = None
             
             for cand in candidate_names:
                 clean_cand = re.sub(r'[^A-Z0-9_]', '', str(cand).upper().replace(" ", "_"))
-                cand_filename = f"TIF4_BA-REKON_{clean_cand}_TEMPLATE.docx"
-                cand_path = os.path.join(templates_dir, cand_filename)
-                if os.path.exists(cand_path):
+                if clean_cand in db_tpl_map:
+                    tpl_obj = db_tpl_map[clean_cand]
                     has_custom_file = True
-                    custom_filename = cand_filename
-                    custom_path = cand_path
+                    custom_filename = tpl_obj.filename
                     matched_alias = clean_cand
                     break
             
-            if has_custom_file:
-                size_kb = round(os.path.getsize(custom_path) / 1024, 1)
-                mtime_str = datetime.fromtimestamp(os.path.getmtime(custom_path)).strftime("%d-%m-%Y %H:%M")
+            # Disk fallback check
+            if not has_custom_file:
+                for cand in candidate_names:
+                    clean_cand = re.sub(r'[^A-Z0-9_]', '', str(cand).upper().replace(" ", "_"))
+                    cand_filename = f"TIF4_BA-REKON_{clean_cand}_TEMPLATE.docx"
+                    cand_path = os.path.join(templates_dir, cand_filename)
+                    if os.path.exists(cand_path):
+                        has_custom_file = True
+                        custom_filename = cand_filename
+                        matched_alias = clean_cand
+                        break
+
+            if has_custom_file and tpl_obj:
+                size_kb = round(tpl_obj.file_size / 1024, 1)
+                mtime_str = tpl_obj.updated_at.strftime("%d-%m-%Y %H:%M") if tpl_obj.updated_at else datetime.now().strftime("%d-%m-%Y %H:%M")
+                active_filename = custom_filename
+            elif has_custom_file:
+                size_kb = 35.0
+                mtime_str = datetime.now().strftime("%d-%m-%Y %H:%M")
                 active_filename = custom_filename
             else:
                 size_kb = master_size_kb
-                mtime_str = datetime.now().strftime("%d-%m-%Y %H:%M")
+                mtime_str = master_mtime
                 active_filename = "MASTER_BA_TEMPLATE.docx"
 
             p2_pt = o.get('pihak2_perusahaan', '')
@@ -521,32 +593,34 @@ def get_ba_templates():
             else:
                 master_olo_rows.append(row_data)
 
-        # Prioritize OLOs with dedicated custom template docx at the top
         custom_olo_rows.sort(key=lambda x: x['olo'])
         master_olo_rows.sort(key=lambda x: x['olo'])
 
         template_list.extend(custom_olo_rows)
         template_list.extend(master_olo_rows)
 
-        return jsonify({'success': True, 'templates': template_list})
+        res = {'success': True, 'templates': template_list}
+        app_cache.set('templates_list', res)
+        return jsonify(res)
     except Exception as e:
-        return jsonify({'error': f'Gagal mengambil daftar template: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal mengambil daftar template.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/templates/save-config', methods=['POST'])
 def save_ba_template_config():
     try:
         data = request.json or {}
-        olo_name = str(data.get('olo', '')).strip().upper()
+        olo_name = sanitize_input(data.get('olo', '')).upper()
         if not olo_name:
             return jsonify({'error': 'Nama Mitra OLO wajib diisi'}), 400
 
-        area = str(data.get('area', 'KALIMANTAN')).strip().upper()
-        kontrak = str(data.get('kontrak', '-')).strip()
-        account = str(data.get('account', '-')).strip()
-        pihak2_nama = str(data.get('pihak2_nama', '')).strip()
-        pihak2_jabatan = str(data.get('pihak2_jabatan', '')).strip()
-        pihak2_perusahaan = str(data.get('pihak2_perusahaan', '')).strip()
-        pihak2_alamat = str(data.get('pihak2_alamat', '')).strip()
+        area = sanitize_input(data.get('area', 'KALIMANTAN')).upper()
+        kontrak = sanitize_input(data.get('kontrak', '-'))
+        account = sanitize_input(data.get('account', '-'))
+        pihak2_nama = sanitize_input(data.get('pihak2_nama', ''))
+        pihak2_jabatan = sanitize_input(data.get('pihak2_jabatan', ''))
+        pihak2_perusahaan = sanitize_input(data.get('pihak2_perusahaan', ''))
+        pihak2_alamat = sanitize_input(data.get('pihak2_alamat', ''))
 
         # Update or Insert to MasterOlo
         olo_obj = MasterOlo.query.filter_by(name=olo_name).first()
@@ -576,12 +650,15 @@ def save_ba_template_config():
             if pihak2_alamat: olo_obj.pihak2_alamat = pihak2_alamat
 
         db.session.commit()
+        app_cache.delete('templates_list')
+        app_cache.delete('olos_list')
         return jsonify({
             'success': True,
             'message': f'Konfigurasi Template BA untuk {olo_name} berhasil disimpan ke Daftar Template Terpasang!'
         })
     except Exception as e:
-        return jsonify({'error': f'Gagal menyimpan template OLO: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal menyimpan template OLO.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/templates/upload', methods=['POST'])
 def upload_ba_template():
@@ -590,13 +667,20 @@ def upload_ba_template():
             return jsonify({'error': 'Tidak ada berkas file yang diunggah'}), 400
         
         file = request.files['file']
-        olo_alias = str(request.form.get('olo_alias', '')).strip().upper()
+        olo_alias = sanitize_input(request.form.get('olo_alias', '')).upper()
         
         if not file or not file.filename:
             return jsonify({'error': 'Berkas file tidak boleh kosong'}), 400
             
         if not file.filename.endswith('.docx'):
             return jsonify({'error': 'Berkas harus berformat Word (.docx)'}), 400
+
+        # Validate file type via magic bytes
+        first_bytes = file.read(4)
+        file.seek(0)
+        if not validate_file_type(first_bytes, 'docx'):
+            log_security_event('INVALID_FILE', f'Invalid docx file uploaded: {file.filename}', request)
+            return jsonify({'error': 'File bukan format Word (.docx) yang valid'}), 400
             
         if not olo_alias:
             return jsonify({'error': 'Alias / Nama OLO untuk template wajib ditentukan'}), 400
@@ -604,30 +688,73 @@ def upload_ba_template():
         clean_alias = re.sub(r'[^A-Z0-9_]', '', olo_alias.replace(" ", "_"))
         target_filename = f"TIF4_BA-REKON_{clean_alias}_TEMPLATE.docx"
         
-        templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
-        os.makedirs(templates_dir, exist_ok=True)
-        
-        target_path = os.path.join(templates_dir, target_filename)
-        file.save(target_path)
+        content = file.read()
+        file_size = len(content)
+
+        # 1. Save to Database (BaTemplate)
+        existing_tpl = BaTemplate.query.filter_by(olo_alias=clean_alias).first()
+        if existing_tpl:
+            existing_tpl.filename = target_filename
+            existing_tpl.file_content = content
+            existing_tpl.file_size = file_size
+            existing_tpl.is_master = False
+        else:
+            new_tpl = BaTemplate(
+                olo_alias=clean_alias,
+                filename=target_filename,
+                file_content=content,
+                file_size=file_size,
+                is_master=False
+            )
+            db.session.add(new_tpl)
+        db.session.commit()
+        app_cache.delete('templates_list')
+
+        # 2. Also save to disk as local cache
+        try:
+            templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
+            os.makedirs(templates_dir, exist_ok=True)
+            target_path = os.path.join(templates_dir, target_filename)
+            with open(target_path, 'wb') as fp:
+                fp.write(content)
+        except Exception as e_disk:
+            print(f"[WARN] Disk write cache warning: {e_disk}")
         
         return jsonify({
             'success': True,
-            'message': f'Template BA untuk OLO {clean_alias} ({target_filename}) berhasil diunggah!',
+            'message': f'Template BA untuk OLO {clean_alias} ({target_filename}) berhasil disimpan ke database!',
             'filename': target_filename
         })
     except Exception as e:
-        return jsonify({'error': f'Gagal mengunggah template: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal mengunggah template.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/templates/download/<filename>', methods=['GET'])
 def download_ba_template(filename):
     try:
+        # 1. Try from Database BLOB
+        clean_alias = re.sub(r'[^A-Z0-9_]', '', filename.replace('.docx', '').replace('TIF4_BA-REKON_', '').replace('_TEMPLATE', '').upper())
+        tpl = BaTemplate.query.filter(
+            (BaTemplate.filename == filename) | (BaTemplate.olo_alias == clean_alias) | (BaTemplate.olo_alias == filename.replace('.docx', '').upper())
+        ).first()
+        
+        if tpl and tpl.file_content:
+            return send_file(
+                io.BytesIO(tpl.file_content),
+                as_attachment=True,
+                download_name=tpl.filename,
+                mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            )
+
+        # 2. Disk fallback
         templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
         target_path = os.path.join(templates_dir, filename)
-        if not os.path.exists(target_path):
-            return jsonify({'error': 'File template tidak ditemukan'}), 404
-        return send_file(target_path, as_attachment=True, download_name=filename)
+        if os.path.exists(target_path):
+            return send_file(target_path, as_attachment=True, download_name=filename)
+        return jsonify({'error': 'File template tidak ditemukan'}), 404
     except Exception as e:
-        return jsonify({'error': f'Gagal mengunduh template: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal mengunduh template.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/templates/<filename>', methods=['DELETE'])
 def delete_ba_template(filename):
@@ -635,14 +762,32 @@ def delete_ba_template(filename):
         if filename == "MASTER_BA_TEMPLATE.docx":
             return jsonify({'error': 'Universal Master Template tidak boleh dihapus'}), 400
 
+        clean_name = re.sub(r'[^A-Z0-9_]', '', filename.replace('.docx', '').replace('TIF4_BA-REKON_', '').replace('_TEMPLATE', '').upper())
+        
+        # 1. Delete from Database
+        deleted_db = False
+        tpl = BaTemplate.query.filter(
+            (BaTemplate.filename == filename) | (BaTemplate.olo_alias == clean_name)
+        ).first()
+        if tpl:
+            db.session.delete(tpl)
+            db.session.commit()
+            deleted_db = True
+
+        # 2. Delete from disk
         templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
         target_path = os.path.join(templates_dir, filename)
         if os.path.exists(target_path):
             os.remove(target_path)
-            return jsonify({'success': True, 'message': f'Berkas template {filename} berhasil dihapus'})
+            deleted_db = True
+
+        if deleted_db:
+            app_cache.delete('templates_list')
+            return jsonify({'success': True, 'message': f'Berkas template {filename} berhasil dihapus dari database'})
         return jsonify({'error': 'File template tidak ditemukan'}), 404
     except Exception as e:
-        return jsonify({'error': f'Gagal menghapus template: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal menghapus template.')
+        return jsonify({'error': msg}), 500
 
 @api_bp.route('/scmaps/status', methods=['GET'])
 def get_scmaps_status():
@@ -657,5 +802,6 @@ def get_scmaps_status():
             'status': baseline.get('stats', {})
         })
     except Exception as e:
-        return jsonify({'error': f'Gagal mengecek SC MAPS API: {str(e)}'}), 500
+        msg = safe_error_response(e, 'Gagal mengecek SC MAPS API.')
+        return jsonify({'error': msg}), 500
 
