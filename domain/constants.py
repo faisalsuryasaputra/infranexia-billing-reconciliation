@@ -112,11 +112,16 @@ OLO_INFO_MAP = {
         "kontrak": "K.Tel.0722/HK810/JIFC-0400000/VII/2025",
         "account": "2-2498471911",
         "aliases": ["UWAIS"]
+    },
+    "JEFF NETWORK NUSANTARA": {
+        "kontrak": "K.Tel.0127/HK810/JIFC-0400000/I/2026",
+        "account": "-",
+        "aliases": ["JEFF", "JEFFNET"]
     }
 }
 
 # ------------------------------------------------------------------------------
-# TARGET 10 OLO TIF-4 (SHORT NAME dari kolom OLO di data mentah)
+# TARGET 11 OLO TIF-4 (SHORT NAME dari kolom OLO di data mentah)
 # ------------------------------------------------------------------------------
 TARGET_OLO_SHORT_NAMES = [
     "AULIANET",
@@ -129,6 +134,7 @@ TARGET_OLO_SHORT_NAMES = [
     "TEENNET",
     "COMTEL",
     "TIGAPILAR",
+    "JEFFNET",
 ]
 
 # Mapping short name (kolom OLO di mentah) → nama resmi lengkap perusahaan
@@ -143,6 +149,7 @@ SHORT_NAME_TO_FULL = {
     "TEENNET":     "PT Telekomunikasi Network Nusantara",
     "COMTEL":      "PT Comtelindo",
     "TIGAPILAR":   "PT Tiga Pilar Banua",
+    "JEFFNET":     "PT Jeff Network Nusantara",
 }
 
 # Mapping short name → info kontrak dan account (digunakan di rolling writer)
@@ -157,6 +164,7 @@ SHORT_NAME_TO_INFO = {
     "TEENNET":     {"kontrak": "K.Tel.05/HK810/JIFC-0400000/III/2025",  "account": "2-2407473980"},
     "COMTEL":      {"kontrak": "K.Tel.0719/HK810/JIFC-0400000/VII/2025", "account": "2-2499667093"},
     "TIGAPILAR":   {"kontrak": "K.Tel.02/HK810/JIFC-04000000/III/2025", "account": "2-2407474045"},
+    "JEFFNET":     {"kontrak": "K.Tel.0127/HK810/JIFC-0400000/I/2026",  "account": "-"},
 }
 
 # Nilai-nilai KETERANGAN yang valid sesuai spec System Prompt
