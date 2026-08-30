@@ -2629,21 +2629,21 @@ function renderMasterOloTable(olos) {
         const areaVal = (item.area || '-').toUpperCase();
         const isPending = areaVal === '-' || item.status === 'PENDING_REVIEW';
         
-        let areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending</span>`;
+        let areaPill = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/70"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending</span>`;
         if (areaVal === 'KALIMANTAN') {
-            areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`;
+            areaPill = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span> Kalimantan</span>`;
         } else if (areaVal === 'KTI') {
-            areaPill = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> KTI</span>`;
+            areaPill = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> KTI</span>`;
         }
 
         const editBtnClass = isPending
-            ? 'px-3 py-1 bg-[#2563eb] text-white hover:bg-blue-700 text-xs font-semibold rounded-lg shadow-sm transition-all'
-            : 'px-3 py-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg shadow-sm transition-all';
+            ? 'px-3 py-1 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium rounded-md shadow-2xs transition-colors'
+            : 'px-2.5 py-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-md shadow-2xs transition-colors';
         
         tr.innerHTML = `
-            <td class="py-3 px-4 font-semibold text-slate-800">
+            <td class="py-3 px-4 font-semibold text-slate-900 text-xs">
                 ${item.name || '-'}
-                ${isPending ? '<span class="inline-block ml-2 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">PERLU REVIEW</span>' : ''}
+                ${isPending ? '<span class="inline-block ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-300/80">Perlu Review</span>' : ''}
             </td>
             <td class="py-3 px-4 text-center">
                 ${areaPill}
@@ -2652,7 +2652,7 @@ function renderMasterOloTable(olos) {
             <td class="py-3 px-4 text-xs font-mono text-slate-600">${item.account || '-'}</td>
             <td class="py-3 px-4 text-center space-x-1.5">
                 <button type="button" onclick="handleEditOlo('${item.name}')" class="${editBtnClass}">${isPending ? 'Review & Edit' : 'Edit'}</button>
-                <button type="button" onclick="handleDeleteOlo('${item.name}')" class="px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">Hapus</button>
+                <button type="button" onclick="handleDeleteOlo('${item.name}')" class="px-2 py-1 text-xs font-medium text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors">Hapus</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -3253,77 +3253,86 @@ function renderBaTemplateTable(templates) {
     templates.forEach(item => {
         const tr = document.createElement('tr');
         const isMaster = item.is_master || item.filename === 'MASTER_BA_TEMPLATE.docx';
-        tr.className = isMaster ? 'bg-blue-50/40 hover:bg-blue-50/70 transition-colors' : 'hover:bg-slate-50/80 transition-colors';
+        tr.className = isMaster ? 'bg-slate-50/70 hover:bg-slate-100/70 transition-colors border-b border-slate-200/80' : 'hover:bg-slate-50/80 transition-colors';
 
         if (isMaster) {
             tr.innerHTML = `
-                <td class="py-3.5 px-4">
+                <td class="py-3 px-4">
                     <div>
-                        <span class="font-bold text-slate-900 text-xs">UNIVERSAL MASTER TEMPLATE</span>
-                        <span class="block text-[10px] text-blue-700 font-semibold">Standard Fallback untuk seluruh Mitra</span>
+                        <span class="font-semibold text-slate-900 text-xs tracking-tight">UNIVERSAL MASTER TEMPLATE</span>
+                        <span class="block text-[11px] text-slate-500 font-normal mt-0.5">Standard template fallback untuk seluruh mitra</span>
                     </div>
                 </td>
-                <td class="py-3.5 px-4 text-xs text-slate-600">
-                    <span class="font-medium text-slate-800">Dinamis</span>
-                    <span class="block text-[10px] text-slate-400">Mengikuti nomor kontrak masing-masing OLO</span>
+                <td class="py-3 px-4 text-xs text-slate-600">
+                    <span class="font-medium text-slate-700">Dinamis</span>
+                    <span class="block text-[10px] text-slate-400 font-mono">Auto-inject dari profil OLO</span>
                 </td>
-                <td class="py-3.5 px-4 text-xs text-slate-600">
-                    <span class="font-medium text-slate-800">${item.pihak1_nama}</span> (Telkom) ➔ <span class="text-slate-500">Pejabat OLO Terkait</span>
+                <td class="py-3 px-4 text-xs text-slate-600">
+                    <span class="font-medium text-slate-800">${item.pihak1_nama || 'Telkom'}</span>
+                    <span class="block text-[10px] text-slate-400">Pihak I (Telkom) ➔ Pihak II (OLO)</span>
                 </td>
-                <td class="py-3.5 px-4 text-center">
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                        <span class="material-symbols-outlined text-[12px]">code</span> Master Engine (.docx)
-                    </span>
+                <td class="py-3 px-4 text-center">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50/80 border border-blue-200/70 text-blue-900">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                        <span class="text-xs font-medium">Universal Master</span>
+                        <span class="text-[9px] font-mono font-semibold uppercase text-blue-700 bg-white/80 border border-blue-200 px-1 py-0.2 rounded">DOCX</span>
+                    </div>
                 </td>
-                <td class="py-3.5 px-4 text-center space-x-1">
-                    <a href="/api/templates/download/MASTER_BA_TEMPLATE.docx" download class="inline-flex items-center gap-1 px-3 py-1.5 bg-[#2563eb] text-white hover:bg-blue-700 text-xs font-semibold rounded-lg shadow-sm transition-all">
-                        <span class="material-symbols-outlined text-xs">download</span> Unduh Master
+                <td class="py-3 px-4 text-center">
+                    <a href="/api/templates/download/MASTER_BA_TEMPLATE.docx" download class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium rounded-md shadow-2xs transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">download</span> Unduh Master
                     </a>
                 </td>
             `;
         } else {
-            const areaBadgeClass = item.area === 'KTI' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+            const isKti = (item.area || '').toUpperCase() === 'KTI';
+            const areaBadge = isKti 
+                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70">KTI</span>`
+                : `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">Kalimantan</span>`;
+
             const engineBadge = item.has_custom_file ? 
-                `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                    <span class="material-symbols-outlined text-[12px]">description</span> Custom DOCX (${item.size_kb} KB)
-                 </span>` :
-                `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                    <span class="material-symbols-outlined text-[12px]">verified</span> Master Engine
-                 </span>`;
+                `<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-700">
+                    <span class="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-700 bg-white border border-slate-200 px-1.5 py-0.2 rounded shadow-2xs">DOCX</span>
+                    <span class="text-xs font-mono text-slate-500">${item.size_kb} KB</span>
+                 </div>` :
+                `<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-50/60 border border-slate-200/60 text-slate-500">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    <span class="text-xs font-normal text-slate-600">Master Engine</span>
+                 </div>`;
 
             tr.innerHTML = `
-                <td class="py-3.5 px-4">
+                <td class="py-3 px-4">
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-800 text-xs">${item.olo}</span>
-                        <span class="px-1.5 py-0.2 rounded text-[9px] font-bold border ${areaBadgeClass}">${item.area || 'KALIMANTAN'}</span>
+                        <span class="font-semibold text-slate-900 text-xs">${item.olo}</span>
+                        ${areaBadge}
                     </div>
-                    <span class="block text-[11px] text-slate-500 truncate max-w-[200px]">${item.pihak2_perusahaan || '-'}</span>
+                    <span class="block text-[11px] text-slate-500 truncate max-w-[220px] mt-0.5">${item.pihak2_perusahaan || '-'}</span>
                 </td>
-                <td class="py-3.5 px-4 text-xs text-slate-700">
-                    <span class="font-mono text-[11px] font-semibold text-slate-900 block truncate max-w-[180px]" title="${item.kontrak}">${item.kontrak || '-'}</span>
-                    <span class="text-[10px] text-slate-500 font-mono">Acc: ${item.account || '-'}</span>
+                <td class="py-3 px-4 text-xs text-slate-700">
+                    <span class="font-mono text-[11px] text-slate-900 block truncate max-w-[200px]" title="${item.kontrak}">${item.kontrak || '-'}</span>
+                    <span class="text-[10px] text-slate-400 font-mono">Acc: ${item.account || '-'}</span>
                 </td>
-                <td class="py-3.5 px-4 text-xs text-slate-700">
-                    <span class="font-semibold text-slate-900">${item.pihak2_nama || 'Direktur'}</span>
-                    <span class="block text-[10px] text-slate-500">${item.pihak2_jabatan || 'Direktur'}</span>
+                <td class="py-3 px-4 text-xs text-slate-700">
+                    <span class="font-medium text-slate-900">${item.pihak2_nama || 'Direktur'}</span>
+                    <span class="block text-[10px] text-slate-400">${item.pihak2_jabatan || 'Direktur'}</span>
                 </td>
-                <td class="py-3.5 px-4 text-center">
+                <td class="py-3 px-4 text-center">
                     ${engineBadge}
                 </td>
-                <td class="py-3.5 px-4 text-center">
-                    <div class="inline-flex items-center gap-1 justify-center">
-                        <button type="button" onclick="editOloTemplate('${item.olo}')" class="p-1.5 rounded-lg bg-blue-50 text-[#2563eb] hover:bg-blue-100 transition-colors" title="Edit Konfigurasi Template OLO">
-                            <span class="material-symbols-outlined text-sm">edit</span>
+                <td class="py-3 px-4 text-center">
+                    <div class="inline-flex items-center gap-1.5 justify-center">
+                        <button type="button" onclick="editOloTemplate('${item.olo}')" class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Edit Konfigurasi Template OLO">
+                            <span class="material-symbols-outlined text-[15px] block">edit</span>
                         </button>
-                        <button type="button" onclick="previewBaTemplate('${item.olo}')" class="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" title="Preview Format Berita Acara">
-                            <span class="material-symbols-outlined text-sm">visibility</span>
+                        <button type="button" onclick="previewBaTemplate('${item.olo}')" class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Preview Format Berita Acara">
+                            <span class="material-symbols-outlined text-[15px] block">visibility</span>
                         </button>
                         ${item.has_custom_file ? `
-                            <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" title="Unduh File DOCX Khusus">
-                                <span class="material-symbols-outlined text-sm">download</span>
+                            <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Unduh File DOCX Khusus">
+                                <span class="material-symbols-outlined text-[15px] block">download</span>
                             </a>
-                            <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Hapus Berkas DOCX Khusus">
-                                <span class="material-symbols-outlined text-sm">delete</span>
+                            <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" class="p-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors" title="Hapus Berkas DOCX Khusus">
+                                <span class="material-symbols-outlined text-[15px] block">delete</span>
                             </button>
                         ` : ''}
                     </div>
