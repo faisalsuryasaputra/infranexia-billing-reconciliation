@@ -3051,14 +3051,25 @@ window.onTemplateEditorOloChange = function() {
 };
 
 window.resetOloTemplateForm = function() {
-    const form = document.getElementById('form-olo-template-editor');
-    if (form) form.reset();
-    const selectEl = document.getElementById('template-editor-olo-select');
-    if (selectEl) selectEl.value = '';
+    const ids = [
+        'template-editor-olo-select',
+        'template-editor-kontrak',
+        'template-editor-account',
+        'template-editor-p2-nama',
+        'template-editor-p2-jabatan',
+        'template-editor-p2-pt',
+        'template-editor-p2-alamat'
+    ];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    const areaEl = document.getElementById('template-editor-area');
+    if (areaEl) areaEl.value = 'KALIMANTAN';
 };
 
 window.handleSaveOloTemplateConfig = async function(event) {
-    event.preventDefault();
+    if (event) event.preventDefault();
     const oloSelectEl = document.getElementById('template-editor-olo-select');
     const areaEl = document.getElementById('template-editor-area');
     const kontrakEl = document.getElementById('template-editor-kontrak');
