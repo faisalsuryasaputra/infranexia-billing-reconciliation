@@ -56,3 +56,9 @@ static/history/*.zip
 # Local Learning / Reference Documents (Internal Only)
 adjustmen/
 adjustment/
+
+# Temporary Test Outputs
+templates/TEST_OUTPUT*
+scripts_and_tests/*.docx
+scripts_and_tests/*.pdf
+scripts_and_tests/*.xlsx
