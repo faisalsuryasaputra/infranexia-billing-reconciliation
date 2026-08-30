@@ -2008,17 +2008,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 Swal.fire({
                     html: `
-                        <button type="button" id="btn-x-close-summary" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
-                        </button>
-                        <div style="display: flex; align-items: center; gap: 0.85rem; padding-bottom: 0.85rem; border-bottom: 1px solid #f1f5f9; margin-bottom: 1rem; text-align: left;">
-                            <div style="width: 2.75rem; height: 2.75rem; border-radius: 0.75rem; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                                <span class="material-symbols-outlined" style="font-size: 24px;">analytics</span>
-                            </div>
+                        <div style="display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9; margin-bottom: 1rem; text-align: left;">
                             <div style="min-width: 0; flex: 1;">
-                                <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2;">Ringkasan Hasil Rekonsiliasi</h3>
-                                <p style="font-size: 0.75rem; color: #64748b; font-family: monospace; margin: 3px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${filename}</p>
+                                <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.25;">Ringkasan Hasil Rekonsiliasi</h3>
+                                <p style="font-size: 0.75rem; color: #64748b; font-family: ui-monospace, monospace; margin: 3px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${filename}</p>
                             </div>
+                            <button type="button" id="btn-x-close-summary" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog" style="position: static; margin-left: 0.5rem;">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                            </button>
                         </div>
 
                         <!-- 3 KPI Cards -->
@@ -2434,34 +2431,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     Swal.fire({
                         html: `
-                            <button type="button" id="btn-x-close-ba" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog">
-                                <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
-                            </button>
-                            <div class="shadcn-dialog-icon-wrapper success">
-                                <span class="material-symbols-outlined" style="font-size: 26px;">check</span>
-                            </div>
-                            <h3 class="shadcn-dialog-title">Berita Acara Berhasil Dibuat!</h3>
-                            <p class="shadcn-dialog-desc">Seluruh paket bundling (Excel Hasil Olah, Dokumen Word .docx & PDF) telah selesai dibuat dan dikompresi ke dalam arsip ZIP.</p>
-                            <div class="shadcn-file-card">
-                                <div class="shadcn-file-icon">
-                                    <span class="material-symbols-outlined" style="font-size: 22px;">folder_zip</span>
+                            <div style="text-align: left;">
+                                <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem;">
+                                    <h3 style="font-family: var(--font-heading, sans-serif); font-size: 1.05rem; font-weight: 600; color: #0f172a; margin: 0;">Berita Acara Berhasil Dibuat</h3>
+                                    <button type="button" id="btn-x-close-ba" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px; border-radius: 4px; display: flex; transition: color 0.15s;" onmouseover="this.style.color='#475569'" onmouseout="this.style.color='#94a3b8'" aria-label="Tutup Dialog">
+                                        <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                    </button>
                                 </div>
-                                <div class="shadcn-file-details">
-                                    <p class="shadcn-file-name" title="${result.filename || 'BA_TIF4_Selected.zip'}">${result.filename || 'BA_TIF4_Selected.zip'}</p>
-                                    <p class="shadcn-file-meta">
-                                        <span class="shadcn-status-dot"></span>
-                                        <span>Siap diunduh &bull; Arsip ZIP Bundling</span>
-                                    </p>
+                                
+                                <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1rem 0;">
+                                    Paket bundling Berita Acara (Excel Hasil Olah, Word .docx & PDF) telah selesai dibuat dan dikompresi ke dalam berkas <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${result.filename || 'BA_TIF4_Selected.zip'}</code>.
+                                </p>
+
+                                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
+                                    <button type="button" id="btn-close-ba-modal" class="shadcn-btn-secondary" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Tutup</button>
+                                    <a href="${result.download_url || '#'}" id="btn-download-ba-modal" class="shadcn-btn-primary" download="${result.filename || 'BA_TIF4_Selected.zip'}" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem; text-decoration: none; display: inline-flex; align-items: center;">Unduh File ZIP</a>
                                 </div>
-                            </div>
-                            <div class="shadcn-dialog-actions">
-                                <button type="button" id="btn-close-ba-modal" class="shadcn-btn-secondary">
-                                    Tutup
-                                </button>
-                                <a href="${result.download_url || '#'}" id="btn-download-ba-modal" class="shadcn-btn-primary" download="${result.filename || 'BA_TIF4_Selected.zip'}">
-                                    <span class="material-symbols-outlined" style="font-size: 17px;">download</span>
-                                    <span>Unduh File ZIP Sekarang</span>
-                                </a>
                             </div>
                         `,
                         showConfirmButton: false,
@@ -2482,21 +2467,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
                                 Swal.close();
                                 removeSwalLock();
-                                const container = document.querySelector('.swal2-container');
-                                if (container) {
-                                    container.classList.remove('swal2-shown');
-                                    container.style.setProperty('display', 'none', 'important');
-                                }
                             };
 
                             const btnClose = popup.querySelector('#btn-close-ba-modal');
-                            if (btnClose) {
-                                btnClose.onclick = closeHandler;
-                            }
+                            if (btnClose) btnClose.onclick = closeHandler;
                             const btnX = popup.querySelector('#btn-x-close-ba');
-                            if (btnX) {
-                                btnX.onclick = closeHandler;
-                            }
+                            if (btnX) btnX.onclick = closeHandler;
                         },
                         didClose: () => {
                             removeSwalLock();
@@ -2521,20 +2497,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         html: `
-                            <div class="shadcn-dialog-icon-wrapper destructive">
-                                <span class="material-symbols-outlined" style="font-size: 26px;">error</span>
+                            <div style="text-align: left;">
+                                <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.5rem;">
+                                    <h3 style="font-size: 0.95rem; font-weight: 600; color: #991b1b; margin: 0;">Gagal Membuat Berita Acara</h3>
+                                    <button type="button" id="btn-err-ba-close" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px;" aria-label="Tutup">
+                                        <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                    </button>
+                                </div>
+                                <p style="font-size: 0.82rem; color: #475569; margin: 0 0 1rem 0;">${err.message}</p>
+                                <div style="display: flex; justify-content: flex-end;">
+                                    <button type="button" id="btn-err-ba-ok" class="shadcn-btn-secondary" style="height: 32px; padding: 0 0.85rem; font-size: 0.8125rem;">Tutup</button>
+                                </div>
                             </div>
-                            <h3 class="shadcn-dialog-title" style="color: #991b1b;">Gagal Membuat Berita Acara</h3>
-                            <p class="shadcn-dialog-desc" style="color: #ef4444; margin-bottom: 0.5rem;">${err.message}</p>
                         `,
-                        confirmButtonText: 'Tutup',
+                        showConfirmButton: false,
                         customClass: {
                             container: 'shadcn-dialog-container',
                             popup: 'shadcn-dialog-popup',
-                            htmlContainer: 'shadcn-dialog-html',
-                            confirmButton: 'shadcn-btn-secondary'
+                            htmlContainer: 'shadcn-dialog-html'
                         },
-                        buttonsStyling: false
+                        buttonsStyling: false,
+                        didOpen: (popup) => {
+                            const btnClose = popup.querySelector('#btn-err-ba-close');
+                            if (btnClose) btnClose.onclick = () => { Swal.close(); removeSwalLock(); };
+                            const btnOk = popup.querySelector('#btn-err-ba-ok');
+                            if (btnOk) btnOk.onclick = () => { Swal.close(); removeSwalLock(); };
+                        },
+                        didClose: () => {
+                            removeSwalLock();
+                        }
                     });
                 }
             } finally {
