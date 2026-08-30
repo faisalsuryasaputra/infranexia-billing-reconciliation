@@ -63,6 +63,15 @@ def append_excel_layout_to_docx(doc, df_a, df_b, df_c, alamat_map, build_detail_
     last_section.left_margin = Mm(5)
     last_section.right_margin = Mm(5)
     
+    # 3. Pastikan Header hanya muncul di Halaman 2 (halaman pertama lampiran), halaman selanjutnya (3, 4, dst.) tidak ada header
+    sectPr_last = last_section._sectPr
+    for hr in sectPr_last.findall(qn('w:headerReference')):
+        if hr.get(qn('w:type')) == 'default':
+            hr.set(qn('w:type'), 'first')
+    if sectPr_last.find(qn('w:titlePg')) is None:
+        titlePg = OxmlElement('w:titlePg')
+        sectPr_last.append(titlePg)
+
     headers = ["NO", "NO_ORDER", "LAYANAN", "BW_MBPS", "OTC", "MRC", "SID", "NO_INTERNET", "TANGGAL_AKTIVASI", "TAGIHAN_OTC", "RECURRING_RAPEL", "ADD_ON", "SUB_TOTAL", "LOKASI", "ALAMAT", "BULAN", "KETERANGAN"]
     
     def add_styled_table(title, df_part, is_empty_forced=False):
