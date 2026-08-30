@@ -806,6 +806,98 @@ def get_scmaps_status():
         return jsonify({'error': msg}), 500
 
 
+@api_bp.route('/adjustment/template', methods=['GET'])
+def download_adjustment_template():
+    """
+    Mengunduh berkas Excel template kosong berformat standar untuk pengisian data Tabel C (Rapel/Adjustment).
+    """
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Data Adjustment"
+    ws.sheet_view.showGridLines = True
+
+    headers = [
+        "OLO", "NO_ORDER", "LAYANAN", "BW_MBPS", "OTC", "MRC", 
+        "SID", "NO_INTERNET", "TANGGAL_AKTIVASI", "TAGIHAN_OTC", 
+        "TAGIHAN_MRC", "ADD_ON", "SUB_TOTAL", "LOKASI", "ALAMAT", 
+        "BULAN", "KETERANGAN"
+    ]
+
+    header_fill = PatternFill("solid", fgColor="1F4E78")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    thin = Side(style="thin", color="D3D3D3")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    for col_idx, h in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col_idx, value=h)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = border
+
+    # Sample Guidance Rows
+    sample_rows = [
+        ["AULIANET", "ORD-2026-001", "Bitstream Standard", 50, 500000, 290000, "1029381", "1223344556", "2026-01-15", 0, 290000, 0, 290000, "Pontianak", "Jl. Gajah Mada No. 12", "Januari 2026", "Rapel Invoice Jan 2026"],
+        ["JEFFNET", "ORD-2026-002", "Bitstream Standard", 20, 500000, 175000, "1029382", "1223344557", "2026-01-20", 500000, 175000, 0, 675000, "Banjarmasin", "Jl. A. Yani Km 5", "Januari 2026", "Aktivasi Telat Terbit SID"]
+    ]
+
+    for row_idx, r_data in enumerate(sample_rows, 2):
+        for col_idx, val in enumerate(r_data, 1):
+            cell = ws.cell(row=row_idx, column=col_idx, value=val)
+            cell.border = border
+            if col_idx in [5, 6, 10, 11, 12, 13]:
+                cell.number_format = "#,##0"
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+            elif col_idx in [1, 4, 7, 8, 9, 16]:
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    # Column Widths
+    widths = [14, 16, 20, 10, 12, 12, 14, 16, 16, 14, 14, 10, 14, 16, 30, 14, 25]
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    return send_file(
+        output,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name="Template_Adjustment_TIF4.xlsx"
+    )
+
+
+@api_bp.route('/adjustment/tarifs', methods=['GET'])
+def get_adjustment_tarifs():
+    """
+    Mengembalikan daftar paket layanan standar dan tarif kontrak per OLO.
+    """
+    packages = [
+        {"name": "Bitstream Standard 10 Mbps",  "layanan": "Bitstream Standard", "bw": 10,  "mrc": 160000, "otc": 500000},
+        {"name": "Bitstream Standard 20 Mbps",  "layanan": "Bitstream Standard", "bw": 20,  "mrc": 175000, "otc": 500000},
+        {"name": "Bitstream Standard 30 Mbps",  "layanan": "Bitstream Standard", "bw": 30,  "mrc": 200000, "otc": 500000},
+        {"name": "Bitstream Standard 40 Mbps",  "layanan": "Bitstream Standard", "bw": 40,  "mrc": 220000, "otc": 500000},
+        {"name": "Bitstream Standard 50 Mbps",  "layanan": "Bitstream Standard", "bw": 50,  "mrc": 290000, "otc": 500000},
+        {"name": "Bitstream Standard 100 Mbps", "layanan": "Bitstream Standard", "bw": 100, "mrc": 400000, "otc": 500000},
+        {"name": "Bitstream Standard 200 Mbps", "layanan": "Bitstream Standard", "bw": 200, "mrc": 600000, "otc": 500000},
+        {"name": "Bitstream Lite 50 Mbps",      "layanan": "Bitstream Lite",     "bw": 50,  "mrc": 235000, "otc": 500000},
+        {"name": "Bitstream Lite 100 Mbps",     "layanan": "Bitstream Lite",     "bw": 100, "mrc": 310000, "otc": 500000},
+        {"name": "Bitstream Lite 200 Mbps",     "layanan": "Bitstream Lite",     "bw": 200, "mrc": 500000, "otc": 500000},
+        {"name": "VULA Lite (1G)",              "layanan": "VULA Lite",          "bw": 1000,"mrc": 160000, "otc": 350000},
+        {"name": "VULA Standard (2.5G)",        "layanan": "VULA Standard",      "bw": 2500,"mrc": 180000, "otc": 350000},
+    ]
+    return jsonify({
+        "success": True,
+        "packages": packages
+    })
+
+
 @api_bp.route('/health', methods=['GET'])
 def health_check():
     """

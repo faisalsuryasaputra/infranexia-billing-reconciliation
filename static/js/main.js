@@ -152,6 +152,17 @@ document.addEventListener('DOMContentLoaded', () => {
             selectedFiles.forEach(file => {
                 formData.append('files[]', file);
             });
+
+            // Lampirkan Data Adjustment (Tabel C) jika tersedia
+            if (typeof window.getAdjustmentPayload === 'function') {
+                const adjPayload = window.getAdjustmentPayload();
+                if (adjPayload && adjPayload.length > 0) {
+                    formData.append('adjustment_data', JSON.stringify(adjPayload));
+                }
+            }
+            if (window._selectedAdjFile) {
+                formData.append('adjustment_file', window._selectedAdjFile);
+            }
             
             fetch('/upload', {
                 method: 'POST',
@@ -3652,3 +3663,284 @@ window.copyToClipboard = function(text) {
         });
     });
 };
+
+// ==============================================================================
+// MODUL: INTERACTIVE DATA RAPEL / ADJUSTMENT (TABEL C) MANAGER
+// ==============================================================================
+let _adjRows = [];
+let _adjRowIdCounter = 1;
+window._selectedAdjFile = null;
+let _adjMode = 'form'; // 'form' or 'excel'
+
+const ADJ_PACKAGES = [
+    { name: "Bitstream Standard 10 Mbps",  layanan: "Bitstream Standard", bw: 10,  mrc: 160000, otc: 500000 },
+    { name: "Bitstream Standard 20 Mbps",  layanan: "Bitstream Standard", bw: 20,  mrc: 175000, otc: 500000 },
+    { name: "Bitstream Standard 30 Mbps",  layanan: "Bitstream Standard", bw: 30,  mrc: 200000, otc: 500000 },
+    { name: "Bitstream Standard 40 Mbps",  layanan: "Bitstream Standard", bw: 40,  mrc: 220000, otc: 500000 },
+    { name: "Bitstream Standard 50 Mbps",  layanan: "Bitstream Standard", bw: 50,  mrc: 290000, otc: 500000 },
+    { name: "Bitstream Standard 100 Mbps", layanan: "Bitstream Standard", bw: 100, mrc: 400000, otc: 500000 },
+    { name: "Bitstream Standard 200 Mbps", layanan: "Bitstream Standard", bw: 200, mrc: 600000, otc: 500000 },
+    { name: "Bitstream Lite 50 Mbps",      layanan: "Bitstream Lite",     bw: 50,  mrc: 235000, otc: 500000 },
+    { name: "Bitstream Lite 100 Mbps",     layanan: "Bitstream Lite",     bw: 100, mrc: 310000, otc: 500000 },
+    { name: "Bitstream Lite 200 Mbps",     layanan: "Bitstream Lite",     bw: 200, mrc: 500000, otc: 500000 },
+    { name: "VULA Lite (1G)",              layanan: "VULA Lite",          bw: 1000,mrc: 160000, otc: 350000 },
+    { name: "VULA Standard (2.5G)",        layanan: "VULA Standard",      bw: 2500,mrc: 180000, otc: 350000 }
+];
+
+const ADJ_OLOS = [
+    "AULIANET", "BAGUSNET", "COMTEL", "CYBERNET", "JEFFNET", 
+    "KHAMSANET", "LINTASMAYA", "NEXPLUS", "TEENNET", "TIGAPILAR", "UWAIS",
+    "ASTRAKOM", "BNET", "BOMMAKSES", "BURAQ", "CPM", "GLOBALLINK", 
+    "JARTEL", "KARSANET", "KOTANET", "SATUNOL", "SBJNET", "SPEEDNET", "YADICA"
+];
+
+window.toggleAdjustmentAccordion = function() {
+    const body = document.getElementById('adj-accordion-body');
+    const icon = document.getElementById('adj-toggle-icon');
+    const text = document.getElementById('adj-toggle-text');
+    if (!body) return;
+
+    const isHidden = body.classList.toggle('hidden');
+    if (icon) icon.textContent = isHidden ? 'expand_more' : 'expand_less';
+    if (text) text.textContent = isHidden ? 'Buka Pengaturan' : 'Tutup Pengaturan';
+
+    if (!isHidden && _adjRows.length === 0 && !window._selectedAdjFile) {
+        window.addNewAdjustmentRow();
+    }
+};
+
+window.switchAdjMode = function(mode) {
+    _adjMode = mode;
+    const formDiv = document.getElementById('adj-mode-form');
+    const excelDiv = document.getElementById('adj-mode-excel');
+    const btnForm = document.getElementById('btn-adj-tab-form');
+    const btnExcel = document.getElementById('btn-adj-tab-excel');
+
+    if (mode === 'form') {
+        if (formDiv) formDiv.classList.remove('hidden');
+        if (excelDiv) excelDiv.classList.add('hidden');
+        if (btnForm) {
+            btnForm.className = 'px-3 py-1.5 rounded-lg font-semibold bg-white text-slate-900 shadow-2xs transition-all flex items-center gap-1.5';
+        }
+        if (btnExcel) {
+            btnExcel.className = 'px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+        }
+    } else {
+        if (formDiv) formDiv.classList.add('hidden');
+        if (excelDiv) excelDiv.classList.remove('hidden');
+        if (btnForm) {
+            btnForm.className = 'px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+        }
+        if (btnExcel) {
+            btnExcel.className = 'px-3 py-1.5 rounded-lg font-semibold bg-white text-slate-900 shadow-2xs transition-all flex items-center gap-1.5';
+        }
+    }
+    window.recalcAdjSummary();
+};
+
+window.addNewAdjustmentRow = function() {
+    const tbody = document.getElementById('adj-table-body');
+    if (!tbody) return;
+
+    const rowId = _adjRowIdCounter++;
+    const defaultPkg = ADJ_PACKAGES[4]; // Bitstream Std 50M default
+
+    const oloOptions = ADJ_OLOS.map(o => `<option value="${o}">${o}</option>`).join('');
+    const pkgOptions = ADJ_PACKAGES.map((p, idx) => `<option value="${idx}" ${idx === 4 ? 'selected' : ''}>${p.name}</option>`).join('');
+
+    const tr = document.createElement('tr');
+    tr.id = `adj-row-${rowId}`;
+    tr.className = 'hover:bg-slate-50/80 transition-colors';
+    tr.innerHTML = `
+        <td class="py-2.5 px-3 text-center font-mono text-slate-400 text-[11px] adj-row-num">${_adjRows.length + 1}</td>
+        <td class="py-2 px-2">
+            <select id="adj-olo-${rowId}" class="w-full text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+                ${oloOptions}
+            </select>
+        </td>
+        <td class="py-2 px-2">
+            <select id="adj-pkg-${rowId}" onchange="onAdjPlanChange(${rowId})" class="w-full text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+                ${pkgOptions}
+            </select>
+        </td>
+        <td class="py-2 px-2">
+            <input type="text" id="adj-inet-${rowId}" placeholder="1223344556" class="w-full text-xs font-mono text-slate-800 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+        </td>
+        <td class="py-2 px-2">
+            <input type="text" id="adj-sid-${rowId}" placeholder="1029381" class="w-full text-xs font-mono text-slate-800 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+        </td>
+        <td class="py-2 px-2">
+            <input type="text" id="adj-ord-${rowId}" placeholder="ORD-2026-X" class="w-full text-xs font-mono text-slate-700 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+        </td>
+        <td class="py-2 px-2 text-right">
+            <input type="number" id="adj-mrc-${rowId}" value="${defaultPkg.mrc}" oninput="onAdjNumberChange(${rowId})" class="w-full text-xs text-right font-mono text-slate-900 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+        </td>
+        <td class="py-2 px-2 text-right">
+            <input type="number" id="adj-otc-${rowId}" value="0" oninput="onAdjNumberChange(${rowId})" class="w-full text-xs text-right font-mono text-slate-600 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+        </td>
+        <td class="py-2 px-2 text-right">
+            <input type="number" id="adj-addon-${rowId}" value="0" oninput="onAdjNumberChange(${rowId})" class="w-full text-xs text-right font-mono text-slate-600 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+        </td>
+        <td class="py-2 px-2">
+            <input type="text" id="adj-bln-${rowId}" placeholder="Januari 2026" class="w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-[#2563eb]">
+        </td>
+        <td class="py-2 px-2 text-center">
+            <button type="button" onclick="removeAdjustmentRow(${rowId})" class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">
+                <span class="material-symbols-outlined text-sm block">delete</span>
+            </button>
+        </td>
+    `;
+
+    tbody.appendChild(tr);
+    _adjRows.push(rowId);
+    window.recalcAdjSummary();
+};
+
+window.onAdjPlanChange = function(rowId) {
+    const pkgSelect = document.getElementById(`adj-pkg-${rowId}`);
+    const mrcInput = document.getElementById(`adj-mrc-${rowId}`);
+    if (!pkgSelect || !mrcInput) return;
+
+    const pkgIdx = parseInt(pkgSelect.value, 10);
+    const pkg = ADJ_PACKAGES[pkgIdx] || ADJ_PACKAGES[4];
+    mrcInput.value = pkg.mrc;
+    window.recalcAdjSummary();
+};
+
+window.onAdjNumberChange = function(rowId) {
+    window.recalcAdjSummary();
+};
+
+window.removeAdjustmentRow = function(rowId) {
+    const tr = document.getElementById(`adj-row-${rowId}`);
+    if (tr) tr.remove();
+    _adjRows = _adjRows.filter(id => id !== rowId);
+
+    // Update row numbers
+    const numEls = document.querySelectorAll('.adj-row-num');
+    numEls.forEach((el, idx) => {
+        el.textContent = idx + 1;
+    });
+
+    window.recalcAdjSummary();
+};
+
+window.clearAllAdjustmentRows = function() {
+    const tbody = document.getElementById('adj-table-body');
+    if (tbody) tbody.innerHTML = '';
+    _adjRows = [];
+    window.removeAdjFile();
+    window.recalcAdjSummary();
+};
+
+window.recalcAdjSummary = function() {
+    let totalRp = 0;
+    let count = 0;
+
+    if (_adjMode === 'form') {
+        _adjRows.forEach(rowId => {
+            const mrc = parseFloat(document.getElementById(`adj-mrc-${rowId}`)?.value || 0);
+            const otc = parseFloat(document.getElementById(`adj-otc-${rowId}`)?.value || 0);
+            const add = parseFloat(document.getElementById(`adj-addon-${rowId}`)?.value || 0);
+            totalRp += (mrc + otc + add);
+            count++;
+        });
+    } else if (window._selectedAdjFile) {
+        count = 1;
+    }
+
+    const summaryEl = document.getElementById('adj-total-summary');
+    const badgeEl = document.getElementById('adj-badge-status');
+
+    const fmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalRp);
+
+    if (summaryEl) {
+        summaryEl.innerHTML = `Total Adjustment: <span class="font-bold text-slate-900">${fmt}</span> (${count} baris)`;
+    }
+    if (badgeEl) {
+        if (_adjMode === 'excel' && window._selectedAdjFile) {
+            badgeEl.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+            badgeEl.textContent = `File Excel Terpasang (${window._selectedAdjFile.name})`;
+        } else if (count > 0) {
+            badgeEl.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-[#2563eb] border border-blue-200';
+            badgeEl.textContent = `${count} Baris Terisi (${fmt})`;
+        } else {
+            badgeEl.className = 'px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200';
+            badgeEl.textContent = 'Opsional • 0 Baris';
+        }
+    }
+};
+
+window.handleAdjFileSelected = function(input) {
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        window._selectedAdjFile = file;
+        
+        const dropzone = document.getElementById('adj-file-dropzone');
+        const info = document.getElementById('adj-file-info');
+        const nameEl = document.getElementById('adj-file-name');
+        const sizeEl = document.getElementById('adj-file-size');
+
+        if (dropzone) dropzone.classList.add('hidden');
+        if (info) info.classList.remove('hidden');
+        if (nameEl) nameEl.textContent = file.name;
+        if (sizeEl) sizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+
+        window.recalcAdjSummary();
+    }
+};
+
+window.removeAdjFile = function() {
+    window._selectedAdjFile = null;
+    const input = document.getElementById('adj-file-input');
+    if (input) input.value = '';
+
+    const dropzone = document.getElementById('adj-file-dropzone');
+    const info = document.getElementById('adj-file-info');
+    if (dropzone) dropzone.classList.remove('hidden');
+    if (info) info.classList.add('hidden');
+
+    window.recalcAdjSummary();
+};
+
+window.getAdjustmentPayload = function() {
+    if (_adjMode !== 'form' || _adjRows.length === 0) return [];
+
+    const payload = [];
+    _adjRows.forEach(rowId => {
+        const olo = document.getElementById(`adj-olo-${rowId}`)?.value || '';
+        const pkgIdx = parseInt(document.getElementById(`adj-pkg-${rowId}`)?.value || '4', 10);
+        const pkg = ADJ_PACKAGES[pkgIdx] || ADJ_PACKAGES[4];
+
+        const inet = document.getElementById(`adj-inet-${rowId}`)?.value?.trim() || '';
+        const sid = document.getElementById(`adj-sid-${rowId}`)?.value?.trim() || '';
+        const ord = document.getElementById(`adj-ord-${rowId}`)?.value?.trim() || '';
+        const mrc = parseFloat(document.getElementById(`adj-mrc-${rowId}`)?.value || pkg.mrc);
+        const otc = parseFloat(document.getElementById(`adj-otc-${rowId}`)?.value || 0);
+        const add = parseFloat(document.getElementById(`adj-addon-${rowId}`)?.value || 0);
+        const bln = document.getElementById(`adj-bln-${rowId}`)?.value?.trim() || '';
+
+        // Abaikan baris kosong tanpa nomor internet atau sid
+        if (inet || sid || ord) {
+            payload.push({
+                OLO: olo,
+                LAYANAN: pkg.layanan,
+                BW_MBPS: pkg.bw,
+                OTC: pkg.otc,
+                MRC: mrc,
+                SID: sid,
+                NO_INTERNET: inet,
+                NO_ORDER: ord,
+                TAGIHAN_OTC: otc,
+                TAGIHAN_MRC: mrc,
+                ADD_ON: add,
+                SUB_TOTAL: (otc + mrc + add),
+                BULAN: bln || 'Adjustment',
+                KETERANGAN: `Tabel C - Rapel/Adjustment (${bln || 'Invoice'})`
+            });
+        }
+    });
+
+    return payload;
+};
+

@@ -98,9 +98,26 @@ def upload_file():
                 period_label = f"PERIODE PENAGIHAN {bill_month_str.upper()} {bill_year} USAGE {curr_month_str.upper()} {curr_year}"
             except ValueError:
                 pass
-                
+
+        # Cek apakah ada data adjustment manual atau file adjustment Excel
+        adjustment_data_json = request.form.get('adjustment_data')
+        temp_adj_file = None
+        if 'adjustment_file' in request.files and request.files['adjustment_file'].filename != '':
+            adj_f = request.files['adjustment_file']
+            if adj_f.filename.endswith(('.xlsx', '.xls')):
+                temp_adj_file = os.path.join(temp_dir, f"adj_{next(tempfile._get_candidate_names())}.xlsx")
+                adj_f.save(temp_adj_file)
+
         # Proses rekonsiliasi Excel cepat tanpa generate BA Word/PDF (generate_ba=False)
-        summary = ReconciliationService.process_reconciliation(temp_inputs, temp_output, history_path=history_path, period_label=period_label, generate_ba=False)
+        summary = ReconciliationService.process_reconciliation(
+            temp_inputs, 
+            temp_output, 
+            history_path=history_path, 
+            period_label=period_label, 
+            generate_ba=False,
+            adjustment_data=adjustment_data_json,
+            adjustment_file=temp_adj_file
+        )
             
         history_dir = os.path.join(current_app.static_folder, 'history')
         if not os.path.exists(history_dir):

@@ -396,12 +396,102 @@ class ReconciliationService:
         return result
 
 
+    @staticmethod
+    def parse_adjustment_data(adjustment_data=None, adjustment_file=None) -> dict:
+        """
+        Mem-parsing baris data adjustment dari payload JSON atau file Excel yang diunggah,
+        lalu mengelompokkannya per-OLO (short name).
+        
+        Return:
+            dict: { olo_short: [list of row_dict] }
+        """
+        result = {}
+        rows_to_process = []
+
+        if adjustment_data:
+            if isinstance(adjustment_data, str):
+                try:
+                    import json
+                    adjustment_data = json.loads(adjustment_data)
+                except Exception as e:
+                    print(f"[ADJUSTMENT] Error parsing JSON adjustment_data: {e}")
+                    adjustment_data = []
+            if isinstance(adjustment_data, list):
+                rows_to_process.extend(adjustment_data)
+
+        if adjustment_file and os.path.exists(adjustment_file):
+            try:
+                import pandas as pd
+                df_adj = pd.read_excel(adjustment_file)
+                # Normalisasi nama kolom ke UPPERCASE
+                df_adj.columns = [str(c).strip().upper().replace(" ", "_") for c in df_adj.columns]
+                for _, r in df_adj.iterrows():
+                    rows_to_process.append(r.to_dict())
+            except Exception as e:
+                print(f"[ADJUSTMENT] Error reading adjustment Excel file: {e}")
+
+        for item in rows_to_process:
+            if not isinstance(item, dict):
+                continue
+            raw_olo = str(item.get("OLO", item.get("MITRA_OLO", item.get("NAMA_OLO", "")))).strip()
+            if not raw_olo:
+                continue
+
+            # Normalisasi nama OLO ke Short Name
+            info = get_olo_info(raw_olo)
+            olo_short = info["aliases"][0] if (info and info.get("aliases")) else raw_olo.upper().replace("PT ", "").replace("PT.", "").strip()
+
+            def _n(v, default=0.0):
+                try:
+                    val = float(v)
+                    return val if val == val else default # Check NaN
+                except:
+                    return default
+
+            otc = _n(item.get("OTC", 0))
+            mrc = _n(item.get("MRC", 0))
+            tagihan_otc = _n(item.get("TAGIHAN_OTC", item.get("BILL_OTC", 0)))
+            tagihan_mrc = _n(item.get("TAGIHAN_MRC", item.get("RECURRING_RAPEL", item.get("BILL_MRC", mrc))))
+            add_on = _n(item.get("ADD_ON", 0))
+            sub_total = _n(item.get("SUB_TOTAL", 0))
+            if sub_total == 0:
+                sub_total = tagihan_otc + tagihan_mrc + add_on
+
+            tgl = item.get("TANGGAL_AKTIVASI")
+            bulan = str(item.get("BULAN", "")).strip()
+
+            rec = {
+                "NO_ORDER": str(item.get("NO_ORDER", "")).strip(),
+                "LAYANAN": str(item.get("LAYANAN", "Bitstream Standard")).strip(),
+                "BW_MBPS": item.get("BW_MBPS", item.get("BANDWIDTH", 50)),
+                "OTC": otc,
+                "MRC": mrc,
+                "SID": str(item.get("SID", "")).strip(),
+                "NO_INTERNET": str(item.get("NO_INTERNET", item.get("NOMOR_INTERNET", ""))).strip(),
+                "TANGGAL_AKTIVASI": tgl,
+                "TAGIHAN_OTC": tagihan_otc,
+                "RECURRING_RAPEL": tagihan_mrc,
+                "ADD_ON": add_on,
+                "SUB_TOTAL": sub_total,
+                "LOKASI": str(item.get("LOKASI", "")).strip(),
+                "ALAMAT": str(item.get("ALAMAT", "")).strip(),
+                "BULAN": bulan or "Adjustment",
+                "KETERANGAN": str(item.get("KETERANGAN", "Tabel C - Rapel/Adjustment")).strip(),
+                "OLO": olo_short
+            }
+
+            if olo_short not in result:
+                result[olo_short] = []
+            result[olo_short].append(rec)
+
+        return result
+
     # ----------------------------------------------------------
     #  STEP 4: Write Output Excel
     # ----------------------------------------------------------
 
     @staticmethod
-    def process_reconciliation(raw_path, out_path, history_path=None, period_label="", alamat_lookup_file=None, templates_dir=None, generate_ba=True):
+    def process_reconciliation(raw_path, out_path, history_path=None, period_label="", alamat_lookup_file=None, templates_dir=None, generate_ba=True, adjustment_data=None, adjustment_file=None):
         if templates_dir is None:
             templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
 
@@ -456,6 +546,20 @@ class ReconciliationService:
             raw_pool = ReconciliationService.load_and_filter_raw(raw_path)
 
         engine_result = ReconciliationService.run_rule_engine(master_pool, raw_pool)
+
+        # Injeksi Data Adjustment (Tabel C)
+        adj_map = ReconciliationService.parse_adjustment_data(adjustment_data=adjustment_data, adjustment_file=adjustment_file)
+        for adj_olo, adj_rows in adj_map.items():
+            if adj_olo in engine_result:
+                engine_result[adj_olo]["adjustment"] = adj_rows
+            else:
+                engine_result[adj_olo] = {
+                    "existing": [],
+                    "baru": [],
+                    "adjustment": adj_rows,
+                    "churn": [],
+                    "stats": {"tetap": 0, "update": 0, "pasang_baru": 0, "churn_eksekusi": 0, "indikasi_cabut": 0, "indikasi_hilang": 0}
+                }
 
         out_dir = os.path.dirname(out_path)
         wb = Workbook()

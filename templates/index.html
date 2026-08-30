@@ -718,7 +718,109 @@
         </div>
     </div>
 
-    <!-- Bottom Section: Tabel Rekapitulasi per Mitra OLO (Spans 12 cols) -->
+    <!-- Collapsible Section: Data Rapel / Adjustment (Tabel C) - Opsional -->
+    <div class="bg-surface-container-lowest rounded-[24px] card-shadow border border-surface-container overflow-hidden transition-all">
+        <!-- Accordion Header -->
+        <div class="p-6 cursor-pointer select-none flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-slate-50/50 transition-colors" onclick="toggleAdjustmentAccordion()">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#2563eb] flex items-center justify-center flex-shrink-0 border border-blue-100">
+                    <span class="material-symbols-outlined text-xl">tune</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="font-title-md text-base text-on-surface font-semibold">Data Rapel &amp; Adjustment (Tabel C)</h3>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200" id="adj-badge-status">Opsional • 0 Baris</span>
+                    </div>
+                    <p class="text-xs text-on-surface-variant mt-0.5">Input penyesuaian tarif amandemen surut, order lampau yang dirapel, atau komitmen khusus ke Tabel C.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="text-xs text-[#2563eb] font-semibold flex items-center gap-1 hover:underline">
+                    <span id="adj-toggle-text">Buka Pengaturan</span>
+                    <span class="material-symbols-outlined text-base transition-transform duration-200" id="adj-toggle-icon">expand_more</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Accordion Body (Hidden by default) -->
+        <div id="adj-accordion-body" class="hidden border-t border-surface-container p-6 bg-slate-50/30 space-y-6">
+            <!-- Mode Switcher Tabs -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="flex gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+                    <button type="button" onclick="switchAdjMode('form')" id="btn-adj-tab-form" class="px-3 py-1.5 rounded-lg font-semibold bg-white text-slate-900 shadow-2xs transition-all flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-sm">edit_note</span> Form Cepat (Manual)
+                    </button>
+                    <button type="button" onclick="switchAdjMode('excel')" id="btn-adj-tab-excel" class="px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-sm">upload_file</span> Upload Excel Adjustment
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <a href="/api/adjustment/template" download class="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#2563eb] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs transition-colors">
+                        <span class="material-symbols-outlined text-sm">download</span> Unduh Format Excel (.xlsx)
+                    </a>
+                    <button type="button" onclick="clearAllAdjustmentRows()" class="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg transition-colors">
+                        <span class="material-symbols-outlined text-sm">delete_sweep</span> Bersihkan
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODE 1: Interactive Table Form -->
+            <div id="adj-mode-form" class="space-y-4">
+                <div class="table-container overflow-x-auto max-h-[380px] overflow-y-auto custom-scroll-container rounded-xl border border-slate-200 bg-white">
+                    <table class="w-full text-left text-xs border-collapse min-w-[1100px] relative">
+                        <thead class="sticky top-0 bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 z-10">
+                            <tr>
+                                <th class="py-2.5 px-3 w-10 text-center">No</th>
+                                <th class="py-2.5 px-3 w-36">Mitra OLO *</th>
+                                <th class="py-2.5 px-3 w-48">Paket Layanan *</th>
+                                <th class="py-2.5 px-3 w-28">No Internet</th>
+                                <th class="py-2.5 px-3 w-28">SID</th>
+                                <th class="py-2.5 px-3 w-28">No Order</th>
+                                <th class="py-2.5 px-3 w-32 text-right">Tagihan MRC (Rp)</th>
+                                <th class="py-2.5 px-3 w-28 text-right">Tagihan OTC (Rp)</th>
+                                <th class="py-2.5 px-3 w-24 text-right">Add-On (Rp)</th>
+                                <th class="py-2.5 px-3 w-32">Bulan Rapel</th>
+                                <th class="py-2.5 px-3 w-12 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adj-table-body" class="divide-y divide-slate-100">
+                            <!-- Dynamic row items rendered by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <button type="button" onclick="addNewAdjustmentRow()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium rounded-lg shadow-2xs transition-colors">
+                        <span class="material-symbols-outlined text-sm">add</span> Tambah Baris Adjustment
+                    </button>
+                    <div class="text-xs text-slate-500 font-mono" id="adj-total-summary">
+                        Total Adjustment: <span class="font-bold text-slate-900">Rp 0</span> (0 baris)
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE 2: Upload Excel File -->
+            <div id="adj-mode-excel" class="hidden space-y-4">
+                <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center bg-white hover:border-[#2563eb] transition-all">
+                    <input type="file" id="adj-file-input" accept=".xlsx, .xls" class="hidden" onchange="handleAdjFileSelected(this)">
+                    <div id="adj-file-dropzone" onclick="document.getElementById('adj-file-input').click()" class="cursor-pointer">
+                        <span class="material-symbols-outlined text-[#2563eb] text-3xl mb-1">file_upload</span>
+                        <p class="text-xs font-semibold text-slate-800">Klik untuk memilih file Excel Adjustment (.xlsx)</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Format kolom harus sesuai dengan template standar Infranexia</p>
+                    </div>
+                    <div id="adj-file-info" class="hidden mt-2 p-2 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-xs text-blue-900 font-medium">
+                            <span class="material-symbols-outlined text-base">table_view</span>
+                            <span id="adj-file-name">filename.xlsx</span>
+                            <span class="text-slate-400 text-[10px]" id="adj-file-size">0 KB</span>
+                        </div>
+                        <button type="button" onclick="removeAdjFile()" class="text-red-600 hover:text-red-700 text-xs font-semibold">Hapus</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="bg-surface-container-lowest rounded-[24px] card-shadow border border-surface-container flex flex-col overflow-hidden">
         <!-- Table Header & Search Actions -->
         <div class="border-b border-surface-container px-6 pt-6 pb-0">

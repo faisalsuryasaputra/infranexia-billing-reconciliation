@@ -60,3 +60,18 @@ def test_authenticated_history_endpoint(auth_client):
     assert res.status_code == 200
     data = res.get_json()
     assert isinstance(data, list)
+
+
+def test_adjustment_template_download(auth_client):
+    res = auth_client.get('/api/adjustment/template')
+    assert res.status_code == 200
+    assert res.content_type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    assert len(res.data) > 1000  # Valid Excel binary
+
+
+def test_adjustment_tarifs_endpoint(auth_client):
+    res = auth_client.get('/api/adjustment/tarifs')
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data['success'] is True
+    assert len(data['packages']) >= 5
