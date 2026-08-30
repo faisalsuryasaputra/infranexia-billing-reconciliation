@@ -74,36 +74,67 @@ Aplikasi dibangun dengan standar kualitas kode dan keamanan enterprise:
 
 Mengadopsi pola 4-Layer Clean Architecture untuk memastikan *Separation of Concerns*, kemudahan perawatan (*maintainability*), dan independensi framework:
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│  LAYER 4: Presentation / Interface Adapters                             │
-│  • controllers/ (api_controller.py, auth_controller.py, web_controller)│
-│  • templates/ (index.html, login.html via Jinja2)                       │
-│  • static/ (Tailwind CSS, Vanilla JS, Chart.js, Assets)                 │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│  LAYER 2: Use Cases / Application Services                              │
-│  • service/reconciliation_service.py (Pipeline Inti Rekonsiliasi)       │
-│  • service/analytics_service.py (Agregasi & Metrik KPI Dashboard)       │
-│  • service/excel_writer.py (Formatting & Styling Berkas Excel)          │
-│  • service/scmaps_api_service.py (Integrasi API Wholesale SC MAPS)     │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│  LAYER 3: Infrastructure / Frameworks, DB & Drivers                     │
-│  • infrastructure/models.py (Skema ORM PostgreSQL Supabase / SQLite)    │
-│  • infrastructure/database.py (SQLAlchemy & Connection Pool Manager)    │
-│  • infrastructure/security.py (Sanitasi Input, File Validator & Audit)  │
-│  • infrastructure/cache.py (In-Memory Cache System)                     │
-│  • infrastructure/doc_generator.py (Word Engine BLOB & PDF Converter)   │
-│  • infrastructure/history_repo.py (Repository Layer Persistensi)        │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│  LAYER 1: Core Domain Entities & Business Constants                     │
-│  • domain/constants.py (Aturan Bisnis OLO, Wilayah, Skema Kolom)       │
-└─────────────────────────────────────────────────────────────────────────┘
+```mermaid
+graph TD
+    classDef pres fill:#eff6ff,stroke:#3b82f6,stroke-width:2px,color:#1e3a8a;
+    classDef serv fill:#f0fdf4,stroke:#22c55e,stroke-width:2px,color:#14532d;
+    classDef infra fill:#fefce8,stroke:#eab308,stroke-width:2px,color:#713f12;
+    classDef domain fill:#fdf2f8,stroke:#ec4899,stroke-width:2px,color:#831843;
+    classDef cloud fill:#faf5ff,stroke:#a855f7,stroke-width:2px,color:#581c87;
+
+    subgraph L4 ["🏢 LAYER 4: Presentation & Interface Adapters"]
+        UI["💻 Web Interface (HTML5, Tailwind CSS, Vanilla JS, Chart.js)"]:::pres
+        AUTH_CTRL["🔐 Auth Controller (CSRF & Session Handling)"]:::pres
+        API_CTRL["🌐 REST API Controller (JSON Endpoints)"]:::pres
+        WEB_CTRL["📄 Web Controller (Route Dispatcher)"]:::pres
+    end
+
+    subgraph L2 ["⚡ LAYER 2: Application Services & Use Cases"]
+        RECON_SRV["📊 Reconciliation Service (Rolling Multi-Sheet Engine)"]:::serv
+        ANALYTICS_SRV["📈 Analytics Service (Live KPI & Mutation Matrix)"]:::serv
+        EXCEL_WRT["📑 Excel Writer (Official Format & Styling)"]:::serv
+        SCMAPS_SRV["📡 SC MAPS API Service (Retail Order Integration)"]:::serv
+    end
+
+    subgraph L3 ["🛠️ LAYER 3: Infrastructure, Security & Persistence"]
+        SECURITY["🛡️ Security Layer (Anti-XSS, Magic Bytes, Audit Log)"]:::infra
+        CACHE["⚡ In-Memory Cache (Sub-Second Latency Layer)"]:::infra
+        DOC_GEN["📝 Document Generator (Word BLOB Reader & PDF Converter)"]:::infra
+        DB_ORM["🗄️ SQLAlchemy ORM & Connection Pooling"]:::infra
+        HIST_REPO["📦 History Repository (Report Files Persistence)"]:::infra
+    end
+
+    subgraph L1 ["💎 LAYER 1: Core Domain Entities & Business Rules"]
+        CONSTANTS["📜 Domain Constants & Business Rules (OLO Mappings, Area, Columns)"]:::domain
+    end
+
+    subgraph CLOUD ["☁️ External Services & Database Storage"]
+        SUPABASE[("🐘 Supabase Cloud PostgreSQL (BLOB Storage & 150+ OLOs)")]:::cloud
+        LIBREOFFICE["📄 LibreOffice Headless (DOCX to PDF Engine)"]:::cloud
+    end
+
+    %% Flow Relationships
+    UI -->|HTTP Requests| AUTH_CTRL
+    UI -->|AJAX API Calls| API_CTRL
+    UI -->|Page Navigation| WEB_CTRL
+
+    AUTH_CTRL -->|Audit & Input Sanitization| SECURITY
+    API_CTRL -->|Check Cache| CACHE
+    CACHE -.->|Cache Miss| RECON_SRV
+    CACHE -.->|Cache Miss| ANALYTICS_SRV
+    API_CTRL -->|Execute Pipeline| RECON_SRV
+    API_CTRL -->|Get Live Analytics| ANALYTICS_SRV
+    API_CTRL -->|Generate Documents| DOC_GEN
+
+    RECON_SRV -->|Apply Business Rules| CONSTANTS
+    RECON_SRV -->|Write Formatted Sheet| EXCEL_WRT
+    RECON_SRV -->|Persist Output| HIST_REPO
+    ANALYTICS_SRV -->|Query Mappings| CONSTANTS
+
+    DOC_GEN -->|Load Word Template BLOB| DB_ORM
+    DOC_GEN -->|Convert PDF| LIBREOFFICE
+    HIST_REPO -->|Persist Reports & BLOBs| DB_ORM
+    DB_ORM -->|SSL Connection Pooler| SUPABASE
 ```
 
 ---
