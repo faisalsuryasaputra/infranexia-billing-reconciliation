@@ -3855,15 +3855,15 @@ window.recalcAdjSummary = function() {
     const fmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalRp);
 
     if (summaryEl) {
-        summaryEl.innerHTML = `Total Adjustment: <span class="font-bold text-slate-900">${fmt}</span> (${count} baris)`;
+        summaryEl.innerHTML = `Total Adjustment: <span class="font-bold text-slate-900">${fmt}</span>`;
     }
     if (badgeEl) {
         if (_adjMode === 'excel' && window._selectedAdjFile) {
             badgeEl.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
-            badgeEl.textContent = `File Excel Terpasang (${window._selectedAdjFile.name})`;
+            badgeEl.textContent = 'File Excel Terpasang';
         } else if (count > 0) {
             badgeEl.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-[#2563eb] border border-blue-200';
-            badgeEl.textContent = `${count} Baris Terisi (${fmt})`;
+            badgeEl.textContent = `${count} Baris Terisi • ${fmt}`;
         } else {
             badgeEl.className = 'px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200';
             badgeEl.textContent = 'Opsional • 0 Baris';
@@ -3936,7 +3936,7 @@ window.getAdjustmentPayload = function() {
                 ADD_ON: add,
                 SUB_TOTAL: (otc + mrc + add),
                 BULAN: bln || 'Adjustment',
-                KETERANGAN: `Tabel C - Rapel/Adjustment (${bln || 'Invoice'})`
+                KETERANGAN: `Tabel C - Rapel Adjustment ${bln || 'Invoice'}`
             });
         }
     });
