@@ -1,0 +1,16 @@
+.git
+.gitignore
+.dockerignore
+.venv
+.pytest_cache
+adjustmen/
+adjustment/
+scratch/
+backups/
+data/security_audit.log
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+.env
