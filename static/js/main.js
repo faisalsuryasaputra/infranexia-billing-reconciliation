@@ -3050,6 +3050,62 @@ window.onTemplateEditorOloChange = function() {
     }
 };
 
+window.showMinimalModal = function({ title = 'Informasi', message = '', htmlContent = '', btnText = 'Selesai', type = 'info', onConfirm = null }) {
+    let titleColor = '#0f172a';
+    if (type === 'error') titleColor = '#991b1b';
+    else if (type === 'warning') titleColor = '#92400e';
+    else if (type === 'success') titleColor = '#0f172a';
+
+    const modalId = 'min-modal-' + Math.random().toString(36).substring(2, 9);
+    const content = htmlContent || (message ? `<p style="margin: 0;">${message}</p>` : '');
+
+    Swal.fire({
+        html: `
+            <div style="text-align: left;">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem;">
+                    <h3 style="font-size: 1rem; font-weight: 600; color: ${titleColor}; margin: 0; line-height: 1.3;">${title}</h3>
+                    <button type="button" id="${modalId}-close" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px; border-radius: 4px; display: flex; transition: color 0.15s;" onmouseover="this.style.color='#475569'" onmouseout="this.style.color='#94a3b8'" aria-label="Tutup Dialog">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                    </button>
+                </div>
+                
+                <div style="font-size: 0.835rem; color: #475569; line-height: 1.5; margin: 0 0 1.25rem 0;">
+                    ${content}
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
+                    <button type="button" id="${modalId}-confirm" class="shadcn-btn-primary" style="height: 34px; padding: 0 1.15rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">${btnText}</button>
+                </div>
+            </div>
+        `,
+        showConfirmButton: false,
+        showCancelButton: false,
+        allowOutsideClick: true,
+        allowEscapeKey: true,
+        customClass: {
+            container: 'shadcn-dialog-container',
+            popup: 'shadcn-dialog-popup',
+            htmlContainer: 'shadcn-dialog-html'
+        },
+        buttonsStyling: false,
+        didOpen: (popup) => {
+            const btnClose = popup.querySelector(`#${modalId}-close`);
+            if (btnClose) btnClose.onclick = () => { Swal.close(); removeSwalLock(); };
+            const btnConfirm = popup.querySelector(`#${modalId}-confirm`);
+            if (btnConfirm) {
+                btnConfirm.onclick = () => {
+                    Swal.close();
+                    removeSwalLock();
+                    if (onConfirm) onConfirm();
+                };
+            }
+        },
+        didClose: () => {
+            removeSwalLock();
+        }
+    });
+};
+
 window.resetAllBaTemplateForms = function() {
     resetOloTemplateForm();
     loadPihak1();
@@ -3068,11 +3124,11 @@ window.handleSaveAllBaConfig = async function(event) {
     const p1Jabatan = p1JabatanEl ? p1JabatanEl.value.trim() : '';
 
     if (!p1Nama || !p1Jabatan) {
-        Swal.fire({
+        showMinimalModal({
             title: 'Data Pihak 1 Belum Lengkap',
-            text: 'Nama dan Jabatan Pejabat Telkom (Pihak 1) wajib diisi.',
-            icon: 'warning',
-            confirmButtonColor: '#2563eb'
+            message: 'Nama dan Jabatan Pejabat Telkom (Pihak 1) wajib diisi untuk kelengkapan administrasi Berita Acara.',
+            btnText: 'Mengerti',
+            type: 'warning'
         });
         return;
     }
@@ -3134,14 +3190,14 @@ window.handleSaveAllBaConfig = async function(event) {
 
         if (p1Data.success && (!oloRes || (oloData && oloData.success))) {
             let msg = selectedOlo
-                ? `Konfigurasi Berita Acara untuk <b>${selectedOlo}</b> (Data Projek & Pihak 2) serta data <b>Pihak 1 (Telkom)</b> berhasil disimpan.`
+                ? `Konfigurasi Berita Acara untuk <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${selectedOlo}</code> (Data Projek & Pihak 2) serta data <b>Pihak 1 (Telkom)</b> telah berhasil diperbarui di database.`
                 : `Data <b>Pihak 1 (Telkom Indonesia)</b> berhasil disimpan ke database.`;
 
-            Swal.fire({
-                title: 'Konfigurasi Tersimpan!',
-                html: msg,
-                icon: 'success',
-                confirmButtonColor: '#2563eb'
+            showMinimalModal({
+                title: 'Konfigurasi Tersimpan',
+                htmlContent: msg,
+                btnText: 'Selesai',
+                type: 'success'
             });
 
             // Refresh master data & list
@@ -3151,20 +3207,20 @@ window.handleSaveAllBaConfig = async function(event) {
             await loadBaTemplates();
         } else {
             const errorMsg = (oloData && oloData.error) || (p1Data && p1Data.error) || 'Gagal menyimpan konfigurasi.';
-            Swal.fire({
+            showMinimalModal({
                 title: 'Gagal Menyimpan',
-                text: errorMsg,
-                icon: 'error',
-                confirmButtonColor: '#2563eb'
+                message: errorMsg,
+                btnText: 'Tutup',
+                type: 'error'
             });
         }
     } catch (err) {
         console.error('Error saving all BA config:', err);
-        Swal.fire({
+        showMinimalModal({
             title: 'Kesalahan Koneksi',
-            text: 'Tidak dapat terhubung ke server saat menyimpan konfigurasi template.',
-            icon: 'error',
-            confirmButtonColor: '#2563eb'
+            message: 'Tidak dapat terhubung ke server saat menyimpan konfigurasi template.',
+            btnText: 'Tutup',
+            type: 'error'
         });
     }
 };
@@ -3357,32 +3413,32 @@ window.handleUploadBaTemplate = async function(event) {
     const fileInputEl = document.getElementById('template-form-file-input');
 
     if (!oloSelectEl || !oloSelectEl.value) {
-        Swal.fire({
+        showMinimalModal({
             title: 'Mitra Belum Dipilih',
-            text: 'Silakan pilih Mitra OLO terlebih dahulu!',
-            icon: 'warning',
-            confirmButtonColor: '#2563eb'
+            message: 'Silakan pilih Mitra OLO terlebih dahulu sebelum mengunggah template.',
+            btnText: 'Mengerti',
+            type: 'warning'
         });
         return;
     }
 
     if (!fileInputEl || !fileInputEl.files || fileInputEl.files.length === 0) {
-        Swal.fire({
-            title: 'Berkas Kosong',
-            text: 'Silakan pilih berkas file template Word (.docx)!',
-            icon: 'warning',
-            confirmButtonColor: '#2563eb'
+        showMinimalModal({
+            title: 'Berkas Belum Dipilih',
+            message: 'Silakan pilih berkas file template Word (.docx) dari perangkat Anda.',
+            btnText: 'Mengerti',
+            type: 'warning'
         });
         return;
     }
 
     const file = fileInputEl.files[0];
     if (!file.name.endsWith('.docx')) {
-        Swal.fire({
+        showMinimalModal({
             title: 'Format Tidak Sesuai',
-            text: 'Berkas template harus berformat Word (.docx)!',
-            icon: 'warning',
-            confirmButtonColor: '#2563eb'
+            message: 'Berkas template harus berformat dokumen Word (.docx).',
+            btnText: 'Mengerti',
+            type: 'warning'
         });
         return;
     }
@@ -3398,28 +3454,28 @@ window.handleUploadBaTemplate = async function(event) {
         });
         const data = await res.json();
         if (data.success) {
-            Swal.fire({
-                title: 'Template Berhasil Diunggah!',
-                text: data.message || 'Berkas template BA khusus berhasil diunggah.',
-                icon: 'success',
-                confirmButtonColor: '#2563eb'
+            showMinimalModal({
+                title: 'Template Berhasil Diunggah',
+                message: data.message || `Berkas template BA untuk mitra ${oloSelectEl.value} telah terpasang.`,
+                btnText: 'Selesai',
+                type: 'success'
             });
             fileInputEl.value = '';
             await loadBaTemplates();
         } else {
-            Swal.fire({
+            showMinimalModal({
                 title: 'Gagal Mengunggah',
-                text: data.error || 'Terjadi kesalahan sistem',
-                icon: 'error',
-                confirmButtonColor: '#2563eb'
+                message: data.error || 'Terjadi kesalahan saat memproses berkas template.',
+                btnText: 'Tutup',
+                type: 'error'
             });
         }
     } catch (err) {
-        Swal.fire({
+        showMinimalModal({
             title: 'Kesalahan Koneksi',
-            text: 'Terjadi kesalahan koneksi saat mengunggah template.',
-            icon: 'error',
-            confirmButtonColor: '#2563eb'
+            message: 'Terjadi kesalahan koneksi saat mengunggah template.',
+            btnText: 'Tutup',
+            type: 'error'
         });
     }
 };
