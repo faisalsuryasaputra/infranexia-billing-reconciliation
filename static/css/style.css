@@ -3220,18 +3220,18 @@ body:not(.swal2-shown) .swal2-container:not(.swal2-backdrop-show) {
 .swal2-popup.premium-swal-popup {
     background-color: #ffffff !important;
     border: 1px solid #e2e8f0 !important;
-    border-radius: 1.125rem !important; /* 18px */
-    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
-    padding: 1.75rem 1.75rem 1.5rem 1.75rem !important;
-    max-width: 460px !important;
+    border-radius: 0.875rem !important; /* 14px */
+    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.03) !important;
+    padding: 1.25rem 1.35rem !important;
+    max-width: 440px !important;
     width: 92% !important;
     box-sizing: border-box !important;
     font-family: var(--font-body, 'Inter', -apple-system, sans-serif) !important;
-    text-align: center !important;
+    text-align: left !important;
     margin: auto !important;
     position: relative !important;
     overflow: visible !important;
-    animation: shadcnDialogIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    animation: shadcnDialogIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .shadcn-dialog-popup.shadcn-wide-modal,
@@ -3354,7 +3354,7 @@ body:not(.swal2-shown) .swal2-container:not(.swal2-backdrop-show) {
     font-size: 0.875rem !important;
     color: #475569 !important;
     overflow: visible !important;
-    text-align: center !important;
+    text-align: left !important;
     line-height: normal !important;
 }
 

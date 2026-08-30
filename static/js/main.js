@@ -1803,40 +1803,22 @@ document.addEventListener('DOMContentLoaded', () => {
     function deleteHistoryItem(filename) {
         Swal.fire({
             html: `
-                <button type="button" id="btn-x-close-del" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog">
-                    <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
-                </button>
-                <div class="shadcn-dialog-icon-wrapper destructive" style="width: 3.25rem; height: 3.25rem; margin: 0 auto 1rem auto;">
-                    <span class="material-symbols-outlined" style="font-size: 26px;">delete_forever</span>
-                </div>
-                <h3 class="shadcn-dialog-title" style="font-size: 1.15rem; margin-bottom: 0.25rem;">Hapus Laporan Rekonsiliasi?</h3>
-                <p class="shadcn-dialog-desc" style="font-size: 0.82rem; margin-bottom: 0.75rem;">Apakah Anda yakin ingin menghapus berkas berikut dari riwayat?</p>
-                
-                <!-- File Detail Badge -->
-                <div class="shadcn-file-card" style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.65rem 0.85rem; margin: 0.75rem 0 1rem 0; text-align: left;">
-                    <div style="width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                        <span class="material-symbols-outlined" style="font-size: 18px;">description</span>
+                <div style="text-align: left;">
+                    <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem;">
+                        <h3 style="font-family: var(--font-heading, sans-serif); font-size: 1.05rem; font-weight: 600; color: #0f172a; margin: 0;">Hapus Laporan Rekonsiliasi</h3>
+                        <button type="button" id="btn-x-close-del" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px; border-radius: 4px; display: flex; transition: color 0.15s;" onmouseover="this.style.color='#475569'" onmouseout="this.style.color='#94a3b8'" aria-label="Tutup Dialog">
+                            <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                        </button>
                     </div>
-                    <div style="min-width: 0; flex: 1;">
-                        <p style="margin: 0; font-family: monospace; font-size: 0.78rem; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${filename}</p>
-                        <p style="margin: 2px 0 0 0; font-size: 0.68rem; color: #64748b;">Berkas Hasil Rekonsiliasi & Dokumen</p>
-                    </div>
-                </div>
+                    
+                    <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1.25rem 0;">
+                        Apakah Anda yakin ingin menghapus berkas <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${filename}</code>? Tindakan ini bersifat permanen dan akan menghapus data riwayat serta ringkasan analitik terkait.
+                    </p>
 
-                <!-- Callout Warning -->
-                <div class="shadcn-alert-callout" style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 0.625rem; padding: 0.65rem 0.85rem; text-align: left; display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 1.25rem;">
-                    <span class="material-symbols-outlined text-rose-500" style="font-size: 18px; margin-top: 1px; flex-shrink: 0; color: #e11d48;">warning</span>
-                    <div>
-                        <p style="font-size: 0.76rem; font-weight: 700; color: #9f1239; margin: 0;">Tindakan Permanen</p>
-                        <p style="font-size: 0.7rem; color: #be123c; margin: 2px 0 0 0; line-height: 1.35;">Seluruh data riwayat dan ringkasan analitik terkait berkas ini akan dihapus permanen.</p>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
+                        <button type="button" id="btn-del-cancel" class="shadcn-btn-secondary" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Batal</button>
+                        <button type="button" id="btn-del-confirm" class="shadcn-btn-destructive" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Hapus Laporan</button>
                     </div>
-                </div>
-
-                <div class="shadcn-dialog-actions" style="display: flex; gap: 0.75rem; width: 100%; margin-top: 0.5rem;">
-                    <button type="button" id="btn-del-cancel" class="shadcn-btn-secondary" style="flex: 1; height: 38px; font-weight: 600; font-size: 0.82rem;">Batal</button>
-                    <button type="button" id="btn-del-confirm" class="shadcn-btn-destructive" style="flex: 1.2; height: 38px; font-weight: 600; font-size: 0.82rem;">
-                        <span class="material-symbols-outlined" style="font-size: 16px;">delete</span> Hapus Laporan
-                    </button>
                 </div>
             `,
             showConfirmButton: false,
@@ -1874,11 +1856,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         Swal.fire({
             html: `
-                <div class="shadcn-dialog-icon-wrapper loading" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
-                    <span class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full"></span>
+                <div style="text-align: left; display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0;">
+                    <span class="animate-spin inline-block w-4 h-4 border-2 border-slate-700 border-t-transparent rounded-full flex-shrink-0"></span>
+                    <div>
+                        <h4 style="font-size: 0.875rem; font-weight: 600; color: #0f172a; margin: 0;">Menghapus Laporan</h4>
+                        <p style="font-size: 0.75rem; color: #64748b; margin: 2px 0 0 0;">Sedang membersihkan berkas dan sinkronisasi data...</p>
+                    </div>
                 </div>
-                <h3 class="shadcn-dialog-title" style="font-size: 1.1rem; margin-bottom: 0.25rem;">Menghapus Laporan...</h3>
-                <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin: 0;">Sedang membersihkan berkas dan sinkronisasi database.</p>
             `,
             allowOutsideClick: false,
             showConfirmButton: false,
@@ -1895,15 +1879,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.success) {
                     Swal.fire({
                         html: `
-                            <div class="shadcn-dialog-icon-wrapper success" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
-                                <span class="material-symbols-outlined" style="font-size: 22px;">check</span>
+                            <div style="text-align: left; display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0;">
+                                <div style="width: 20px; height: 20px; border-radius: 50%; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    <span class="material-symbols-outlined" style="font-size: 14px;">check</span>
+                                </div>
+                                <div>
+                                    <h4 style="font-size: 0.875rem; font-weight: 600; color: #0f172a; margin: 0;">Laporan Dihapus</h4>
+                                    <p style="font-size: 0.75rem; color: #64748b; margin: 2px 0 0 0;">Berkas berhasil dibersihkan dari server.</p>
+                                </div>
                             </div>
-                            <h3 class="shadcn-dialog-title" style="font-size: 1.1rem; color: #0f172a; margin-bottom: 0.25rem;">Laporan Berhasil Dihapus</h3>
-                            <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin: 0;">Berkas dan analitik telah dibersihkan secara aman dari server.</p>
                         `,
                         showConfirmButton: false,
-                        timer: 1300,
-                        timerProgressBar: true,
+                        timer: 1100,
+                        timerProgressBar: false,
                         customClass: {
                             container: 'shadcn-dialog-container',
                             popup: 'shadcn-dialog-popup',
@@ -1920,17 +1908,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             })
             .catch(err => {
-                // If deletion fails, reload to restore accurate state
                 loadHistory();
                 Swal.fire({
                     html: `
-                        <div class="shadcn-dialog-icon-wrapper destructive" style="width: 3rem; height: 3rem; margin: 0 auto 0.75rem auto;">
-                            <span class="material-symbols-outlined" style="font-size: 22px;">error</span>
-                        </div>
-                        <h3 class="shadcn-dialog-title" style="color: #991b1b; font-size: 1.1rem; margin-bottom: 0.25rem;">Gagal Menghapus</h3>
-                        <p class="shadcn-dialog-desc" style="color: #ef4444; font-size: 0.78rem; margin-bottom: 0.75rem;">${err.message}</p>
-                        <div class="shadcn-dialog-actions">
-                            <button type="button" id="btn-del-err-close" class="shadcn-btn-secondary" style="height: 36px; padding: 0 1.25rem;">Tutup</button>
+                        <div style="text-align: left;">
+                            <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <h3 style="font-size: 0.95rem; font-weight: 600; color: #991b1b; margin: 0;">Gagal Menghapus</h3>
+                                <button type="button" id="btn-del-err-close" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px;" aria-label="Tutup">
+                                    <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                </button>
+                            </div>
+                            <p style="font-size: 0.82rem; color: #475569; margin: 0 0 1rem 0;">${err.message}</p>
+                            <div style="display: flex; justify-content: flex-end;">
+                                <button type="button" id="btn-del-err-ok" class="shadcn-btn-secondary" style="height: 32px; padding: 0 0.85rem; font-size: 0.8125rem;">Tutup</button>
+                            </div>
                         </div>
                     `,
                     showConfirmButton: false,
@@ -1941,8 +1932,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     },
                     buttonsStyling: false,
                     didOpen: (popup) => {
-                        const btn = popup.querySelector('#btn-del-err-close');
-                        if (btn) btn.onclick = () => { Swal.close(); removeSwalLock(); };
+                        const btnClose = popup.querySelector('#btn-del-err-close');
+                        if (btnClose) btnClose.onclick = () => { Swal.close(); removeSwalLock(); };
+                        const btnOk = popup.querySelector('#btn-del-err-ok');
+                        if (btnOk) btnOk.onclick = () => { Swal.close(); removeSwalLock(); };
                     },
                     didClose: () => {
                         removeSwalLock();
@@ -2781,23 +2774,63 @@ window.handleEditOlo = function(oloName) {
 };
 
 window.handleDeleteOlo = async function(oloName) {
-    if (!confirm(`Apakah Anda yakin ingin menghapus Master Data OLO "${oloName}"?`)) {
-        return;
-    }
-    try {
-        const res = await fetch(`/api/olos/${encodeURIComponent(oloName)}`, {
-            method: 'DELETE'
-        });
-        const data = await res.json();
-        if (data.success) {
-            alert(data.message || 'Mitra OLO berhasil dihapus');
-            await loadMasterOlos();
-        } else {
-            alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+    Swal.fire({
+        html: `
+            <div style="text-align: left;">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem;">
+                    <h3 style="font-family: var(--font-heading, sans-serif); font-size: 1.05rem; font-weight: 600; color: #0f172a; margin: 0;">Hapus Data Mitra OLO</h3>
+                    <button type="button" id="btn-x-close-del-olo" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px; border-radius: 4px; display: flex; transition: color 0.15s;" onmouseover="this.style.color='#475569'" onmouseout="this.style.color='#94a3b8'" aria-label="Tutup Dialog">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                    </button>
+                </div>
+                
+                <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1.25rem 0;">
+                    Apakah Anda yakin ingin menghapus data mitra <span style="font-weight: 600; color: #0f172a;">${oloName}</span> dari master database?
+                </p>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
+                    <button type="button" id="btn-cancel-del-olo" class="shadcn-btn-secondary" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Batal</button>
+                    <button type="button" id="btn-confirm-del-olo" class="shadcn-btn-destructive" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Hapus Mitra</button>
+                </div>
+            </div>
+        `,
+        showConfirmButton: false,
+        showCancelButton: false,
+        allowOutsideClick: true,
+        allowEscapeKey: true,
+        customClass: {
+            container: 'shadcn-dialog-container',
+            popup: 'shadcn-dialog-popup',
+            htmlContainer: 'shadcn-dialog-html'
+        },
+        buttonsStyling: false,
+        didOpen: (popup) => {
+            const btnCancel = popup.querySelector('#btn-cancel-del-olo');
+            if (btnCancel) btnCancel.onclick = () => { Swal.close(); removeSwalLock(); };
+            const btnX = popup.querySelector('#btn-x-close-del-olo');
+            if (btnX) btnX.onclick = () => { Swal.close(); removeSwalLock(); };
+            const btnConfirm = popup.querySelector('#btn-confirm-del-olo');
+            if (btnConfirm) {
+                btnConfirm.onclick = async () => {
+                    Swal.close();
+                    try {
+                        const res = await fetch(`/api/olos/${encodeURIComponent(oloName)}`, { method: 'DELETE' });
+                        const data = await res.json();
+                        if (data.success) {
+                            await loadMasterOlos();
+                        } else {
+                            alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+                        }
+                    } catch (err) {
+                        alert('Terjadi kesalahan koneksi saat menghapus OLO.');
+                    }
+                };
+            }
+        },
+        didClose: () => {
+            removeSwalLock();
         }
-    } catch (err) {
-        alert('Terjadi kesalahan koneksi saat menghapus OLO.');
-    }
+    });
 };
 
 // ==============================================================================
@@ -3355,51 +3388,63 @@ window.handleUploadBaTemplate = async function(event) {
 };
 
 window.handleDeleteBaTemplate = async function(filename) {
-    const result = await Swal.fire({
-        title: 'Hapus Berkas Template?',
-        text: `Apakah Anda yakin ingin menghapus file template "${filename}" dan kembali ke Master Engine?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#e11d48',
-        cancelButtonColor: '#64748b',
-        confirmButtonText: 'Ya, Hapus Berkas',
-        cancelButtonText: 'Batal',
+    Swal.fire({
+        html: `
+            <div style="text-align: left;">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem;">
+                    <h3 style="font-family: var(--font-heading, sans-serif); font-size: 1.05rem; font-weight: 600; color: #0f172a; margin: 0;">Hapus Berkas Template</h3>
+                    <button type="button" id="btn-x-close-del-tpl" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px; border-radius: 4px; display: flex; transition: color 0.15s;" onmouseover="this.style.color='#475569'" onmouseout="this.style.color='#94a3b8'" aria-label="Tutup Dialog">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                    </button>
+                </div>
+                
+                <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1.25rem 0;">
+                    Apakah Anda yakin ingin menghapus file template <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${filename}</code>? Dokumen akan kembali menggunakan Universal Master Template secara otomatis.
+                </p>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
+                    <button type="button" id="btn-cancel-del-tpl" class="shadcn-btn-secondary" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Batal</button>
+                    <button type="button" id="btn-confirm-del-tpl" class="shadcn-btn-destructive" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Hapus Template</button>
+                </div>
+            </div>
+        `,
+        showConfirmButton: false,
+        showCancelButton: false,
+        allowOutsideClick: true,
+        allowEscapeKey: true,
         customClass: {
-            popup: 'shadcn-dialog-popup'
+            container: 'shadcn-dialog-container',
+            popup: 'shadcn-dialog-popup',
+            htmlContainer: 'shadcn-dialog-html'
+        },
+        buttonsStyling: false,
+        didOpen: (popup) => {
+            const btnCancel = popup.querySelector('#btn-cancel-del-tpl');
+            if (btnCancel) btnCancel.onclick = () => { Swal.close(); removeSwalLock(); };
+            const btnX = popup.querySelector('#btn-x-close-del-tpl');
+            if (btnX) btnX.onclick = () => { Swal.close(); removeSwalLock(); };
+            const btnConfirm = popup.querySelector('#btn-confirm-del-tpl');
+            if (btnConfirm) {
+                btnConfirm.onclick = async () => {
+                    Swal.close();
+                    try {
+                        const res = await fetch(`/api/templates/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+                        const data = await res.json();
+                        if (data.success) {
+                            await loadBaTemplates();
+                        } else {
+                            alert(data.error || 'Gagal menghapus template');
+                        }
+                    } catch (err) {
+                        alert('Terjadi kesalahan koneksi saat menghapus template.');
+                    }
+                };
+            }
+        },
+        didClose: () => {
+            removeSwalLock();
         }
     });
-
-    if (!result.isConfirmed) return;
-
-    try {
-        const res = await fetch(`/api/templates/${encodeURIComponent(filename)}`, {
-            method: 'DELETE'
-        });
-        const data = await res.json();
-        if (data.success) {
-            Swal.fire({
-                title: 'Berhasil Dihapus',
-                text: data.message || 'Template BA khusus berhasil dihapus.',
-                icon: 'success',
-                confirmButtonColor: '#2563eb'
-            });
-            await loadBaTemplates();
-        } else {
-            Swal.fire({
-                title: 'Gagal',
-                text: data.error || 'Terjadi kesalahan sistem',
-                icon: 'error',
-                confirmButtonColor: '#2563eb'
-            });
-        }
-    } catch (err) {
-        Swal.fire({
-            title: 'Kesalahan Koneksi',
-            text: 'Terjadi kesalahan koneksi saat menghapus template.',
-            icon: 'error',
-            confirmButtonColor: '#2563eb'
-        });
-    }
 };
 
 // ═══════════════════════════════════════════════════════════════════
