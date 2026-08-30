@@ -18,4 +18,6 @@ Flask-WTF>=1.2.1
 Flask-Limiter>=3.5.0
 Flask-Compress>=1.15
 bleach>=6.1.0
+pytest>=8.0.0
+pytest-mock>=3.14.0
 

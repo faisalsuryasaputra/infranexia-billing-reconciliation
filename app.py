@@ -149,7 +149,7 @@ def handle_rate_limit(e):
 # ──────────────────────────────────────────────────────────────
 @app.before_request
 def require_login():
-    allowed_routes = ['auth.login', 'static', 'web.favicon']
+    allowed_routes = ['auth.login', 'static', 'web.favicon', 'api.health_check', 'api.get_openapi_spec', 'api.swagger_ui']
     if request.endpoint not in allowed_routes and not current_user.is_authenticated:
         if request.path.startswith('/api/') or request.path == '/upload':
             return jsonify({'error': 'Unauthorized. Please login.'}), 401

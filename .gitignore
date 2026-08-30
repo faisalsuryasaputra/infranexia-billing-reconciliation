@@ -51,4 +51,6 @@ data/*.log
 scratch/
 backups/
 static/history/*.zip
+.pytest_cache/
+
 

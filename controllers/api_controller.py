@@ -805,3 +805,211 @@ def get_scmaps_status():
         msg = safe_error_response(e, 'Gagal mengecek SC MAPS API.')
         return jsonify({'error': msg}), 500
 
+
+@api_bp.route('/health', methods=['GET'])
+def health_check():
+    """
+    Enterprise Health Check & Observability Monitoring Endpoint.
+    Returns real-time status of PostgreSQL/Supabase, in-memory cache, and system runtime.
+    """
+    import time
+    t0 = time.time()
+    db_status = 'disconnected'
+    db_latency_ms = -1.0
+    record_counts = {}
+    
+    try:
+        from infrastructure.models import MasterOlo, BaTemplate, HistoryReport, User
+        cur_db = db.session.execute(db.text('SELECT 1')).scalar()
+        if cur_db == 1:
+            t1 = time.time()
+            db_latency_ms = round((t1 - t0) * 1000, 2)
+            db_status = 'connected'
+            record_counts = {
+                'users': User.query.count(),
+                'olos': MasterOlo.query.count(),
+                'templates': BaTemplate.query.count(),
+                'history_reports': HistoryReport.query.count()
+            }
+    except Exception as e:
+        db_status = f'error: {str(e)}'
+
+    # Check LibreOffice runtime
+    libreoffice_installed = bool(shutil.which('soffice') or shutil.which('libreoffice') or os.path.exists('/Applications/LibreOffice.app/Contents/MacOS/soffice'))
+
+    # Cache status
+    cache_info = {
+        'status': 'active',
+        'entries_count': len(app_cache._cache),
+        'default_ttl_seconds': app_cache._default_ttl
+    }
+
+    db_uri = str(current_app.config.get('SQLALCHEMY_DATABASE_URI', ''))
+    db_type = 'Supabase Cloud PostgreSQL' if 'postgres' in db_uri else 'Local SQLite'
+
+    is_healthy = (db_status == 'connected')
+
+    return jsonify({
+        'status': 'healthy' if is_healthy else 'degraded',
+        'service': 'Infranexia Revenue Intelligence & Billing Reconciliation API',
+        'version': '2.0.0',
+        'timestamp': datetime.utcnow().isoformat() + 'Z',
+        'database': {
+            'type': db_type,
+            'status': db_status,
+            'latency_ms': db_latency_ms,
+            'records': record_counts
+        },
+        'cache': cache_info,
+        'runtime': {
+            'libreoffice_pdf_engine': 'available' if libreoffice_installed else 'not_found',
+            'python_version': '3.14 / 3.10+'
+        }
+    }), (200 if is_healthy else 503)
+
+
+@api_bp.route('/openapi.json', methods=['GET'])
+def get_openapi_spec():
+    """
+    Returns OpenAPI 3.0.3 Specification for Infranexia REST API.
+    """
+    spec = {
+        "openapi": "3.0.3",
+        "info": {
+            "title": "Infranexia Billing Reconciliation REST API",
+            "description": "Executive Revenue Intelligence & Automated TIF-4 Billing Reconciliation System API",
+            "version": "2.0.0",
+            "contact": {
+                "name": "Faisal Surya Saputra (Sales Support & Commercial Kalimantan)",
+                "email": "commercial@telkominfra.co.id"
+            }
+        },
+        "servers": [
+            {"url": "http://127.0.0.1:5052", "description": "Local Development Server"},
+            {"url": "http://127.0.0.1:5050", "description": "Docker Production Server"}
+        ],
+        "paths": {
+            "/api/health": {
+                "get": {
+                    "summary": "Health Check & System Status",
+                    "description": "Returns status of Database, In-Memory Cache, and LibreOffice PDF runtime.",
+                    "responses": {
+                        "200": {"description": "Service is healthy"},
+                        "503": {"description": "Service is degraded / DB unavailable"}
+                    }
+                }
+            },
+            "/api/olos": {
+                "get": {
+                    "summary": "Get All Master OLOs",
+                    "description": "Returns directory of 150+ licensed operators with area and signing authority.",
+                    "responses": {"200": {"description": "List of OLOs"}}
+                },
+                "post": {
+                    "summary": "Create or Update Master OLO",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {"type": "string"},
+                                        "area": {"type": "string"},
+                                        "kontrak": {"type": "string"},
+                                        "account": {"type": "string"},
+                                        "pihak2_nama": {"type": "string"},
+                                        "pihak2_jabatan": {"type": "string"},
+                                        "pihak2_perusahaan": {"type": "string"},
+                                        "pihak2_alamat": {"type": "string"}
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "OLO saved successfully"}}
+                }
+            },
+            "/api/templates": {
+                "get": {
+                    "summary": "Get All BA Templates",
+                    "description": "Returns metadata of Universal Master and custom Word templates.",
+                    "responses": {"200": {"description": "List of templates"}}
+                }
+            },
+            "/api/analytics": {
+                "get": {
+                    "summary": "Get Revenue Analytics & KPI Data",
+                    "responses": {"200": {"description": "Live KPI and mutation metrics"}}
+                }
+            },
+            "/api/history": {
+                "get": {
+                    "summary": "Get Report History",
+                    "responses": {"200": {"description": "List of reconciliation output files"}}
+                }
+            },
+            "/api/pihak1": {
+                "get": {
+                    "summary": "Get Pihak I (Telkom Infra) Configuration",
+                    "responses": {"200": {"description": "Pihak I details"}}
+                },
+                "post": {
+                    "summary": "Update Pihak I Configuration",
+                    "responses": {"200": {"description": "Pihak I updated"}}
+                }
+            },
+            "/api/generate-ba": {
+                "post": {
+                    "summary": "Generate Mass Berita Acara (Word & PDF)",
+                    "responses": {"200": {"description": "ZIP file generated with Word and PDF"}}
+                }
+            }
+        }
+    }
+    return jsonify(spec)
+
+
+@api_bp.route('/docs', methods=['GET'])
+def swagger_ui():
+    """
+    Renders interactive Swagger UI for Infranexia API documentation.
+    """
+    html = """<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Infranexia API Documentation — Swagger UI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+    <link rel="shortcut icon" href="/static/images/favicon.ico">
+    <style>
+        body { margin: 0; background: #fafafa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .topbar { background-color: #1e3a8a !important; padding: 10px 20px; }
+        .topbar-wrapper img { content: url('/static/images/logo_white.png'); height: 32px; width: auto; }
+        .swagger-ui .info .title { color: #1e3a8a; }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script>
+        window.onload = () => {
+            window.ui = SwaggerUIBundle({
+                url: '/api/openapi.json',
+                dom_id: '#swagger-ui',
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIBundle.SwaggerUIStandalonePreset
+                ],
+                layout: "BaseLayout",
+                deepLinking: true,
+                docExpansion: "list"
+            });
+        };
+    </script>
+</body>
+</html>"""
+    return html, 200, {'Content-Type': 'text/html; charset=utf-8'}
+
+
