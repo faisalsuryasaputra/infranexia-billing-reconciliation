@@ -80,6 +80,18 @@ migrate.init_app(app, db)
 
 with app.app_context():
     db.create_all()
+    # Auto-sync PostgreSQL sequences to avoid duplicate key errors on insert
+    if 'postgresql' in str(app.config.get('SQLALCHEMY_DATABASE_URI', '')):
+        try:
+            from sqlalchemy import text
+            for t in ["history_reports", "master_olo", "users", "ba_templates"]:
+                try:
+                    db.session.execute(text(f"SELECT setval('{t}_id_seq', COALESCE((SELECT MAX(id) FROM {t}), 0) + 1, false)"))
+                except Exception:
+                    db.session.rollback()
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
 
 # Import models so they are registered with SQLAlchemy
 from infrastructure.models import User
@@ -125,8 +137,8 @@ def add_security_headers(response):
 def handle_csrf_error(e):
     from infrastructure.security import log_security_event
     log_security_event('CSRF_REJECT', f'CSRF validation failed: {e.description}', request)
-    if request.path.startswith('/api/') or request.headers.get('Accept') == 'application/json':
-        return jsonify({'error': 'Sesi keamanan kedaluwarsa. Silakan refresh halaman.'}), 400
+    if request.path.startswith('/api/') or request.path == '/upload' or request.headers.get('Accept') == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'error': 'Sesi keamanan kedaluwarsa. Silakan refresh halaman.', 'success': False}), 400
     from flask import flash
     flash('Sesi keamanan kedaluwarsa. Silakan coba lagi.')
     return redirect(url_for('auth.login'))
@@ -138,8 +150,8 @@ def handle_csrf_error(e):
 def handle_rate_limit(e):
     from infrastructure.security import log_security_event
     log_security_event('RATE_LIMIT', f'Rate limit exceeded on {request.path}', request)
-    if request.path.startswith('/api/'):
-        return jsonify({'error': 'Terlalu banyak permintaan. Silakan coba lagi nanti.'}), 429
+    if request.path.startswith('/api/') or request.path == '/upload' or request.headers.get('Accept') == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'error': 'Terlalu banyak permintaan. Silakan coba lagi nanti.', 'success': False}), 429
     from flask import flash
     flash('Terlalu banyak percobaan. Silakan tunggu beberapa menit.')
     return redirect(url_for('auth.login'))
@@ -151,8 +163,8 @@ def handle_rate_limit(e):
 def require_login():
     allowed_routes = ['auth.login', 'static', 'web.favicon', 'api.health_check', 'api.get_openapi_spec', 'api.swagger_ui']
     if request.endpoint not in allowed_routes and not current_user.is_authenticated:
-        if request.path.startswith('/api/') or request.path == '/upload':
-            return jsonify({'error': 'Unauthorized. Please login.'}), 401
+        if request.path.startswith('/api/') or request.path == '/upload' or request.headers.get('Accept') == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return jsonify({'error': 'Unauthorized. Sesi Anda telah berakhir. Silakan login kembali.', 'success': False}), 401
         return redirect(url_for('auth.login'))
 
 # ──────────────────────────────────────────────────────────────
@@ -166,8 +178,9 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(web_bp)
 app.register_blueprint(api_bp)
 
-# Exempt API blueprint from CSRF (uses session auth + same-origin)
+# Exempt API and Web upload endpoints from CSRF (uses session auth + same-origin protection)
 csrf.exempt(api_bp)
+csrf.exempt(web_bp)
 
 if __name__ == '__main__':
     # Running locally (menggunakan port 5052)

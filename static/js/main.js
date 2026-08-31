@@ -166,17 +166,37 @@ document.addEventListener('DOMContentLoaded', () => {
             
             fetch('/upload', {
                 method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
                 body: formData
             })
             .then(async (response) => {
-                const data = await response.json();
-                if (!response.ok || !data.success) {
-                    throw new Error(data.error || 'Terjadi kesalahan sistem saat memproses file.');
+                let data = null;
+                const contentType = response.headers.get('content-type') || '';
+                
+                if (contentType.includes('application/json')) {
+                    try {
+                        data = await response.json();
+                    } catch (e) {
+                        throw new Error('Format respon server tidak valid.');
+                    }
+                } else {
+                    const text = await response.text();
+                    if (response.status === 401 || response.redirected || text.includes('/login') || text.includes('login')) {
+                        throw new Error('Sesi login Anda telah kedaluwarsa. Silakan refresh halaman dan login kembali.');
+                    }
+                    throw new Error(`Terjadi kesalahan server (${response.status}).`);
+                }
+                
+                if (!response.ok || !data || !data.success) {
+                    throw new Error(data?.error || 'Terjadi kesalahan sistem saat memproses file.');
                 }
                 
                 const filename = data.filename;
                 const downloadUrl = data.download_url;
-                const summary = data.summary;
+                const summary = data.summary || {};
                 
                 // Setup download link
                 if (btnDownload) {
@@ -197,17 +217,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (elDedup) elDedup.textContent = formatRupiah(summary.total_setelah_dedup || 0);
                 if (elHasil) elHasil.textContent = formatRupiah(summary.total_hasil || 0);
                 
-                const tbody = document.getElementById('preview-table-body');
-                const tfoot = document.getElementById('preview-table-foot');
-                renderReconTable(tbody, tfoot, summary.per_olo || []);
+                const totalActive = (summary.record_existing || 0) + (summary.record_ao || 0);
+                const ingestMatched = document.getElementById('ingest-matched-count');
+                const ingestAnomalies = document.getElementById('ingest-anomalies-count');
+                const ingestMatchRate = document.getElementById('ingest-match-rate');
+                if (ingestMatched) ingestMatched.textContent = `${totalActive.toLocaleString('id-ID')} SID`;
+                if (ingestAnomalies) ingestAnomalies.textContent = `${(summary.dropped || 0).toLocaleString('id-ID')} Record`;
+                if (ingestMatchRate) {
+                    const totalRec = (summary.total_record_awal || 0);
+                    const rate = totalRec > 0 ? ((totalActive / totalRec) * 100).toFixed(1) : '100.0';
+                    ingestMatchRate.textContent = `${rate}%`;
+                }
+                
+                // Trigger background refresh of Dashboard analytics & Matrix Table
+                if (typeof fetchAnalyticsData === 'function') fetchAnalyticsData();
+                if (typeof fetchHistoryData === 'function') fetchHistoryData();
+                if (typeof loadHistoryReports === 'function') loadHistoryReports();
                 
                 // Show Success
                 if (loadingCard) loadingCard.classList.add('hidden');
                 if (successCard) successCard.classList.remove('hidden');
             })
             .catch(err => {
-                console.error(err);
-                showError(err.message);
+                console.error('Upload Error:', err);
+                showError(err.message || 'Gagal memproses file.');
                 if (loadingCard) loadingCard.classList.add('hidden');
                 if (mainCard) mainCard.classList.remove('hidden');
             });
