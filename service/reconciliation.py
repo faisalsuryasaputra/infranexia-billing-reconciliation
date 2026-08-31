@@ -593,13 +593,16 @@ class ReconciliationService:
             info["subtotal_c"] = float(sub_c)
             info["total_tagihan"] = float(sub_a + sub_b + sub_c)
             info["total_billing"] = float(sub_a + sub_b + sub_c)
-            info["dropped"] = stats.get("indikasi_cabut", 0) + stats.get("indikasi_hilang", 0) + stats.get("churn_eksekusi", 0)
+            info["churn_eksekusi"] = stats.get("churn_eksekusi", len(churn))
+            info["deactivate_asli"] = stats.get("churn_eksekusi", len(churn))
+            info["indikasi_hilang"] = stats.get("indikasi_hilang", 0) + stats.get("indikasi_cabut", 0)
+            info["dropped"] = info["deactivate_asli"]
             info["record_ao"] = info.get("record_baru", 0)
             info["record_existing"] = info.get("record_existing", 0)
             info["record_adjustment"] = info.get("record_adjustment", len(adjustment))
             info["upgrade"] = stats.get("upgrade", 0)
             info["downgrade"] = stats.get("downgrade", 0)
-            info["deactivate"] = info["dropped"]
+            info["deactivate"] = info["deactivate_asli"]
             
             summary_rows.append(info)
             

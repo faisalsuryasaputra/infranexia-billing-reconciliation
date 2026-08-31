@@ -540,13 +540,27 @@
     <!-- Chart Row 3: Mutation Chart -->
     <div class="grid grid-cols-1 gap-6">
         <div class="bg-surface-container-lowest rounded-[24px] p-6 card-shadow">
-            <div class="flex justify-between items-center mb-6">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
                 <div>
                     <h3 class="font-title-md text-base text-on-surface font-semibold">Statistik Mutasi & Penambahan Layanan Baru Bulanan</h3>
-                    <p class="text-xs text-on-surface-variant">Pergerakan Existing, Penambahan Baru, serta Downgrade/Upgrade</p>
+                    <p class="text-xs text-on-surface-variant">Pergerakan Layanan Existing, Penambahan Baru (AO), Deaktivasi Asli (Resmi SC MAPS/Rule D), serta Upgrade & Downgrade</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap" id="mutation-kpi-badges">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-800 border border-blue-200/60">
+                        <span class="w-2 h-2 rounded-full bg-[#2563eb]"></span> Penambahan Baru: <strong id="mut-kpi-ao" class="font-mono-data font-semibold">0</strong>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-red-50 text-red-800 border border-red-200/60" title="Deaktivasi Resmi terkonfirmasi SC MAPS API atau Eksekusi Rule D Churn">
+                        <span class="w-2 h-2 rounded-full bg-[#ef4444]"></span> Deaktivasi Asli (Resmi): <strong id="mut-kpi-deact" class="font-mono-data font-semibold">0</strong>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/60">
+                        <span class="w-2 h-2 rounded-full bg-[#10b981]"></span> Upgrade: <strong id="mut-kpi-up" class="font-mono-data font-semibold">0</strong>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/60">
+                        <span class="w-2 h-2 rounded-full bg-[#f59e0b]"></span> Downgrade: <strong id="mut-kpi-dw" class="font-mono-data font-semibold">0</strong>
+                    </span>
                 </div>
             </div>
-            <div class="w-full relative h-[300px]">
+            <div class="w-full relative h-[320px]">
                 <canvas id="chartMutation"></canvas>
             </div>
         </div>
