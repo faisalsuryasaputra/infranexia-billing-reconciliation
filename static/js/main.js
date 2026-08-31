@@ -1384,6 +1384,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const totalHasil = window._currentLeaderboardTotalHasil || 0;
 
         const sortedOlo = [...filtered].sort((a, b) => {
+            const aRev = (a.total_tagihan !== undefined && a.total_tagihan !== null) ? Number(a.total_tagihan) : (a.total_billing ? Number(a.total_billing) : 0);
+            const bRev = (b.total_tagihan !== undefined && b.total_tagihan !== null) ? Number(b.total_tagihan) : (b.total_billing ? Number(b.total_billing) : 0);
+            if (bRev !== aRev && (aRev > 0 || bRev > 0)) return bRev - aRev;
             const aTot = (a.record_existing || 0) + (a.record_ao || 0);
             const bTot = (b.record_existing || 0) + (b.record_ao || 0);
             if (bTot !== aTot) return bTot - aTot;
@@ -1395,7 +1398,9 @@ document.addEventListener('DOMContentLoaded', () => {
             tr.className = 'border-b border-surface-container/60 hover:bg-surface-container-low/50 transition-colors';
 
             const totalSid = (o.record_existing || 0) + (o.record_ao || 0);
-            const oloRevenue = totalActiveAll > 0 ? Math.round((totalSid / totalActiveAll) * totalHasil) : 0;
+            const oloRevenue = (o.total_tagihan !== undefined && o.total_tagihan !== null && Number(o.total_tagihan) > 0) ? Number(o.total_tagihan) :
+                               (o.total_billing !== undefined && o.total_billing !== null && Number(o.total_billing) > 0) ? Number(o.total_billing) :
+                               (totalActiveAll > 0 ? Math.round((totalSid / totalActiveAll) * totalHasil) : 0);
 
             const a = (o.area || '-').toUpperCase().trim();
             let areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-amber-800 bg-amber-50/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0"></span> Pending</div>';
