@@ -943,12 +943,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return filteredOlo.reduce((sum, o) => sum + (o.record_ao || 0), 0);
         });
 
-        const deactAsliData = periods.map(p => {
-            const perOlo = p.per_olo || [];
-            const filteredOlo = perOlo.filter(o => checkOloAreaMatch(o.area, area));
-            return filteredOlo.reduce((sum, o) => sum + (o.deactivate_asli || o.churn_eksekusi || 0), 0);
-        });
-
         const upData = periods.map(p => {
             const perOlo = p.per_olo || [];
             const filteredOlo = perOlo.filter(o => checkOloAreaMatch(o.area, area));
@@ -960,26 +954,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const filteredOlo = perOlo.filter(o => checkOloAreaMatch(o.area, area));
             return filteredOlo.reduce((sum, o) => sum + (o.downgrade || 0), 0);
         });
-
-        // Update badge KPI di atas grafik mutasi (periode terkini)
-        const latestP = periods.length > 0 ? periods[periods.length - 1] : null;
-        if (latestP) {
-            const latestFiltered = (latestP.per_olo || []).filter(o => checkOloAreaMatch(o.area, area));
-            const curAo = latestFiltered.reduce((sum, o) => sum + (o.record_ao || 0), 0);
-            const curDeact = latestFiltered.reduce((sum, o) => sum + (o.deactivate_asli || o.churn_eksekusi || 0), 0);
-            const curUp = latestFiltered.reduce((sum, o) => sum + (o.upgrade || 0), 0);
-            const curDw = latestFiltered.reduce((sum, o) => sum + (o.downgrade || 0), 0);
-
-            const elAo = document.getElementById('mut-kpi-ao');
-            const elDeact = document.getElementById('mut-kpi-deact');
-            const elUp = document.getElementById('mut-kpi-up');
-            const elDw = document.getElementById('mut-kpi-dw');
-
-            if (elAo) elAo.textContent = curAo.toLocaleString('id-ID');
-            if (elDeact) elDeact.textContent = curDeact.toLocaleString('id-ID');
-            if (elUp) elUp.textContent = curUp.toLocaleString('id-ID');
-            if (elDw) elDw.textContent = curDw.toLocaleString('id-ID');
-        }
 
         chartMutInstance = new Chart(ctx, {
             type: 'bar',
@@ -993,27 +967,21 @@ document.addEventListener('DOMContentLoaded', () => {
                         borderRadius: 6
                     },
                     {
-                        label: 'Penambahan Baru (+AO)',
+                        label: 'Penambahan Baru',
                         data: aoData,
                         backgroundColor: '#2563eb', // Primary Blue
                         borderRadius: 6
                     },
                     {
-                        label: 'Deaktivasi Asli (Resmi)',
-                        data: deactAsliData,
-                        backgroundColor: '#ef4444', // Crimson Red
-                        borderRadius: 6
-                    },
-                    {
                         label: 'Upgrade',
                         data: upData,
-                        backgroundColor: '#10b981', // Emerald Green
+                        backgroundColor: '#60a5fa', // Light Blue
                         borderRadius: 6
                     },
                     {
                         label: 'Downgrade',
                         data: dwData,
-                        backgroundColor: '#f59e0b', // Amber Orange
+                        backgroundColor: '#dc2626', // Red (from logo)
                         borderRadius: 6
                     }
                 ]

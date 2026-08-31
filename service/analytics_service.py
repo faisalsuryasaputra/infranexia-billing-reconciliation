@@ -98,10 +98,8 @@ def get_live_analytics_data(static_folder: str = None):
         tot_ao = sum(o.get("record_ao", 0) for o in per_olo_items)
         tot_up = sum(o.get("upgrade", 0) for o in per_olo_items)
         tot_dw = sum(o.get("downgrade", 0) for o in per_olo_items)
-        tot_de_asli = sum(o.get("deactivate_asli", o.get("churn_eksekusi", 0)) for o in per_olo_items)
-        tot_ind_hilang = sum(o.get("indikasi_hilang", 0) for o in per_olo_items)
-        tot_de = tot_de_asli
-        tot_dr = tot_de_asli + tot_ind_hilang
+        tot_de = sum(o.get("deactivate", 0) for o in per_olo_items)
+        tot_dr = sum(o.get("dropped", 0) for o in per_olo_items)
 
         periods.append({
             "id": r.id,
@@ -115,9 +113,7 @@ def get_live_analytics_data(static_folder: str = None):
             "total_ao": tot_ao,
             "total_upgrade": tot_up,
             "total_downgrade": tot_dw,
-            "total_deactivate": tot_de_asli,
-            "total_deactivate_asli": tot_de_asli,
-            "total_indikasi_hilang": tot_ind_hilang,
+            "total_deactivate": tot_de,
             "total_dropped": tot_dr,
             "per_olo": per_olo_items
         })
