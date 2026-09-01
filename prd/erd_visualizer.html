@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualisasi Relasi Antar Tabel (Interactive ERD) - Telkom InfraNexia</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #070d17;
+            --card-bg: #0f172a;
+            --border-glow: rgba(56, 189, 248, 0.2);
+            --primary-red: #e11d48;
+            --primary-blue: #0284c7;
+            --primary-purple: #9333ea;
+            --primary-emerald: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 30px 20px;
+        }
+
+        /* Ambient Glows */
+        .glow-1 {
+            position: fixed; top: -100px; left: -100px; width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+        }
+        .glow-2 {
+            position: fixed; bottom: -100px; right: -100px; width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(225, 29, 72, 0.12) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+        }
+
+        .container {
+            max-width: 1440px; margin: 0 auto; position: relative; z-index: 1;
+        }
+
+        /* Header Bar */
+        .header {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid #1e293b;
+            border-radius: 20px;
+            padding: 24px 32px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+        .header-title { display: flex; align-items: center; gap: 16px; }
+        .logo-dot { width: 14px; height: 14px; border-radius: 50%; background: #e11d48; box-shadow: 0 0 16px #e11d48; }
+        h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+        .subtitle { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+        .status-badge {
+            background: #022c22; border: 1px solid #059669; color: #34d399;
+            padding: 6px 14px; border-radius: 30px; font-size: 12px; font-weight: 600;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .pulse { width: 8px; height: 8px; border-radius: 50%; background: #34d399; animation: pulseDot 1.5s infinite; }
+
+        /* ERD Grid Layout */
+        .erd-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 28px;
+            position: relative;
+        }
+
+        /* Table Cards */
+        .table-card {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #334155;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .table-card:hover {
+            transform: translateY(-6px);
+            border-color: #38bdf8;
+            box-shadow: 0 25px 45px -12px rgba(56, 189, 248, 0.25);
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            font-weight: 700; font-size: 15px; color: #fff;
+        }
+        .header-users { background: linear-gradient(135deg, #4f46e5, #3730a3); }
+        .header-olo { background: linear-gradient(135deg, #e11d48, #9f1239); }
+        .header-reports { background: linear-gradient(135deg, #0284c7, #0369a1); }
+        .header-pic { background: linear-gradient(135deg, #d97706, #b45309); }
+        .header-excel { background: linear-gradient(135deg, #059669, #047857); }
+
+        .table-body { padding: 18px 20px; }
+        .column-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 9px 0; border-bottom: 1px solid #1e293b; font-size: 13px;
+        }
+        .column-row:last-child { border-bottom: none; }
+        .col-left { display: flex; align-items: center; gap: 8px; }
+        .tag {
+            font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .tag-pk { background: #f59e0b; color: #000; }
+        .tag-fk { background: #3b82f6; color: #fff; }
+        .tag-blob { background: #0284c7; color: #fff; }
+        .tag-json { background: #9333ea; color: #fff; }
+        .col-name { font-weight: 600; color: #f1f5f9; }
+        .col-type { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #64748b; }
+
+        /* Card Placement */
+        .card-users { grid-column: span 3; }
+        .card-reports { grid-column: span 5; }
+        .card-olo { grid-column: span 4; }
+        .card-excel { grid-column: span 8; margin-top: 10px; }
+        .card-pic { grid-column: span 4; margin-top: 10px; }
+
+        /* Info Box */
+        .info-box {
+            background: #082f49; border: 1px solid #0284c7; border-radius: 10px;
+            padding: 12px 16px; margin-top: 16px; font-size: 12px; color: #bae6fd;
+            line-height: 1.5;
+        }
+
+        /* 4-Table Subgrid */
+        .subtable-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px;
+        }
+        .subtable-item {
+            background: #064e3b; border: 1px solid #10b981; border-radius: 10px;
+            padding: 12px 14px;
+        }
+        .subtable-item.adj { background: #451a03; border-color: #f59e0b; }
+        .subtable-item.churn { background: #4c0519; border-color: #f43f5e; }
+        .subtable-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+        .subtable-desc { font-size: 11px; color: #e2e8f0; line-height: 1.4; }
+
+        /* Keyframes */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.6); opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="glow-1"></div>
+    <div class="glow-2"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-title">
+                <div class="logo-dot"></div>
+                <div>
+                    <h1>DIAGRAM RELASI BASIS DATA (INTERACTIVE ERD)</h1>
+                    <div class="subtitle">Telkom InfraNexia v2.1.0 • PostgreSQL Supabase Cloud &amp; Rolling 4-Table Engine</div>
+                </div>
+            </div>
+            <div class="status-badge">
+                <div class="pulse"></div>
+                <span>DATABASE CONNECTED</span>
+            </div>
+        </header>
+
+        <!-- ERD Grid -->
+        <div class="erd-grid">
+            
+            <!-- 1. USERS -->
+            <div class="table-card card-users">
+                <div class="card-header header-users">
+                    <span>👤 users</span>
+                    <span style="font-size:11px; opacity:0.8;">Akun &amp; Auth</span>
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-pk">PK</span><span class="col-name">id</span></div>
+                        <span class="col-type">SERIAL</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name" style="color:#38bdf8;">username</span></div>
+                        <span class="col-type">VARCHAR(100)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name">password_hash</span></div>
+                        <span class="col-type">VARCHAR(255)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name">role</span></div>
+                        <span class="col-type">VARCHAR(50)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name" style="color:#64748b;">created_at</span></div>
+                        <span class="col-type">TIMESTAMP</span>
+                    </div>
+                    <div class="info-box" style="background:#1e1b4b; border-color:#4338ca; color:#c7d2fe;">
+                        🔒 <strong>Hak Akses Berjenjang (RBAC):</strong> Admin, Finance, Account Manager, Auditor.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. HISTORY_REPORTS -->
+            <div class="table-card card-reports">
+                <div class="card-header header-reports">
+                    <span>📑 history_reports</span>
+                    <span style="font-size:11px; opacity:0.8;">Cloud BLOB Storage</span>
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-pk">PK</span><span class="col-name">id</span></div>
+                        <span class="col-type">SERIAL</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name" style="color:#38bdf8;">filename</span></div>
+                        <span class="col-type">VARCHAR(255)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name">period_label</span></div>
+                        <span class="col-type">VARCHAR(100)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-blob">BLOB</span><span class="col-name" style="color:#38bdf8;">file_blob</span></div>
+                        <span class="col-type">BYTEA (.xlsx)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-blob">BLOB</span><span class="col-name" style="color:#38bdf8;">docx_zip_blob</span></div>
+                        <span class="col-type">BYTEA (.zip)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-json">JSON</span><span class="col-name" style="color:#c084fc;">summary_data</span></div>
+                        <span class="col-type">JSONB (Rekap OLO)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name" style="color:#64748b;">created_at</span></div>
+                        <span class="col-type">TIMESTAMP</span>
+                    </div>
+                    <div class="info-box">
+                        ☁️ <strong>Penyimpanan Biner Permanen:</strong> Seluruh output Excel dan arsip ZIP Word tersimpan langsung di database PostgreSQL tanpa risiko hilang saat restart server.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. MASTER_OLO -->
+            <div class="table-card card-olo">
+                <div class="card-header header-olo">
+                    <span>🏢 master_olos</span>
+                    <span style="font-size:11px; opacity:0.8;">150 Mitra Nasional</span>
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-pk">PK</span><span class="col-name">id</span></div>
+                        <span class="col-type">SERIAL</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name" style="color:#fb7185;">name</span></div>
+                        <span class="col-type">VARCHAR(255)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-json">JSON</span><span class="col-name" style="color:#c084fc;">aliases</span></div>
+                        <span class="col-type">JSONB (Short Names)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name" style="color:#38bdf8;">area</span></div>
+                        <span class="col-type">Area 1 s.d Area 4</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name">kontrak (PKS)</span></div>
+                        <span class="col-type">VARCHAR(255)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag" style="background:#10b981; color:#000;">OK</span><span class="col-name" style="color:#34d399;">status</span></div>
+                        <span class="col-type">'VERIFIED' (100%)</span>
+                    </div>
+                    <div class="info-box" style="background:#4c0519; border-color:#9f1239; color:#fecdd3;">
+                        🗺️ <strong>Parser 2-Digit JMS &amp; No Internet:</strong> 11 Sumatra, 12-13 JKT JBR BTN, 14 Jateng DIY, 15 Jatim Balnus, 16 Kalimantan, 17 KTI.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. 4-TABEL TRANSAKSI EXCEL -->
+            <div class="table-card card-excel">
+                <div class="card-header header-excel">
+                    <span>📊 Skema 4-Tabel Transaksi di Excel (Per Worksheet OLO)</span>
+                    <span style="font-size:11px; opacity:0.8;">Rolling Pipeline Engine</span>
+                </div>
+                <div class="table-body">
+                    <div class="subtable-grid">
+                        <div class="subtable-item">
+                            <div class="subtable-title" style="color:#6ee7b7;">🔵 TABEL A: Layanan Existing</div>
+                            <div class="subtable-desc">
+                                • Kunci: NO INTERNET (Aktif N-1 &amp; N)<br>
+                                • Tagihan: OTC = Rp 0 | MRC = Flat Penuh<br>
+                                • Deteksi: Tetap / Upgrade / Downgrade
+                            </div>
+                        </div>
+                        <div class="subtable-item">
+                            <div class="subtable-title" style="color:#6ee7b7;">🟢 TABEL B: Pasang Baru (AO)</div>
+                            <div class="subtable-desc">
+                                • Kunci: NO ORDER (Muncul di bulan N)<br>
+                                • Tagihan: OTC Full | MRC Prorata Tgl PS<br>
+                                • Formula: (Hari Aktif / Total Hari) × MRC
+                            </div>
+                        </div>
+                        <div class="subtable-item adj">
+                            <div class="subtable-title" style="color:#fde68a;">🟠 TABEL C: Rapel &amp; Adjustment</div>
+                            <div class="subtable-desc">
+                                • Kunci: NO ORDER &amp; Keterangan Selisih<br>
+                                • Tagihan: Penyesuaian Tarif Amandemen PKS<br>
+                                • Sumber: Form Web / Upload Template Excel
+                            </div>
+                        </div>
+                        <div class="subtable-item churn">
+                            <div class="subtable-title" style="color:#fda4af;">🔴 SHEET PELANGGAN CABUT (CHURN)</div>
+                            <div class="subtable-desc">
+                                • Kunci: NO INTERNET Hilang &amp; API Deactivated<br>
+                                • Tagihan: Rp 0 (Diputus dari Tagihan)<br>
+                                • Mencegah Kebocoran Pendapatan &amp; Fraud
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. PIHAK2_CONFIG -->
+            <div class="table-card card-pic">
+                <div class="card-header header-pic">
+                    <span>📝 pihak2_config</span>
+                    <span style="font-size:11px; opacity:0.8;">PIC Mitra OLO</span>
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-left"><span class="tag tag-fk">FK</span><span class="col-name">olo_name</span></div>
+                        <span class="col-type">VARCHAR</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name" style="color:#fde047;">nama_pic</span></div>
+                        <span class="col-type">TEXT (Direktur)</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name">jabatan</span></div>
+                        <span class="col-type">VARCHAR</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-left"><span class="col-name">alamat</span></div>
+                        <span class="col-type">TEXT</span>
+                    </div>
+                    <div class="info-box" style="background:#451a03; border-color:#b45309; color:#fde68a;">
+                        📄 <strong>Integrasi ke Surat BA:</strong> Data nama direktur dan alamat otomatis masuk ke dokumen Berita Acara Word siap tanda tangan.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>

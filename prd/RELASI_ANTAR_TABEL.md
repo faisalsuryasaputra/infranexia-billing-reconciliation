@@ -29,7 +29,17 @@
 
 ## 1. Diagram Relasi Antar Tabel (ERD)
 
-Berikut adalah diagram relasi entitas (**Entity Relationship Diagram**) yang menggambarkan hubungan struktural antar-tabel di database PostgreSQL Supabase serta keterkaitannya dengan data transaksi rekonsiliasi:
+Berikut adalah diagram visual relasi basis data (**Entity Relationship Diagram**) resolusi tinggi dan arsitektur penyimpanan cloud:
+
+![Diagram Relasi Antar Tabel ERD](screenshots/erd_database_diagram.png)
+
+> 💡 **Visualizer Interaktif & Animasi**: Anda juga dapat membuka file [**`erd_visualizer.html`**](erd_visualizer.html) di browser untuk melihat diagram interaktif dengan efek glow, animasi kartu 3D, dan status koneksi live!
+
+---
+
+### 📊 Diagram Interaktif Mermaid (Code View)
+
+Berikut adalah struktur kode relasi Mermaid:
 
 ```mermaid
 erDiagram
