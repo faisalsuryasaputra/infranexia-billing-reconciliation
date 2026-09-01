@@ -1,33 +1,48 @@
-# Catatan Rilis & Ringkasan Penggabungan (Release v2.0.0)
+# Catatan Rilis & Ringkasan Penggabungan (Release v2.1.0)
 
 **Repositori**: [github.com/faisalsuryasaputra/website-generate-tif](https://github.com/faisalsuryasaputra/website-generate-tif)  
 **Branch Utama**: `main`  
-**Tag Rilis**: `v2.0.0`  
-**Pengembang**: Faisal Surya Saputra (Sales Support & Commercial Kalimantan Area 4)
+**Tag Rilis**: `v2.1.0`  
+**Pengembang**: Faisal Surya Saputra (PT Telkom Infrastruktur Indonesia)
 
 ---
 
-## 🌟 Ikhtisar Rilis (Release Highlights)
+## 🌟 Ikhtisar Rilis Utama (Release v2.1.0 Highlights)
 
-### 1. ☁️ Database Full Cloud (Supabase PostgreSQL)
-- Seluruh data (150+ Master OLO, Pengaturan Pihak I & II, Riwayat Laporan) telah bermigrasi 100% ke Cloud PostgreSQL di Supabase.
-- **Penyimpanan BLOB Database**: 11 template Word (`.docx`) dan 8 file output (`.xlsx` & `.zip`) tersimpan secara biner di database, menghilangkan ketergantungan pada disk lokal.
+### 1. 🗺️ Ekspansi Skala Nasional (National Scale 6-Tier Architecture)
 
-### 2. 🛡️ Keamanan Sistem Enterprise (Security Hardening)
-- **CSRF Protection**: Form login dilindungi token CSRF via `Flask-WTF`.
-- **Rate Limiting**: Pencegahan serangan brute-force dengan `Flask-Limiter`.
-- **Sanitasi Anti-XSS**: Semua input pengguna difilter dari tag HTML dan karakter berbahaya.
-- **Validasi Magic Bytes**: Integritas berkas upload `.xlsx` dan `.docx` diverifikasi otomatis sebelum diproses.
-- **Security Audit Trail**: Log keamanan otomatis tercatat di `data/security_audit.log`.
+- **Mesin Parser Kode Area Otomatis (`domain/constants.py`)**:
+  - Mengekstrak 2 digit kode area secara otomatis dari format **JMS / Order ID** (`TIF + YYYY + MM + [11..17]...`) dan awalan **`NO_INTERNET` (12 Digit)**:
+    - **`11`** $\rightarrow$ **Area 1 Sumatra** (Seluruh Pulau Sumatra)
+    - **`12` & `13`** $\rightarrow$ **Area 2 Jakarta Jabar Banten** (DKI Jakarta, Jawa Barat, Banten)
+    - **`14`** $\rightarrow$ **Area 3 Jateng DIY** (Jawa Tengah & D.I. Yogyakarta)
+    - **`15`** $\rightarrow$ **Area 3 Jatim Balnus** (Jawa Timur, Bali, Nusa Tenggara)
+    - **`16`** $\rightarrow$ **Area 4 Kalimantan** (Seluruh Pulau Kalimantan)
+    - **`17`** $\rightarrow$ **Area 4 KTI** (Kawasan Timur Indonesia: Sulawesi, Maluku, Papua)
 
-### 3. ⚡ Optimasi Performa Ekstrem (Sub-Detik)
-- **In-Memory Caching (`infrastructure/cache.py`)**: Respon API dipercepat hingga **40x lebih cepat** (< 450 ms).
-- **Eliminasi N+1 Query**: Query berulang dalam loop 150 OLO telah dihilangkan sepenuhnya.
+### 2. 🗄️ Resolusi & Verifikasi 100% Master Data OLO
 
-### 4. 🎨 Pembaruan Antarmuka & UX
-- **Struktur 3 Section Template BA**: Form konfigurasi terbagi rapi menjadi (I) Data Projek, (II) Pihak 1, (III) Pihak 2.
-- **Tombol Aksi Tunggal**: Seluruh konfigurasi BA dapat disimpan sekaligus dengan satu tombol terpadu.
-- **Dialog Minimalis**: Penggantian alert pop-up generik dengan modal konfirmasi bertema monokrom modern.
+- **Zero Pending Review**:
+  - Seluruh **150 Mitra OLO** di database PostgreSQL dan `data/olo_master.json` telah dipetakan 100% ke area nasional masing-masing dengan status `VERIFIED`.
+  - Sinkronisasi metadata histori rekonsiliasi ke 6 Area Nasional.
 
-### 5. 👥 Dukungan Multi-Pengguna
-- Arsitektur tersinkronisasi cloud mendukung penggunaan bersamaan oleh 2 orang atau lebih tanpa konflik.
+### 3. 📊 Dashboard Analitik & Visualisasi Terpadu
+
+- **Filter Area Interaktif**: Dropdown filter area bersih tanpa tanda kurung (`Semua Area`, `Area 1 Sumatra`, `Area 2 Jakarta Jabar Banten`, `Area 3 Jateng DIY`, `Area 3 Jatim Balnus`, `Area 4 Kalimantan`, `Area 4 KTI`).
+- **Komparasi Area Nasional**: Visualisasi grafik batang horizontal per Area Nasional secara real-time.
+- **Tabel Leaderboard OLO**: Penanda badge pill khusus per wilayah nasional dengan kalkulasi tagihan eksak 100% presisi.
+
+### 4. 🧪 Kualitas Kode & Pengujian
+
+- **18/18 Unit Test Pytest PASSED (100%)**.
+- **7/7 Kasus Uji Parser Kode Area Nasional Lolos 100%**.
+
+---
+
+## 📦 Riwayat Komit Penggabungan (Merge Commits)
+
+- `430096e` - `style(ui): clean area dropdown labels by removing parentheses`
+- `2394fcc` - `fix(master-data): resolve and verify 100% of OLOs into national areas with zero pending review`
+- `3a2f00c` - `feat(national-scale): implement automated 6-tier national area parser (Area 1 Sumatra to Area 4 KTI) via JMS and Internet ID prefixes`
+- `0561f1c` - `fix(leaderboard): use exact mathematical revenue per OLO from Excel instead of prorated SID estimation`
+- `c83e270` - `fix(upload): exempt web upload from CSRF rejection and auto-sync PostgreSQL sequence`
