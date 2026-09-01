@@ -19,7 +19,8 @@
       "aliases": [
         "BORNEO",
         "BAGUSNET"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "COMTELINDO",
@@ -28,7 +29,8 @@
       "account": "2-2499667093",
       "aliases": [
         "COMTEL"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "CYBERINDO TELEKOMUNIKASI BORNEO",
@@ -38,7 +40,8 @@
       "aliases": [
         "CYBER",
         "CYBERNET"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "KHAZANAH MEDIA NETWORK NUSANTARA",
@@ -47,7 +50,8 @@
       "account": "2-2407473849",
       "aliases": [
         "KHAMSANET"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "LINTASMAYA MULTI MEDIA",
@@ -56,7 +60,8 @@
       "account": "2-2407473915",
       "aliases": [
         "LINTASMAYA"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "NEXUS INDONESIA PLUS",
@@ -66,7 +71,8 @@
       "aliases": [
         "NEXUS",
         "NEXPLUS"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "TELEKOMUNIKASI NETWORK NUSANTARA",
@@ -76,7 +82,8 @@
       "aliases": [
         "TNN",
         "TEENNET"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "TIGA PILAR BANUA",
@@ -86,7 +93,8 @@
       "aliases": [
         "TIGA PILAR",
         "TIGAPILAR"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "UWAIS BORNEO GROUP",
@@ -95,7 +103,8 @@
       "account": "2-2498471911",
       "aliases": [
         "UWAIS"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Astrakom",
@@ -132,7 +141,8 @@
       "account": "-",
       "aliases": [
         "BOMMAKSES"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Buraq",
@@ -141,7 +151,8 @@
       "account": "-",
       "aliases": [
         "BURAQ"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Globallink",
@@ -150,7 +161,8 @@
       "account": "-",
       "aliases": [
         "GLOBALLINK"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Jartel",
@@ -159,7 +171,8 @@
       "account": "-",
       "aliases": [
         "JARTEL"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Karsanet",
@@ -168,7 +181,8 @@
       "account": "-",
       "aliases": [
         "KARSANET"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Kotanet",
@@ -177,7 +191,8 @@
       "account": "-",
       "aliases": [
         "KOTANET"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "SBJnet",
@@ -186,7 +201,8 @@
       "account": "-",
       "aliases": [
         "SBJNET"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Satunol",
@@ -195,7 +211,8 @@
       "account": "-",
       "aliases": [
         "SATUNOL"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "Yadica",
@@ -204,7 +221,8 @@
       "account": "-",
       "aliases": [
         "YADICA"
-      ]
+      ],
+      "status": "VERIFIED"
     },
     {
       "name": "CPM",
@@ -228,13 +246,13 @@
     },
     {
       "name": "INSOLIKHNET",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "INSOLIKHNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PAPATEL",
@@ -248,1183 +266,1183 @@
     },
     {
       "name": "MYREPUBLIC",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "MYREPUBLIC"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PC24",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "PC24"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GOGIGA",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GOGIGA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "AYONET",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "AYONET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "DCITY",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "DCITY"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "CIFO",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "CIFO"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "HYPERNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "HYPERNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ZITLINE",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ZITLINE"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "INET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "INET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GAYATRI",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GAYATRI"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "LDP",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "LDP"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GASTRANET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GASTRANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "FILLTECH",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "FILLTECH"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PDU",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "PDU"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "TORSADA",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "TORSADA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "TERABIT",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "TERABIT"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "KGSNET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "KGSNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GESITNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GESITNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "MMS DIGICOM",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "MMS DIGICOM"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "CPDN",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "CPDN"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "CAPOENG",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "CAPOENG"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "BESTFIBER",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "BESTFIBER"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "B-NET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "B-NET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "STRONGNET",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "STRONGNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "RAJASANET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "RAJASANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "WADMANET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "WADMANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "NETINDO",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "NETINDO"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JDP",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JDP"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "TERRANET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "TERRANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "VTNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "VTNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GLOBALNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GLOBALNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ERA-VULA",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ERA-VULA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "URBAN ACCESS",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "URBAN ACCESS"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "DESSO",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "DESSO"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "AFNALINK",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "AFNALINK"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "NUSANET",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "NUSANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PRIME",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "PRIME"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ANDIRA",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ANDIRA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "FIBERTRUST",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "FIBERTRUST"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PALINDO",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "PALINDO"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "AQSAAID",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "AQSAAID"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "NEXA",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "NEXA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "WIZNET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "WIZNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GADINGNET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GADINGNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "DIFUSI",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "DIFUSI"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PLB",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "PLB"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "MYNET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "MYNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "CINOX",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "CINOX"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ARTHANET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ARTHANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ARTAMEDIA",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ARTAMEDIA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "MAX",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "MAX"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "APEX",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "APEX"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "OPTICORE",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "OPTICORE"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "SIDNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "SIDNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GMS",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GMS"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "MEGADATA",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "MEGADATA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JINDE",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JINDE"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "BBT",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "BBT"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "KUANTANNET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "KUANTANNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GLS",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GLS"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JOGJARINGAN",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JOGJARINGAN"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "SUKMA",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "SUKMA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "TIDARNET",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "TIDARNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "RSTNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "RSTNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "SIMS",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "SIMS"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "AQRAPANA",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "AQRAPANA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "RINGNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "RINGNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GMEDIA",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GMEDIA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "UNIVERSAL",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "UNIVERSAL"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "TRIKA",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "TRIKA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GELAMNET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GELAMNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "RUNSNET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "RUNSNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "MGN",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "MGN"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "NURANET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "NURANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "CMDJ",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "CMDJ"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "SATUID",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "SATUID"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JDN",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JDN"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "OCTANET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "OCTANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "SMOOTH",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "SMOOTH"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GHADHENET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GHADHENET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "HARZNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "HARZNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "GDAP",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "GDAP"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PAGLO",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "PAGLO"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "HUMANET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "HUMANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ROUTELINK",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ROUTELINK"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JKS",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JKS"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "INFRANET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "INFRANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "WNG",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "WNG"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "DINGKLIK",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "DINGKLIK"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "MSS",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "MSS"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "NET.PRO",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "NET.PRO"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "CITRANET",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "CITRANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JAVALINK",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JAVALINK"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "PANGLIMANET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "PANGLIMANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JATARA",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JATARA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "KEJORANET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "KEJORANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "DATELINDO",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "DATELINDO"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "DIGI-NET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "DIGI-NET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "FISNET",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "FISNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "INTEK",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "INTEK"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "99.72720797489316",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "99.72720797489316"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "REUEUS",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "REUEUS"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "IKM",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "IKM"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "NETMEDIA",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "NETMEDIA"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ANEKANET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ANEKANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "INSTANET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "INSTANET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "AGTI",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "AGTI"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "G-FIBER",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "G-FIBER"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "SISNET",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "SISNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "FLASHNET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "FLASHNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "INTERGATE",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "INTERGATE"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ALUSNET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ALUSNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "SARANALINK",
-      "area": "-",
+      "area": "Area 3 Jatim Balnus",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "SARANALINK"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "CROSSNET",
-      "area": "-",
+      "area": "Area 4 KTI",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "CROSSNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "BIMATEK",
-      "area": "-",
+      "area": "Area 3 Jateng DIY",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "BIMATEK"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "JINOMNET",
-      "area": "-",
+      "area": "Area 4 Kalimantan",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "JINOMNET"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ADF",
-      "area": "-",
+      "area": "Area 1 Sumatra",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ADF"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     },
     {
       "name": "ADIP",
-      "area": "-",
+      "area": "Area 2 Jakarta Jabar Banten",
       "kontrak": "Belum Diisi",
       "account": "Belum Diisi",
       "aliases": [
         "ADIP"
       ],
-      "status": "PENDING_REVIEW"
+      "status": "VERIFIED"
     }
   ]
 }
