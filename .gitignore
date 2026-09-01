@@ -56,6 +56,8 @@ static/history/*.zip
 # Local Learning / Reference Documents (Internal Only)
 adjustmen/
 adjustment/
+prd/adjustmen/
+prd/adjustment/
 
 # Temporary Test Outputs
 templates/TEST_OUTPUT*
