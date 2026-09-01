@@ -92,7 +92,17 @@ def get_live_analytics_data(static_folder: str = None):
         per_olo_items = data.get("per_olo", [])
         for o in per_olo_items:
             olo_identifier = o.get("olo") or o.get("sheet", "")
-            o["area"] = get_olo_area(olo_identifier)
+            raw_area = o.get("area")
+            if not raw_area or raw_area == "-":
+                raw_area = get_olo_area(olo_identifier)
+            
+            # Normalisasi label regional lama ke standar Kode Area Nasional
+            if raw_area == "KALIMANTAN":
+                o["area"] = "Area 4 Kalimantan"
+            elif raw_area == "KTI":
+                o["area"] = "Area 4 KTI"
+            else:
+                o["area"] = raw_area
 
         tot_ex = sum(o.get("record_existing", 0) for o in per_olo_items)
         tot_ao = sum(o.get("record_ao", 0) for o in per_olo_items)

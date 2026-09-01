@@ -388,20 +388,24 @@
             
             <div class="relative z-10">
                 <h1 class="font-display-lg text-2xl md:text-3xl font-bold mb-2 text-white tracking-tight">Platform Analitik Rekonsiliasi & Transisi LCO Terpadu</h1>
-                <p class="font-body-base text-white/90 text-sm md:text-base max-w-3xl leading-relaxed">Monitoring pendapatan OLO, pengelompokan Area Kalimantan & KTI, serta otomatisasi Berita Acara Rekonsiliasi TIF-4 secara presisi.</p>
+                <p class="font-body-base text-white/90 text-sm md:text-base max-w-3xl leading-relaxed">Monitoring pendapatan OLO, pengelompokan Area Nasional (Area 1 Sumatra s.d Area 4 KTI), serta otomatisasi Berita Acara Rekonsiliasi TIF secara presisi.</p>
             </div>
         </div>
 
     <!-- Filters Row -->
     <div class="bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-4 flex-wrap">
             <div class="flex items-center gap-2">
-                <span class="font-title-md text-sm text-on-surface">Area:</span>
+                <span class="font-title-md text-sm text-on-surface font-semibold">Area Nasional:</span>
                 <select id="filter-area-select" class="bg-surface-container text-on-surface text-sm rounded-xl border border-slate-200/60 py-2 pl-3.5 pr-9 focus:ring-1 focus:ring-[#2563eb] cursor-pointer">
-                    <option value="ALL">Semua Area</option>
-                    <option value="KALIMANTAN">Kalimantan</option>
-                    <option value="KTI">KTI</option>
-                    <option value="PENDING">Pending Review</option>
+                    <option value="ALL">Semua Area (Nasional)</option>
+                    <option value="Area 1 Sumatra">Area 1 Sumatra (Kode 11)</option>
+                    <option value="Area 2 Jakarta Jabar Banten">Area 2 Jakarta Jabar Banten (Kode 12 & 13)</option>
+                    <option value="Area 3 Jateng DIY">Area 3 Jateng DIY (Kode 14)</option>
+                    <option value="Area 3 Jatim Balnus">Area 3 Jatim Balnus (Kode 15)</option>
+                    <option value="Area 4 Kalimantan">Area 4 Kalimantan (Kode 16)</option>
+                    <option value="Area 4 KTI">Area 4 KTI (Kode 17)</option>
+                    <option value="PENDING">Pending Review (-)</option>
                 </select>
             </div>
             <div class="flex items-center gap-2">
@@ -492,8 +496,8 @@
         <div class="lg:col-span-8 bg-surface-container-lowest rounded-[24px] p-6 card-shadow">
             <div class="flex justify-between items-center mb-6">
                 <div>
-                    <h3 class="font-title-md text-base text-on-surface font-semibold">Distribusi Pendapatan per Area</h3>
-                    <p class="text-xs text-on-surface-variant">Perbandingan kontribusi Kalimantan vs KTI</p>
+                    <h3 class="font-title-md text-base text-on-surface font-semibold">Distribusi Pendapatan & Layanan per Area</h3>
+                    <p class="text-xs text-on-surface-variant">Perbandingan kontribusi nasional (Area 1 Sumatra s.d Area 4 KTI)</p>
                 </div>
             </div>
             <div class="w-full relative h-[250px]">

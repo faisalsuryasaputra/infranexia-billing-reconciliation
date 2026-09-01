@@ -504,9 +504,36 @@ document.addEventListener('DOMContentLoaded', () => {
     function checkOloAreaMatch(areaStr, selectedFilter) {
         if (!selectedFilter || selectedFilter === 'ALL') return true;
         const a = (areaStr || '-').toUpperCase().trim();
-        if (selectedFilter === 'KALIMANTAN') return a === 'KALIMANTAN';
-        if (selectedFilter === 'KTI') return a === 'KTI';
-        if (selectedFilter === 'PENDING') return a === '-' || a === 'PENDING' || a === 'PENDING_REVIEW' || !a;
+        const f = (selectedFilter || '').toUpperCase().trim();
+
+        if (f === 'PENDING' || f === '-') return a === '-' || a === 'PENDING' || a === 'PENDING_REVIEW' || !a;
+        if (a === f) return true;
+
+        // Area 1 Sumatra (Kode 11)
+        if (f.includes('SUMATRA') || f === '11' || f.includes('AREA 1')) {
+            return a.includes('SUMATRA') || a === '11' || a.includes('AREA 1');
+        }
+        // Area 2 Jakarta Jabar Banten (Kode 12 & 13)
+        if (f.includes('JAKARTA') || f.includes('JABAR') || f.includes('BANTEN') || f === '12' || f === '13' || f.includes('AREA 2')) {
+            return a.includes('JAKARTA') || a.includes('JABAR') || a.includes('BANTEN') || a === '12' || a === '13' || a.includes('AREA 2');
+        }
+        // Area 3 Jateng DIY (Kode 14)
+        if (f.includes('JATENG') || f.includes('DIY') || f === '14') {
+            return a.includes('JATENG') || a.includes('DIY') || a === '14';
+        }
+        // Area 3 Jatim Balnus (Kode 15)
+        if (f.includes('JATIM') || f.includes('BALNUS') || f.includes('BALI') || f === '15') {
+            return a.includes('JATIM') || a.includes('BALNUS') || a.includes('BALI') || a === '15';
+        }
+        // Area 4 Kalimantan (Kode 16)
+        if (f.includes('KALIMANTAN') || f === '16' || f.includes('AREA 4 KALIMANTAN')) {
+            return a.includes('KALIMANTAN') || a === '16' || a.includes('AREA 4 KALIMANTAN');
+        }
+        // Area 4 KTI (Kode 17)
+        if (f.includes('KTI') || f === '17' || f.includes('AREA 4 KTI')) {
+            return a.includes('KTI') || a === '17' || a.includes('AREA 4 KTI');
+        }
+
         return false;
     }
 
@@ -1016,23 +1043,48 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!ctx) return;
         if (chartAreaInstance) chartAreaInstance.destroy();
 
-        // Aggregate SID counts per area
-        let kalSID = 0, ktiSID = 0, pendingSID = 0;
+        // Area buckets (Nasional 1 s.d 4 + Pending)
+        const areaConfig = [
+            { key: 'Area 1 Sumatra', label: 'Area 1 Sumatra', color: '#3b82f6' },
+            { key: 'Area 2 Jakarta Jabar Banten', label: 'Area 2 Jkt Jbr Btn', color: '#6366f1' },
+            { key: 'Area 3 Jateng DIY', label: 'Area 3 Jateng DIY', color: '#06b6d4' },
+            { key: 'Area 3 Jatim Balnus', label: 'Area 3 Jatim Balnus', color: '#10b981' },
+            { key: 'Area 4 Kalimantan', label: 'Area 4 Kalimantan', color: '#1e3a8a' },
+            { key: 'Area 4 KTI', label: 'Area 4 KTI', color: '#8b5cf6' },
+        ];
+
+        const counts = {};
+        areaConfig.forEach(c => counts[c.key] = 0);
+        let pendingSID = 0;
+
         (perOlo || []).forEach(o => {
             const total = (o.record_existing || 0) + (o.record_ao || 0);
-            const a = (o.area || '-').toUpperCase().trim();
-            if (a === 'KALIMANTAN') {
-                kalSID += total;
-            } else if (a === 'KTI') {
-                ktiSID += total;
-            } else {
+            const a = (o.area || '-').trim();
+
+            let matched = false;
+            for (const cfg of areaConfig) {
+                if (checkOloAreaMatch(a, cfg.key)) {
+                    counts[cfg.key] += total;
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
                 pendingSID += total;
             }
         });
 
-        const labels = ['Kalimantan', 'KTI'];
-        const data = [kalSID, ktiSID];
-        const bgColors = ['#2563eb', '#60a5fa'];
+        const labels = [];
+        const data = [];
+        const bgColors = [];
+
+        areaConfig.forEach(cfg => {
+            if (counts[cfg.key] > 0 || cfg.key.includes('Kalimantan') || cfg.key.includes('KTI')) {
+                labels.push(cfg.label);
+                data.push(counts[cfg.key]);
+                bgColors.push(cfg.color);
+            }
+        });
 
         if (pendingSID > 0) {
             labels.push('Pending Review');
@@ -1040,18 +1092,18 @@ document.addEventListener('DOMContentLoaded', () => {
             bgColors.push('#f59e0b');
         }
 
-        const totalSID = kalSID + ktiSID + pendingSID;
+        const totalSID = data.reduce((sum, v) => sum + v, 0);
 
         chartAreaInstance = new Chart(ctx, {
             type: 'bar',
             data: {
                 labels: labels,
                 datasets: [{
-                    label: 'Jumlah SID Aktif',
+                    label: 'Jumlah Layanan Aktif (SID)',
                     data: data,
                     backgroundColor: bgColors,
                     borderRadius: 6,
-                    barThickness: pendingSID > 0 ? 24 : 32
+                    barThickness: labels.length > 4 ? 18 : 26
                 }]
             },
             options: {
@@ -1078,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     },
                     y: {
                         ticks: {
-                            font: { family: 'Outfit', weight: '600', size: 13 }
+                            font: { family: 'Inter', weight: '600', size: 11 }
                         }
                     }
                 }
@@ -1402,16 +1454,24 @@ document.addEventListener('DOMContentLoaded', () => {
                                (o.total_billing !== undefined && o.total_billing !== null && Number(o.total_billing) > 0) ? Number(o.total_billing) :
                                (totalActiveAll > 0 ? Math.round((totalSid / totalActiveAll) * totalHasil) : 0);
 
-            const a = (o.area || '-').toUpperCase().trim();
+            const a = (o.area || '-').trim();
             let areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-amber-800 bg-amber-50/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0"></span> Pending</div>';
             let kalRp = 0;
             let ktiRp = 0;
 
-            if (a === 'KALIMANTAN') {
-                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100/80"><span class="w-1.5 h-1.5 rounded-full bg-[#2563eb] flex-shrink-0"></span> Kalimantan</div>';
+            if (a.includes('Sumatra') || a === '11') {
+                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-blue-700 bg-blue-50/80 border border-blue-200/50"><span class="w-1.5 h-1.5 rounded-full bg-[#3b82f6] flex-shrink-0"></span> Area 1 Sumatra</div>';
+            } else if (a.includes('Jakarta') || a.includes('Jabar') || a.includes('Banten') || a === '12' || a === '13') {
+                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-indigo-700 bg-indigo-50/80 border border-indigo-200/50"><span class="w-1.5 h-1.5 rounded-full bg-[#6366f1] flex-shrink-0"></span> Area 2 Jkt/Jbr</div>';
+            } else if (a.includes('Jateng') || a.includes('DIY') || a === '14') {
+                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-cyan-700 bg-cyan-50/80 border border-cyan-200/50"><span class="w-1.5 h-1.5 rounded-full bg-[#06b6d4] flex-shrink-0"></span> Area 3 Jateng</div>';
+            } else if (a.includes('Jatim') || a.includes('Balnus') || a.includes('Bali') || a === '15') {
+                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-emerald-700 bg-emerald-50/80 border border-emerald-200/50"><span class="w-1.5 h-1.5 rounded-full bg-[#10b981] flex-shrink-0"></span> Area 3 Jatim</div>';
+            } else if (a.includes('Kalimantan') || a === '16' || a === 'KALIMANTAN') {
+                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100/80 border border-slate-200/50"><span class="w-1.5 h-1.5 rounded-full bg-[#1e3a8a] flex-shrink-0"></span> Area 4 Kalimantan</div>';
                 kalRp = oloRevenue;
-            } else if (a === 'KTI') {
-                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100/80"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 flex-shrink-0"></span> KTI</div>';
+            } else if (a.includes('KTI') || a === '17' || a === 'KTI') {
+                areaBadge = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-purple-700 bg-purple-50/80 border border-purple-200/50"><span class="w-1.5 h-1.5 rounded-full bg-[#8b5cf6] flex-shrink-0"></span> Area 4 KTI</div>';
                 ktiRp = oloRevenue;
             }
 

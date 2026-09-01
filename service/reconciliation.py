@@ -14,7 +14,7 @@ from datetime import datetime
 from openpyxl import Workbook
 
 from domain.constants import (
-    TARGET_OLO_SHORT_NAMES, get_olo_area, get_olo_info,
+    TARGET_OLO_SHORT_NAMES, get_olo_area, get_olo_info, parse_national_area,
     KET_TETAP, KET_UPDATE, KET_OTC_DIABAIKAN,
     KET_INDIKASI_CABUT, KET_INDIKASI_HILANG, KET_PASANG_BARU,
 )
@@ -587,12 +587,26 @@ class ReconciliationService:
 
             info = build_rolling_olo_sheet(wb, olo_short, existing, baru, period_label, adjustment_rows=adjustment)
             info["olo"] = str(olo_short)
-            info["area"] = get_olo_area(str(olo_short))
+            
+            # Deteksi Area Nasional Otomatis dari JMS / No Internet / Master
+            detected_area = "-"
+            for r_cand in (existing + baru + adjustment):
+                cand_area = parse_national_area(r_cand.get("NO_ORDER"), r_cand.get("NO_INTERNET"), olo_short)
+                if cand_area and cand_area != "-":
+                    detected_area = cand_area
+                    break
+            if detected_area == "-":
+                detected_area = get_olo_area(str(olo_short))
+
+            info["area"] = detected_area
             info["subtotal_a"] = float(sub_a)
             info["subtotal_b"] = float(sub_b)
             info["subtotal_c"] = float(sub_c)
             info["total_tagihan"] = float(sub_a + sub_b + sub_c)
             info["total_billing"] = float(sub_a + sub_b + sub_c)
+            info["churn_eksekusi"] = stats.get("churn_eksekusi", len(churn))
+            info["deactivate_asli"] = stats.get("churn_eksekusi", len(churn))
+            info["indikasi_hilang"] = stats.get("indikasi_hilang", 0) + stats.get("indikasi_cabut", 0)
             info["dropped"] = stats.get("indikasi_cabut", 0) + stats.get("indikasi_hilang", 0) + stats.get("churn_eksekusi", 0)
             info["record_ao"] = info.get("record_baru", 0)
             info["record_existing"] = info.get("record_existing", 0)

@@ -279,10 +279,87 @@ def register_unrecognized_olo(olo_name: str):
         pass
 
 
+# ------------------------------------------------------------------------------
+# PEMETAAN KODE AREA NASIONAL TELKOM INFRASTRUKTUR INDONESIA (TIF)
+# ------------------------------------------------------------------------------
+# Format JMS / Order ID: TIF + YYYY (4 digit) + MM (2 digit) + [Kode Area 2 digit] + [No Order] + _ + [OLO]
+# Format No Internet: Awalan 2 digit pertama (11, 12, 13, 14, 15, 16, 17)
+NATIONAL_AREA_MAP = {
+    "11": "Area 1 Sumatra",
+    "12": "Area 2 Jakarta Jabar Banten",
+    "13": "Area 2 Jakarta Jabar Banten",
+    "14": "Area 3 Jateng DIY",
+    "15": "Area 3 Jatim Balnus",
+    "16": "Area 4 Kalimantan",
+    "17": "Area 4 KTI",
+}
+
+ALL_NATIONAL_AREAS = [
+    "Area 1 Sumatra",
+    "Area 2 Jakarta Jabar Banten",
+    "Area 3 Jateng DIY",
+    "Area 3 Jatim Balnus",
+    "Area 4 Kalimantan",
+    "Area 4 KTI",
+]
+
+
+def parse_national_area(order_id_or_jms: str = None, no_internet: str = None, olo_name: str = None) -> str:
+    """
+    Menentukan Area Nasional TIF secara presisi:
+    1. Pola No Internet: 2 digit awalan No Internet (e.g. '11xxxx...' -> '11' -> 'Area 1 Sumatra')
+    2. Pola JMS / Order ID: TIF + YYYY (4 digit) + MM (2 digit) + [Kode Area 2 digit: 11..17]
+       (e.g. TIF2026051124803 -> '11' -> 'Area 1 Sumatra')
+    3. Fallback: Master OLO Database
+    """
+    import re
+
+    # 1. Cek Awalan 2-Digit NO INTERNET (Metode Paling Presisi & Universal)
+    if no_internet:
+        s_int = str(no_internet).strip().replace(".0", "").replace(" ", "")
+        if len(s_int) >= 2:
+            prefix = s_int[:2]
+            if prefix in NATIONAL_AREA_MAP:
+                return NATIONAL_AREA_MAP[prefix]
+
+    # 2. Cek Pola Kode JMS / Order ID
+    if order_id_or_jms:
+        s = str(order_id_or_jms).strip().upper()
+        # Pola TIF + YYYY + MM + [11-17]
+        m1 = re.search(r'TIF\d{4}\d{2}(1[1-7])', s)
+        if m1:
+            code = m1.group(1)
+            if code in NATIONAL_AREA_MAP:
+                return NATIONAL_AREA_MAP[code]
+        # Pola TIF + YYYY + MM + DD + [11-17]
+        m2 = re.search(r'TIF\d{4}\d{2}\d{2}(1[1-7])', s)
+        if m2:
+            code = m2.group(1)
+            if code in NATIONAL_AREA_MAP:
+                return NATIONAL_AREA_MAP[code]
+        # Pola umum awalan 11..17 sebelum underscore OLO
+        m3 = re.search(r'(1[1-7])\d{3,6}_', s)
+        if m3:
+            code = m3.group(1)
+            if code in NATIONAL_AREA_MAP:
+                return NATIONAL_AREA_MAP[code]
+
+    # 3. Fallback: Master OLO Database
+    if olo_name:
+        olo_a = get_olo_area(olo_name)
+        if olo_a in ("KALIMANTAN", "Area 4 Kalimantan"):
+            return "Area 4 Kalimantan"
+        if olo_a in ("KTI", "Area 4 KTI"):
+            return "Area 4 KTI"
+        if olo_a in ALL_NATIONAL_AREAS:
+            return olo_a
+
+    return "-"
+
+
 def get_olo_area(olo_name: str) -> str:
     """
-    Menentukan Area kerja mitra OLO: 'KALIMANTAN', 'KTI', atau '-' (Pending Review).
-    Membaca dari file master data/olo_master.json secara dinamis.
+    Menentukan Area kerja mitra OLO secara dinamis.
     """
     info = get_olo_info(olo_name)
     return info.get("area", "-")
