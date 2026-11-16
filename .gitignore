@@ -1,5 +1,8 @@
-# Environments
+# Environments & Secrets
 .env
+.env*.local
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -7,6 +10,17 @@ venv
 ENV/
 env.bak/
 venv.bak/
+
+# Agent Skills & Tool Modules (Submodules)
+.agents/
+skills-lock.json
+.gitmodules
+
+# Dependencies / Node Modules
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -42,6 +56,13 @@ share/python-wheels/
 ehthumbs.db
 Thumbs.db
 
+# IDE / Editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
 # Uploads / Data / History Excel files
 *.xlsx
 *.xls
@@ -51,12 +72,27 @@ data/*.db
 data/*.log
 scratch/
 backups/
+*.sql
+*.dump
 static/history/*.zip
 .pytest_cache/
-
+.coverage
+htmlcov/
 
 # Temporary Test Outputs
 templates/TEST_OUTPUT*
 scripts_and_tests/*.docx
 scripts_and_tests/*.pdf
 scripts_and_tests/*.xlsx
+
+# Root-level documents & archives (agar file laporan/proposal tidak ikut ter-push)
+/*.docx
+/*.pdf
+/*.pptx
+/*.zip
+
+# Personal Internship Reports, Proposals, and Templates
+LAPORAN_KERJA_PRAKTIK*
+PROPOSAL_KERJA_PRAKTIK*
+TEMPLATE LAPORAN PKL/
+TEMPLATE PROPOSAL KP/
