@@ -3,7 +3,6 @@
 # CLEAN ARCHITECTURE: LAYER 3 - INFRASTRUCTURE (ROLLING PIPELINE EXCEL WRITER)
 # ==============================================================================
 from datetime import datetime
-from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
 

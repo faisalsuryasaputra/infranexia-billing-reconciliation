@@ -1,35 +1,6 @@
 # service/analytics_service.py
 # Clean Architecture: Layer 2 - Application / Service Layer
-import os
 import re
-import json
-from domain.constants import get_olo_area
-
-def cleanup_orphaned_history_json(static_folder: str):
-    """
-    Otomatis membersihkan file metadata .json di static/history jika file utama (.xlsx / .zip)
-    sudah pernah terhapus oleh user sebelumnya.
-    """
-    try:
-        history_dir = os.path.join(static_folder, 'history')
-        if not os.path.exists(history_dir):
-            return
-            
-        for fname in os.listdir(history_dir):
-            if fname.startswith("Hasil_TIF4_") and fname.endswith(".json"):
-                base_name = fname[:-5]
-                xlsx_path = os.path.join(history_dir, f"{base_name}.xlsx")
-                zip_path = os.path.join(history_dir, f"{base_name}.zip")
-                
-                if not os.path.exists(xlsx_path) and not os.path.exists(zip_path):
-                    try:
-                        os.remove(os.path.join(history_dir, fname))
-                        print(f"[Cleanup] Otomatis menghapus file metadata orphan: {fname}")
-                    except Exception as e:
-                        print(f"Gagal menghapus orphan {fname}: {e}")
-    except Exception as e:
-        print(f"Error pada cleanup_orphaned_history_json: {e}")
-
 
 def get_live_analytics_data(static_folder: str = None):
     """

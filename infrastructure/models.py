@@ -1,7 +1,11 @@
 from datetime import datetime
+from sqlalchemy.dialects.mysql import LONGBLOB
 from infrastructure.database import db
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
+
+# LargeBinary di MySQL = BLOB (maks 64 KB) → terlalu kecil untuk .docx/.xlsx/.zip.
+BinaryContent = db.LargeBinary().with_variant(LONGBLOB(), 'mysql')
 
 class User(db.Model, UserMixin):
     __tablename__ = 'users'
@@ -15,6 +19,8 @@ class User(db.Model, UserMixin):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
+        if not password or not self.password_hash:
+            return False
         return check_password_hash(self.password_hash, password)
 
 
@@ -100,7 +106,7 @@ class BaTemplate(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     olo_alias = db.Column(db.String(100), unique=True, nullable=False)
     filename = db.Column(db.String(255), nullable=False)
-    file_content = db.Column(db.LargeBinary, nullable=False)
+    file_content = db.Column(BinaryContent, nullable=False)
     file_size = db.Column(db.Integer, default=0)
     is_master = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -124,7 +130,7 @@ class ReportFile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     filename = db.Column(db.String(255), unique=True, nullable=False)
     file_type = db.Column(db.String(10), nullable=False)
-    file_content = db.Column(db.LargeBinary, nullable=False)
+    file_content = db.Column(BinaryContent, nullable=False)
     size_bytes = db.Column(db.Integer, default=0)
     history_report_id = db.Column(db.Integer, db.ForeignKey('history_reports.id', ondelete='SET NULL'), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

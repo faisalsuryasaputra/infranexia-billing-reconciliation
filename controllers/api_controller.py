@@ -7,98 +7,92 @@ import json
 import pandas as pd
 from datetime import datetime
 from flask import Blueprint, request, jsonify, send_file, current_app
+from flask_login import current_user
 from service import ReconciliationService
-from infrastructure.models import HistoryReport, MasterOlo, Pihak1Config, BaTemplate, ReportFile
+from infrastructure.models import HistoryReport, MasterOlo, Pihak1Config, BaTemplate
 from infrastructure.database import db
-from domain.constants import load_dynamic_olo_list, get_olo_info
+from infrastructure.doc_generator import BA_TEMPLATES_DIR
+from domain.constants import load_dynamic_olo_list, get_olo_info, DEFAULT_PIHAK1
+from domain.period import parse_period
 from infrastructure.security import sanitize_input, validate_file_type, safe_error_response, log_security_event
-from infrastructure.cache import app_cache
+from infrastructure.cache import app_cache, invalidate_report_caches
+from infrastructure.report_storage import (
+    validate_report_name, materialize, read_bytes, save_report, delete_report_group, find_summary,
+)
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 
+XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+TEMPLATES_DIR = BA_TEMPLATES_DIR
+_TEMPLATE_NAME_RE = re.compile(r'^TIF4_BA-REKON_[A-Z0-9_]+_TEMPLATE\.docx$')
+
+
+def _invalidate_master_caches():
+    for key in ('olos_list', 'domain_olos_list', 'templates_list'):
+        app_cache.delete(key)
+
+
+def _custom_template_path(filename):
+    """Path template kustom di disk, hanya untuk nama berpola TIF4_BA-REKON_<ALIAS>_TEMPLATE.docx."""
+    if not filename or not _TEMPLATE_NAME_RE.match(filename):
+        return None
+    return os.path.join(TEMPLATES_DIR, filename)
+
+def _parse_selected_olos():
+    if 'selected_olos' in request.form:
+        raw = request.form.get('selected_olos', '[]')
+        try:
+            value = json.loads(raw)
+        except ValueError:
+            value = request.form.getlist('selected_olos')
+    elif request.is_json:
+        value = (request.get_json(silent=True) or {}).get('selected_olos', [])
+    else:
+        value = []
+    if not isinstance(value, list):
+        return []
+    return [sanitize_input(v) for v in value if sanitize_input(v)]
+
+
 @api_bp.route('/generate-ba', methods=['POST'])
 def generate_ba_route():
+    work_dir = tempfile.mkdtemp(prefix="ba_")
     try:
-        history_dir = os.path.join(current_app.static_folder, 'history')
-        selected_olos = []
-        if 'selected_olos' in request.form:
-            try:
-                selected_olos = json.loads(request.form.get('selected_olos', '[]'))
-            except Exception:
-                selected_olos = request.form.getlist('selected_olos')
-        elif request.is_json and 'selected_olos' in request.json:
-            selected_olos = request.json.get('selected_olos', [])
-
-        excel_path = None
-        period_label = ""
-        tmp_custom = None
-        if 'file' in request.files and request.files['file'].filename != '':
-            f = request.files['file']
-            tmp_dir = tempfile.gettempdir()
-            tmp_custom = os.path.join(tmp_dir, f"ba_input_{next(tempfile._get_candidate_names())}.xlsx")
-            f.save(tmp_custom)
-            excel_path = tmp_custom
-            source_name = f.filename
+        selected_olos = _parse_selected_olos()
+        upload = request.files.get('file')
+        if upload and upload.filename:
+            head = upload.stream.read(8)
+            upload.stream.seek(0)
+            if not validate_file_type(head, 'xlsx'):
+                log_security_event('INVALID_FILE', f'Invalid BA source upload: {upload.filename}', request)
+                return jsonify({'error': 'File harus berupa Excel hasil rekonsiliasi (.xlsx) atau ZIP riwayat.'}), 400
+            source_name = upload.filename
+            ext = '.zip' if source_name.lower().endswith('.zip') else '.xlsx'
+            excel_path = os.path.join(work_dir, "ba_input" + ext)
+            upload.save(excel_path)
         else:
-            filename = request.form.get('filename') or (request.json.get('filename') if request.is_json else None)
-            if not filename:
+            payload = request.get_json(silent=True) or {}
+            source_name = validate_report_name(request.form.get('filename') or payload.get('filename'))
+            if not source_name:
                 return jsonify({'error': 'Silakan pilih file dari riwayat atau unggah file Excel hasil rekonsiliasi'}), 400
-            excel_path = os.path.join(history_dir, os.path.basename(filename))
-            if not os.path.exists(excel_path):
-                return jsonify({'error': f'File {filename} tidak ditemukan di riwayat'}), 404
-            source_name = filename
+            excel_path = materialize(source_name)
+            if not excel_path:
+                return jsonify({'error': f'File {source_name} tidak ditemukan di riwayat'}), 404
 
-        match = re.search(r'(?:Hasil_TIF4_|Hasil_Rekon_TIF4_)?([A-Za-z]+)_(\d{4})', source_name)
-        if match:
-            months = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
-            try:
-                curr_month_str = match.group(1).capitalize()
-                curr_year = int(match.group(2))
-                curr_month_idx = months.index(curr_month_str)
-                
-                if curr_month_idx == 11:
-                    bill_month_str = "Januari"
-                    bill_year = curr_year + 1
-                else:
-                    bill_month_str = months[curr_month_idx + 1]
-                    bill_year = curr_year
-                    
-                period_label = f"PERIODE PENAGIHAN {bill_month_str.upper()} {bill_year} USAGE {curr_month_str.upper()} {curr_year}"
-            except ValueError:
-                pass
+        period = parse_period(source_name)
+        period_label = period.billing_label if period else ""
 
         zip_path = ReconciliationService.generate_ba_for_report(
             excel_path=excel_path,
             selected_olos=selected_olos,
             period_label=period_label,
-            out_dir=history_dir
+            out_dir=work_dir,
+            output_basename=os.path.splitext(os.path.basename(source_name))[0],
         )
-
-        if tmp_custom and os.path.exists(tmp_custom):
-            try: os.remove(tmp_custom)
-            except: pass
-
         zip_filename = os.path.basename(zip_path)
-        
-        existing_zip = HistoryReport.query.filter_by(filename=zip_filename).first()
-        file_size = os.path.getsize(zip_path) if os.path.exists(zip_path) else 0
-        if existing_zip:
-            existing_zip.period_label = period_label
-            existing_zip.size_bytes = file_size
-        else:
-            report_zip = HistoryReport(
-                filename=zip_filename,
-                period_label=period_label,
-                file_type='zip',
-                size_bytes=file_size,
-                summary_data={}
-            )
-            db.session.add(report_zip)
-        db.session.commit()
-
-        # Invalidate caches
-        app_cache.delete('history_list')
-        app_cache.delete('analytics_data')
+        save_report(zip_path, zip_filename, period_label=period_label)
+        invalidate_report_caches()
 
         return jsonify({
             'success': True,
@@ -109,105 +103,68 @@ def generate_ba_route():
     except Exception as e:
         msg = safe_error_response(e, 'Gagal generate BA. Silakan coba lagi.')
         return jsonify({'error': msg}), 500
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
 
 @api_bp.route('/download/<name>', methods=['GET'])
 @api_bp.route('/history/download/<name>', methods=['GET'])
 def download_file(name):
-    name = os.path.basename(name)
-    mimetype = 'application/zip' if name.endswith('.zip') else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    
-    # 1. Coba ambil dari Database BLOB (ReportFile)
-    try:
-        rf = ReportFile.query.filter_by(filename=name).first()
-        if rf and rf.file_content:
-            return send_file(io.BytesIO(rf.file_content), as_attachment=True, download_name=name, mimetype=mimetype)
-    except Exception as e_db:
-        print(f"[WARN] Gagal membaca berkas dari database: {e_db}")
+    name = validate_report_name(name)
+    if not name or name.endswith('.json'):
+        return jsonify({'error': 'Nama file tidak valid'}), 400
+    content = read_bytes(name)
+    if content is None:
+        return jsonify({'error': 'File tidak ditemukan'}), 404
+    mimetype = 'application/zip' if name.endswith('.zip') else XLSX_MIME
+    return send_file(io.BytesIO(content), as_attachment=True, download_name=name, mimetype=mimetype)
 
-    # 2. Fallback ke static history folder
-    path_static = os.path.join(current_app.static_folder, 'history', name)
-    if os.path.exists(path_static):
-        return send_file(path_static, as_attachment=True, download_name=name, mimetype=mimetype)
-    return jsonify({'error': 'File tidak ditemukan'}), 404
 
 @api_bp.route('/history/summary/<path:name>', methods=['GET'])
 def get_history_summary(name):
-    name = os.path.basename(name)
-    base_name = name.replace('.xlsx', '').replace('.zip', '').replace('.json', '')
-    
-    # 1. Check database HistoryReport
-    try:
-        report = HistoryReport.query.filter(HistoryReport.filename.startswith(base_name)).filter(HistoryReport.summary_data != None).first()
-        if report and report.summary_data:
-            return jsonify(report.summary_data)
-    except Exception as e:
-        print(f"DB query error in get_history_summary: {e}")
-        
-    # 2. Check JSON file in static/history/
-    history_dir = os.path.join(current_app.static_folder, 'history')
-    json_path = os.path.join(history_dir, f"{base_name}.json")
-    if os.path.exists(json_path):
-        try:
-            with open(json_path, 'r', encoding='utf-8') as jf:
-                data = json.load(jf)
-                return jsonify(data)
-        except Exception as e:
-            print(f"Error reading summary json {json_path}: {e}")
-            
-    return jsonify({'error': 'Ringkasan laporan tidak ditemukan'}), 404
+    name = validate_report_name(name)
+    if not name:
+        return jsonify({'error': 'Nama file tidak valid'}), 400
+    data = find_summary(name)
+    if data is None:
+        return jsonify({'error': 'Ringkasan laporan tidak ditemukan'}), 404
+    return jsonify(data)
+
+
+def _sheet_matches_olo(sheet_name, olo_name, aliases):
+    sname_upper = sheet_name.upper().strip()
+    sname_clean = sname_upper.replace("TIF-4 ", "").strip()
+    olo_upper = olo_name.upper().strip()
+    return (
+        sname_clean == olo_upper
+        or olo_upper in sname_upper
+        or (len(sname_clean) >= 3 and sname_clean in olo_upper)
+        or any(len(al) >= 3 and al in sname_upper for al in aliases)
+    )
+
 
 @api_bp.route('/inspect-excel', methods=['POST'])
 def inspect_excel():
-    if 'file' not in request.files:
+    f = request.files.get('file')
+    if not f or not f.filename:
         return jsonify({'error': 'Tidak ada file yang diunggah'}), 400
-    
-    f = request.files['file']
-    if f.filename == '':
-        return jsonify({'error': 'Nama file kosong'}), 400
 
-    # Validate file type via magic bytes
-    first_bytes = f.read(4)
-    f.seek(0)
-    if not validate_file_type(first_bytes, 'xlsx'):
+    head = f.stream.read(8)
+    f.stream.seek(0)
+    if not validate_file_type(head, 'xlsx'):
         log_security_event('INVALID_FILE', f'Invalid file type uploaded: {f.filename}', request)
         return jsonify({'error': 'File bukan format Excel (.xlsx) yang valid'}), 400
 
     try:
-        tmp_dir = tempfile.gettempdir()
-        tmp_path = os.path.join(tmp_dir, f"inspect_{next(tempfile._get_candidate_names())}.xlsx")
-        f.save(tmp_path)
-        
-        eng = "openpyxl" if str(tmp_path).endswith(".xlsx") else "calamine"
-        xl = pd.ExcelFile(tmp_path, engine=eng)
-        sheet_names = xl.sheet_names
-        
-        detected_olos = set()
-        master_olos = load_dynamic_olo_list()
-        for sname in sheet_names:
-            sname_upper = sname.upper().strip()
-            sname_clean = sname_upper.replace("TIF-4 ", "").strip()
-            
-            for olo_dict in master_olos:
-                olo = olo_dict['name']
-                info = get_olo_info(olo)
-                aliases = [a.upper().strip() for a in info.get("aliases", [])]
-                olo_name_upper = olo.upper().strip()
-                
-                if (sname_upper == olo_name_upper or 
-                    sname_clean == olo_name_upper or 
-                    olo_name_upper in sname_upper or 
-                    sname_clean in olo_name_upper or
-                    any(al in sname_upper for al in aliases) or
-                    any(al in sname_clean for al in aliases)):
-                    
-                    detected_olos.add(olo)
-                    break
-                    
-        if os.path.exists(tmp_path):
-            try: os.remove(tmp_path)
-            except: pass
-            
-        return jsonify({'success': True, 'olos': sorted(list(detected_olos))})
+        # Hanya membaca nama sheet: tidak perlu menyimpan ke disk
+        xl = pd.ExcelFile(io.BytesIO(f.read()), engine="openpyxl")
+        detected = set()
+        for olo_dict in load_dynamic_olo_list():
+            olo = olo_dict['name']
+            aliases = [str(a).upper().strip() for a in (olo_dict.get('aliases') or [])]
+            if any(_sheet_matches_olo(s, olo, aliases) for s in xl.sheet_names):
+                detected.add(olo)
+        return jsonify({'success': True, 'olos': sorted(detected)})
     except Exception as e:
         msg = safe_error_response(e, 'Gagal memproses file Excel.')
         return jsonify({'error': msg}), 500
@@ -215,7 +172,7 @@ def inspect_excel():
 @api_bp.route('/analytics', methods=['GET'])
 def get_analytics():
     cached = app_cache.get('analytics_data')
-    if cached:
+    if cached is not None:
         return jsonify(cached)
     from service.analytics_service import get_live_analytics_data
     result = get_live_analytics_data()
@@ -225,7 +182,7 @@ def get_analytics():
 @api_bp.route('/history', methods=['GET'])
 def get_history():
     cached = app_cache.get('history_list')
-    if cached:
+    if cached is not None:
         return jsonify(cached)
     reports = HistoryReport.query.order_by(HistoryReport.created_at.desc()).all()
     
@@ -244,62 +201,26 @@ def get_history():
 
 @api_bp.route('/history/delete/<path:name>', methods=['DELETE', 'POST'])
 def delete_history(name):
-    name = os.path.basename(name)
-    history_dir = os.path.join(current_app.static_folder, 'history')
-    base_prefix = name.replace('.xlsx', '').replace('.zip', '').replace('.json', '').replace('.xls', '')
-    
-    deleted = False
-    
-    # 1. Delete exact file in history_dir if exists
-    if os.path.exists(history_dir):
-        exact_path = os.path.join(history_dir, name)
-        if os.path.exists(exact_path):
-            try:
-                os.remove(exact_path)
-                deleted = True
-            except Exception as e:
-                print(f"Error deleting exact file {name}: {e}")
-                
-        # Also remove any matching prefix files (e.g. .json summary)
-        for fname in os.listdir(history_dir):
-            if fname.startswith(base_prefix):
-                fpath = os.path.join(history_dir, fname)
-                try:
-                    if os.path.exists(fpath):
-                        os.remove(fpath)
-                        deleted = True
-                except Exception as e:
-                    print(f"Error deleting file {fname}: {e}")
-                    
-    # 2. Check root dir
-    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    path_root = os.path.join(root_dir, name)
-    if os.path.exists(path_root):
-        try:
-            os.remove(path_root)
-            deleted = True
-        except Exception:
-            pass
-
-    # 3. Check and clean database
+    name = validate_report_name(name)
+    if not name:
+        return jsonify({'error': 'Nama file tidak valid'}), 400
     try:
-        reports_to_delete = HistoryReport.query.filter(HistoryReport.filename.startswith(base_prefix)).all()
-        if reports_to_delete:
-            for r in reports_to_delete:
-                db.session.delete(r)
-            db.session.commit()
-            deleted = True
+        removed = delete_report_group(name)
     except Exception as e:
-        print(f"DB clean error: {e}")
-        
-    app_cache.delete('history_list')
-    app_cache.delete('analytics_data')
+        db.session.rollback()
+        msg = safe_error_response(e, 'Gagal menghapus laporan.')
+        return jsonify({'error': msg}), 500
+    finally:
+        invalidate_report_caches()
+    if not removed:
+        return jsonify({'error': 'Laporan tidak ditemukan'}), 404
+    log_security_event('REPORT_DELETED', f'Report {name} deleted', request)
     return jsonify({'success': True, 'message': 'Laporan berhasil dihapus'})
 
 @api_bp.route('/olos', methods=['GET'])
 def get_master_olos():
     cached = app_cache.get('olos_list')
-    if cached:
+    if cached is not None:
         return jsonify(cached)
     olos = load_dynamic_olo_list()
     res = {'success': True, 'olos': olos}
@@ -372,9 +293,7 @@ def save_master_olo():
             db.session.add(new_olo)
             
         db.session.commit()
-        app_cache.delete('olos_list')
-        app_cache.delete('domain_olos_list')
-        app_cache.delete('templates_list')
+        _invalidate_master_caches()
         return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil disimpan!'})
     except Exception as e:
         msg = safe_error_response(e, 'Gagal menyimpan OLO.')
@@ -387,13 +306,7 @@ def get_pihak1_config():
         if config:
             return jsonify({'success': True, 'pihak1': config.to_dict()})
         else:
-            defaults = {
-                "nama": "Affandhi Arief",
-                "jabatan": "Manager Sales Support & Commercial Kalimantan",
-                "perusahaan": "PT TELKOM INFRASTRUKTUR INDONESIA",
-                "alamat": "Jl. MT Haryono No.169 Balikpapan"
-            }
-            return jsonify({'success': True, 'pihak1': defaults})
+            return jsonify({'success': True, 'pihak1': dict(DEFAULT_PIHAK1)})
     except Exception as e:
         msg = safe_error_response(e, 'Gagal membaca konfigurasi Pihak I.')
         return jsonify({'error': msg}), 500
@@ -414,19 +327,19 @@ def save_pihak1_config():
         if config:
             config.nama = nama
             config.jabatan = jabatan
-            config.perusahaan = perusahaan or "PT TELKOM INFRASTRUKTUR INDONESIA"
-            config.alamat = alamat or "Jl. MT Haryono No.169 Balikpapan"
+            config.perusahaan = perusahaan or DEFAULT_PIHAK1['perusahaan']
+            config.alamat = alamat or DEFAULT_PIHAK1['alamat']
         else:
             config = Pihak1Config(
                 nama=nama,
                 jabatan=jabatan,
-                perusahaan=perusahaan or "PT TELKOM INFRASTRUKTUR INDONESIA",
-                alamat=alamat or "Jl. MT Haryono No.169 Balikpapan"
+                perusahaan=perusahaan or DEFAULT_PIHAK1['perusahaan'],
+                alamat=alamat or DEFAULT_PIHAK1['alamat']
             )
             db.session.add(config)
             
         db.session.commit()
-        app_cache.delete('templates_list')
+        _invalidate_master_caches()
         return jsonify({'success': True, 'message': 'Pengaturan Pejabat Telkom (Pihak I) berhasil diperbarui!'})
     except Exception as e:
         msg = safe_error_response(e, 'Gagal menyimpan konfigurasi Pihak I.')
@@ -441,9 +354,7 @@ def delete_master_olo(name):
             
         db.session.delete(olo)
         db.session.commit()
-        app_cache.delete('olos_list')
-        app_cache.delete('domain_olos_list')
-        app_cache.delete('templates_list')
+        _invalidate_master_caches()
         return jsonify({'success': True, 'message': f'Mitra OLO {name} berhasil dihapus'})
     except Exception as e:
         msg = safe_error_response(e, 'Gagal menghapus OLO.')
@@ -452,7 +363,7 @@ def delete_master_olo(name):
 @api_bp.route('/templates', methods=['GET'])
 def get_ba_templates():
     cached = app_cache.get('templates_list')
-    if cached:
+    if cached is not None:
         return jsonify(cached)
     try:
         olos = load_dynamic_olo_list()
@@ -465,12 +376,7 @@ def get_ba_templates():
         except Exception:
             pass
         if not pihak1_global:
-            pihak1_global = {
-                "nama": "Affandhi Arief",
-                "jabatan": "Manager Sales Support & Commercial Kalimantan",
-                "perusahaan": "PT TELKOM INFRASTRUKTUR INDONESIA",
-                "alamat": "Jl. MT Haryono No.169 Balikpapan"
-            }
+            pihak1_global = dict(DEFAULT_PIHAK1)
 
         # Fetch lightweight template metadata (EXCLUDE heavy binary blob)
         db_templates = BaTemplate.query.with_entities(
@@ -511,7 +417,7 @@ def get_ba_templates():
         custom_olo_rows = []
         master_olo_rows = []
 
-        templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
+        templates_dir = TEMPLATES_DIR
 
         for o in olos:
             olo_name = str(o.get('name', '')).strip()
@@ -650,8 +556,7 @@ def save_ba_template_config():
             if pihak2_alamat: olo_obj.pihak2_alamat = pihak2_alamat
 
         db.session.commit()
-        app_cache.delete('templates_list')
-        app_cache.delete('olos_list')
+        _invalidate_master_caches()
         return jsonify({
             'success': True,
             'message': f'Konfigurasi Template BA untuk {olo_name} berhasil disimpan ke Daftar Template Terpasang!'
@@ -686,8 +591,10 @@ def upload_ba_template():
             return jsonify({'error': 'Alias / Nama OLO untuk template wajib ditentukan'}), 400
             
         clean_alias = re.sub(r'[^A-Z0-9_]', '', olo_alias.replace(" ", "_"))
+        if not clean_alias:
+            return jsonify({'error': 'Alias OLO hanya boleh berisi huruf, angka, dan underscore'}), 400
         target_filename = f"TIF4_BA-REKON_{clean_alias}_TEMPLATE.docx"
-        
+
         content = file.read()
         file_size = len(content)
 
@@ -712,13 +619,11 @@ def upload_ba_template():
 
         # 2. Also save to disk as local cache
         try:
-            templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
-            os.makedirs(templates_dir, exist_ok=True)
-            target_path = os.path.join(templates_dir, target_filename)
-            with open(target_path, 'wb') as fp:
+            os.makedirs(TEMPLATES_DIR, exist_ok=True)
+            with open(os.path.join(TEMPLATES_DIR, target_filename), 'wb') as fp:
                 fp.write(content)
-        except Exception as e_disk:
-            print(f"[WARN] Disk write cache warning: {e_disk}")
+        except OSError as e_disk:
+            current_app.logger.warning("Gagal menulis cache template ke disk: %s", e_disk)
         
         return jsonify({
             'success': True,
@@ -743,14 +648,14 @@ def download_ba_template(filename):
                 io.BytesIO(tpl.file_content),
                 as_attachment=True,
                 download_name=tpl.filename,
-                mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                mimetype=DOCX_MIME
             )
 
-        # 2. Disk fallback
-        templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
-        target_path = os.path.join(templates_dir, filename)
-        if os.path.exists(target_path):
-            return send_file(target_path, as_attachment=True, download_name=filename)
+        # 2. Disk fallback (hanya nama template BA yang sah)
+        target_path = (os.path.join(TEMPLATES_DIR, filename) if filename == "MASTER_BA_TEMPLATE.docx"
+                       else _custom_template_path(filename))
+        if target_path and os.path.exists(target_path):
+            return send_file(target_path, as_attachment=True, download_name=filename, mimetype=DOCX_MIME)
         return jsonify({'error': 'File template tidak ditemukan'}), 404
     except Exception as e:
         msg = safe_error_response(e, 'Gagal mengunduh template.')
@@ -774,10 +679,9 @@ def delete_ba_template(filename):
             db.session.commit()
             deleted_db = True
 
-        # 2. Delete from disk
-        templates_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
-        target_path = os.path.join(templates_dir, filename)
-        if os.path.exists(target_path):
+        # 2. Delete from disk (hanya berkas berpola template kustom)
+        target_path = _custom_template_path(filename)
+        if target_path and os.path.exists(target_path):
             os.remove(target_path)
             deleted_db = True
 
@@ -901,63 +805,48 @@ def get_adjustment_tarifs():
 @api_bp.route('/health', methods=['GET'])
 def health_check():
     """
-    Enterprise Health Check & Observability Monitoring Endpoint.
-    Returns real-time status of PostgreSQL/Supabase, in-memory cache, and system runtime.
+    Health check untuk Docker/monitoring (publik). Detail internal (jumlah record,
+    runtime, cache) hanya ditampilkan untuk pengguna yang sudah login.
     """
     import time
+    from infrastructure.models import User
+    from infrastructure.pdf import find_soffice
+
     t0 = time.time()
-    db_status = 'disconnected'
-    db_latency_ms = -1.0
-    record_counts = {}
-    
+    db_ok = False
+    db_latency_ms = None
     try:
-        from infrastructure.models import MasterOlo, BaTemplate, HistoryReport, User
-        cur_db = db.session.execute(db.text('SELECT 1')).scalar()
-        if cur_db == 1:
-            t1 = time.time()
-            db_latency_ms = round((t1 - t0) * 1000, 2)
-            db_status = 'connected'
-            record_counts = {
+        db_ok = db.session.execute(db.text('SELECT 1')).scalar() == 1
+        db_latency_ms = round((time.time() - t0) * 1000, 2)
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error("Health check DB error: %s", e)
+
+    body = {
+        'status': 'healthy' if db_ok else 'degraded',
+        'service': 'Infranexia Billing Reconciliation API',
+        'version': '2.1.0',
+        'timestamp': datetime.utcnow().isoformat() + 'Z',
+        'database': {'status': 'connected' if db_ok else 'disconnected'},
+    }
+
+    if db_ok and current_user.is_authenticated:
+        db_uri = str(current_app.config.get('SQLALCHEMY_DATABASE_URI', ''))
+        dialect = db_uri.split(':', 1)[0].split('+', 1)[0]
+        body['database'].update({
+            'type': {'postgresql': 'PostgreSQL', 'mysql': 'MySQL', 'sqlite': 'SQLite'}.get(dialect, dialect),
+            'latency_ms': db_latency_ms,
+            'records': {
                 'users': User.query.count(),
                 'olos': MasterOlo.query.count(),
                 'templates': BaTemplate.query.count(),
-                'history_reports': HistoryReport.query.count()
-            }
-    except Exception as e:
-        db_status = f'error: {str(e)}'
+                'history_reports': HistoryReport.query.count(),
+            },
+        })
+        body['cache'] = app_cache.stats()
+        body['runtime'] = {'libreoffice_pdf_engine': 'available' if find_soffice() else 'not_found'}
 
-    # Check LibreOffice runtime
-    libreoffice_installed = bool(shutil.which('soffice') or shutil.which('libreoffice') or os.path.exists('/Applications/LibreOffice.app/Contents/MacOS/soffice'))
-
-    # Cache status
-    cache_info = {
-        'status': 'active',
-        'entries_count': len(app_cache._cache),
-        'default_ttl_seconds': app_cache._default_ttl
-    }
-
-    db_uri = str(current_app.config.get('SQLALCHEMY_DATABASE_URI', ''))
-    db_type = 'Supabase Cloud PostgreSQL' if 'postgres' in db_uri else 'Local SQLite'
-
-    is_healthy = (db_status == 'connected')
-
-    return jsonify({
-        'status': 'healthy' if is_healthy else 'degraded',
-        'service': 'Infranexia Revenue Intelligence & Billing Reconciliation API',
-        'version': '2.0.0',
-        'timestamp': datetime.utcnow().isoformat() + 'Z',
-        'database': {
-            'type': db_type,
-            'status': db_status,
-            'latency_ms': db_latency_ms,
-            'records': record_counts
-        },
-        'cache': cache_info,
-        'runtime': {
-            'libreoffice_pdf_engine': 'available' if libreoffice_installed else 'not_found',
-            'python_version': '3.14 / 3.10+'
-        }
-    }), (200 if is_healthy else 503)
+    return jsonify(body), (200 if db_ok else 503)
 
 
 @api_bp.route('/openapi.json', methods=['GET'])
@@ -970,16 +859,13 @@ def get_openapi_spec():
         "info": {
             "title": "Infranexia Billing Reconciliation REST API",
             "description": "Executive Revenue Intelligence & Automated TIF-4 Billing Reconciliation System API",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "contact": {
                 "name": "Faisal Surya Saputra (Sales Support & Commercial Kalimantan)",
                 "email": "commercial@telkominfra.co.id"
             }
         },
-        "servers": [
-            {"url": "http://127.0.0.1:5052", "description": "Local Development Server"},
-            {"url": "http://127.0.0.1:5050", "description": "Docker Production Server"}
-        ],
+        "servers": [{"url": "/", "description": "Server ini"}],
         "paths": {
             "/api/health": {
                 "get": {

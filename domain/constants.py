@@ -175,9 +175,28 @@ KET_INDIKASI_CABUT     = "Tabel A - Indikasi Cabut (Sistem 0)"
 KET_INDIKASI_HILANG    = "Tabel A - Indikasi Hilang (Sistem Miss)"
 KET_PASANG_BARU        = "Tabel B - Pasang Baru"
 
+# Pejabat Pihak I default (dipakai bila belum dikonfigurasi di database)
+DEFAULT_PIHAK1 = {
+    "nama": "Affandhi Arief",
+    "jabatan": "Manager Sales Support & Commercial Kalimantan",
+    "perusahaan": "PT TELKOM INFRASTRUKTUR INDONESIA",
+    "alamat": "Jl. MT Haryono No.169 Balikpapan",
+}
 
-import os
-import json
+import re as _re
+
+# Nama OLO hasil auto-discovery berasal dari nama sheet/kolom Excel atau API eksternal,
+# jadi hanya karakter "nama perusahaan" yang diizinkan (mencegah stored XSS di UI).
+_OLO_NAME_ALLOWED = _re.compile(r"[^A-Z0-9 &.,()\-/]")
+
+
+def normalize_olo_name(raw) -> str:
+    name = str(raw or "").upper().strip()
+    if name.startswith("TIF-4 "):
+        name = name[len("TIF-4 "):].strip()
+    name = _OLO_NAME_ALLOWED.sub("", name)
+    return _re.sub(r"\s+", " ", name).strip()[:100]
+
 
 def load_dynamic_olo_list():
     try:
@@ -237,10 +256,8 @@ def register_unrecognized_olo(olo_name: str):
     if not olo_name:
         return
     
-    clean_name = str(olo_name).upper().strip()
-    if clean_name.startswith("TIF-4 "):
-        clean_name = clean_name.replace("TIF-4 ", "").strip()
-    
+    clean_name = normalize_olo_name(olo_name)
+
     ignored = {"DATA", "SUMMARY TIF 4", "NILAI TAGIHAN", "TOTAL", "SUB TOTAL", "KETERANGAN", "NO", "SID", "NO INTERNET", "NONE", "NAN"}
     if not clean_name or clean_name in ignored or len(clean_name) < 2:
         return
@@ -274,9 +291,17 @@ def register_unrecognized_olo(olo_name: str):
         )
         db.session.add(new_entry)
         db.session.commit()
+        from infrastructure.cache import app_cache
+        for key in ('domain_olos_list', 'olos_list', 'templates_list'):
+            app_cache.delete(key)
         print(f"[Auto-Discovery] Registered new OLO '{clean_name}' into database as PENDING_REVIEW.")
     except Exception as e:
-        pass
+        try:
+            from infrastructure.database import db
+            db.session.rollback()
+        except Exception:
+            pass
+        print(f"[Auto-Discovery] Gagal mendaftarkan OLO '{clean_name}': {e}")
 
 
 # ------------------------------------------------------------------------------

@@ -18,14 +18,14 @@ from domain.constants import (
     KET_TETAP, KET_UPDATE, KET_OTC_DIABAIKAN,
     KET_INDIKASI_CABUT, KET_INDIKASI_HILANG, KET_PASANG_BARU,
 )
-from infrastructure.excel_reader import load_master_xlsx, load_raw, load_alamat_lookup
+from infrastructure.excel_reader import load_master_xlsx, load_raw
 from infrastructure.rolling_writer import (
     build_rolling_olo_sheet,
     build_summary_tif4_sheet,
     build_churn_sheet,
     build_catatan_sheet,
 )
-from infrastructure.doc_generator import generate_all_olo_docs
+from infrastructure.doc_generator import generate_all_olo_docs, BA_TEMPLATES_DIR
 
 def _norm_noint(val) -> str:
     """Normalisasi NO_INTERNET: strip spasi, hapus trailing .0, jadikan string."""
@@ -493,7 +493,7 @@ class ReconciliationService:
     @staticmethod
     def process_reconciliation(raw_path, out_path, history_path=None, period_label="", alamat_lookup_file=None, templates_dir=None, generate_ba=True, adjustment_data=None, adjustment_file=None):
         if templates_dir is None:
-            templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
+            templates_dir = BA_TEMPLATES_DIR
 
         # 1. Master Pool dari SC MAPS Retail Orders API (Primary Master Baseline)
         api_master = {}
@@ -570,8 +570,6 @@ class ReconciliationService:
         files_to_zip = []
         total_hasil = 0
 
-        alamat_map = load_alamat_lookup(alamat_lookup_file)
-        
         for olo_short in sorted(engine_result.keys()):
             olo_data = engine_result.get(olo_short, {})
             existing   = olo_data.get("existing", [])
@@ -674,7 +672,7 @@ class ReconciliationService:
 
 
     @staticmethod
-    def generate_ba_for_report(excel_path, selected_olos=None, period_label="", alamat_lookup_file=None, templates_dir=None, out_dir=None):
+    def generate_ba_for_report(excel_path, selected_olos=None, period_label="", alamat_lookup_file=None, templates_dir=None, out_dir=None, output_basename=None):
         """
         Use case khusus Tahap 2: Pembuatan dokumen Berita Acara (BA) secara mandiri dari file Excel/ZIP existing.
         
@@ -693,16 +691,19 @@ class ReconciliationService:
             alamat_lookup_file (Optional[str]): Path file referensi alamat.
             templates_dir (Optional[str]): Path folder template.
             out_dir (Optional[str]): Path output direktori.
+            output_basename (Optional[str]): Nama dasar sumber (mis. 'Hasil_TIF4_Januari_2026')
+                untuk penamaan ZIP; default diambil dari nama excel_path.
         
         Return:
             str: Path lengkap menuju arsip ZIP yang berisi dokumen BA.
         """
         import tempfile, shutil
-        from domain.constants import OLO_INFO_MAP
+        import openpyxl
+        from domain.constants import load_dynamic_olo_list, get_olo_info
 
         # Siapkan folder default template dan direktori output
         if templates_dir is None:
-            templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
+            templates_dir = BA_TEMPLATES_DIR
         if out_dir is None:
             out_dir = os.path.dirname(excel_path) or "/tmp"
 
@@ -714,29 +715,33 @@ class ReconciliationService:
         target_xlsx = excel_path
         tmp_extract_dir = None
 
-        # Jika file sumber berupa .zip, ekstrak dulu ke folder temporary
-        if excel_path.endswith(".zip") and zipfile.is_zipfile(excel_path):
+        # Jika file sumber berupa .zip, ambil hanya berkas .xlsx pertama (tanpa extractall
+        # agar entri berbahaya seperti '../x' di dalam ZIP tidak ditulis ke luar folder temp)
+        if str(excel_path).lower().endswith(".zip") and zipfile.is_zipfile(excel_path):
             tmp_extract_dir = tempfile.mkdtemp()
             with zipfile.ZipFile(excel_path, "r") as zf:
-                zf.extractall(tmp_extract_dir)
-            for fname in os.listdir(tmp_extract_dir):
-                if fname.endswith(".xlsx") and not fname.startswith("~$"):
-                    target_xlsx = os.path.join(tmp_extract_dir, fname)
-                    break
+                member = next(
+                    (n for n in zf.namelist()
+                     if n.lower().endswith(".xlsx") and not os.path.basename(n).startswith("~$")),
+                    None,
+                )
+                if member is None:
+                    shutil.rmtree(tmp_extract_dir, ignore_errors=True)
+                    raise ValueError("Arsip ZIP tidak berisi file Excel hasil rekonsiliasi.")
+                target_xlsx = os.path.join(tmp_extract_dir, os.path.basename(member))
+                with zf.open(member) as src, open(target_xlsx, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
 
-        # Tentukan engine pembacaan Excel yang efisien
-        eng = "openpyxl" if str(target_xlsx).endswith(".xlsx") else "calamine"
-        xl = pd.ExcelFile(target_xlsx, engine=eng)
-        sheet_names = xl.sheet_names
+        # Buka workbook SEKALI (sebelumnya dibuka ulang untuk setiap OLO)
+        wb_open = openpyxl.load_workbook(target_xlsx, data_only=True, read_only=False)
+        sheet_names = wb_open.sheetnames
 
         # Tentukan daftar mitra yang diproses (semua OLO yang dipilih, baik Kalimantan maupun KTI)
-        from domain.constants import load_dynamic_olo_list
         if not selected_olos:
             target_olos = [o["name"].upper().strip() for o in load_dynamic_olo_list()]
         else:
             target_olos = [o.upper().strip() for o in selected_olos]
 
-        from domain.constants import get_olo_info
         docs_generated = []
         for olo in target_olos:
             matching_sheet = None
@@ -759,9 +764,6 @@ class ReconciliationService:
             
             if matching_sheet:
                 try:
-                    # Buka Excel menggunakan openpyxl untuk membaca data terformat secara presisi
-                    import openpyxl
-                    wb_open = openpyxl.load_workbook(target_xlsx, data_only=True)
                     ws_open = wb_open[matching_sheet]
                     
                     rows = []
@@ -790,7 +792,7 @@ class ReconciliationService:
                                 
                         # Pastikan kolom NO adalah angka
                         try:
-                            no_val = int(float(str(val_a)))
+                            int(float(str(val_a)))
                         except Exception:
                             continue
                             
@@ -812,10 +814,13 @@ class ReconciliationService:
                 except Exception as e:
                     print(f"Gagal generate doc untuk OLO {olo}: {e}")
 
+        wb_open.close()
+
         # Kemas seluruh dokumen yang terbuat ke dalam ZIP (Excel Hasil Olah + Word + PDF)
-        base_name = os.path.splitext(os.path.basename(excel_path))[0]
+        base_name = output_basename or os.path.splitext(os.path.basename(excel_path))[0]
         if base_name and base_name not in ["BA_TIF4_Selected", "Hasil_TIF4_Olah"]:
-            clean_name = base_name.replace("Hasil_TIF4_", "").replace("Hasil_Rekon_TIF4_", "")
+            clean_name = re.sub(r"^(Hasil_TIF4_|Hasil_Rekon_TIF4_|Paket_BA_)+", "", base_name)
+            clean_name = re.sub(r"[^A-Za-z0-9_\-]+", "_", clean_name).strip("_") or "TIF4"
             zip_filename = f"Paket_BA_{clean_name}.zip"
         else:
             zip_filename = "BA_TIF4_Selected.zip"
@@ -825,7 +830,9 @@ class ReconciliationService:
             # 1. Masukkan file Excel Hasil Olah ke dalam ZIP
             if target_xlsx and os.path.exists(target_xlsx):
                 excel_arcname = os.path.basename(target_xlsx)
-                if excel_arcname.startswith("ba_input_") or excel_arcname.startswith("raw_"):
+                if base_name and base_name not in ["BA_TIF4_Selected", "Hasil_TIF4_Olah"] and base_name.startswith("Hasil_"):
+                    excel_arcname = f"{base_name}.xlsx"
+                elif excel_arcname.startswith(("ba_input", "raw_")):
                     excel_arcname = "Hasil_TIF4_Olah.xlsx"
                 zf.write(target_xlsx, excel_arcname)
 
