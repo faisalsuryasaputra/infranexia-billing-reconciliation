@@ -7,23 +7,25 @@ Handles input sanitization, file validation, and audit logging.
 import re
 import os
 import logging
-from datetime import datetime
 
 # Setup security audit logger
 security_logger = logging.getLogger('infranexia.security')
 security_logger.setLevel(logging.INFO)
 
-# File handler for security events
-_log_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
-os.makedirs(_log_dir, exist_ok=True)
-_log_path = os.path.join(_log_dir, 'security_audit.log')
-
-_file_handler = logging.FileHandler(_log_path, encoding='utf-8')
-_file_handler.setFormatter(logging.Formatter(
-    '%(asctime)s | %(levelname)s | %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S'
-))
-security_logger.addHandler(_file_handler)
+# File handler for security events (lokasi bisa diatur lewat SECURITY_LOG_DIR)
+_log_dir = os.environ.get('SECURITY_LOG_DIR') or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
+if not security_logger.handlers:
+    try:
+        os.makedirs(_log_dir, exist_ok=True)
+        _file_handler = logging.FileHandler(os.path.join(_log_dir, 'security_audit.log'), encoding='utf-8')
+    except OSError:
+        _file_handler = logging.StreamHandler()
+    _file_handler.setFormatter(logging.Formatter(
+        '%(asctime)s | %(levelname)s | %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S'
+    ))
+    security_logger.addHandler(_file_handler)
 
 
 def sanitize_input(text):

@@ -1,44 +1,62 @@
 """
 infrastructure/cache.py
-In-memory caching utility for ultra-fast response times on read-heavy endpoints.
-Automatically invalidates when records are added, updated, or deleted.
-"""
+Cache in-memory sederhana (thread-safe) untuk endpoint baca yang sering dipanggil.
 
+Catatan: cache ini per-proses. Jalankan gunicorn dengan 1 worker (banyak thread),
+lihat gunicorn.conf.py; dengan banyak worker, invalidasi di satu worker tidak terlihat
+oleh worker lain.
+"""
+import threading
 import time
-from typing import Any, Optional, Dict
+from typing import Any, Dict, Optional, Tuple
+
 
 class SimpleMemoryCache:
     def __init__(self, default_ttl: float = 30.0):
-        self._cache: Dict[str, Any] = {}
-        self._timestamps: Dict[str, float] = {}
+        self._entries: Dict[str, Tuple[Any, float]] = {}  # key -> (value, expires_at)
         self._default_ttl = default_ttl
+        self._lock = threading.Lock()
 
     def get(self, key: str) -> Optional[Any]:
-        if key in self._cache:
-            if time.time() - self._timestamps[key] < self._default_ttl:
-                return self._cache[key]
-            else:
-                self.delete(key)
-        return None
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None:
+                return None
+            value, expires_at = entry
+            if time.monotonic() >= expires_at:
+                del self._entries[key]
+                return None
+            return value
 
     def set(self, key: str, value: Any, ttl: Optional[float] = None) -> None:
-        self._cache[key] = value
-        self._timestamps[key] = time.time()
-        if ttl is not None:
-            self._default_ttl = ttl
+        """TTL berlaku hanya untuk key ini (tidak mengubah default TTL cache)."""
+        expires_at = time.monotonic() + (self._default_ttl if ttl is None else ttl)
+        with self._lock:
+            self._entries[key] = (value, expires_at)
 
     def delete(self, key: str) -> None:
-        self._cache.pop(key, None)
-        self._timestamps.pop(key, None)
+        with self._lock:
+            self._entries.pop(key, None)
 
     def clear_prefix(self, prefix: str) -> None:
-        keys_to_del = [k for k in self._cache.keys() if k.startswith(prefix)]
-        for k in keys_to_del:
-            self.delete(k)
+        with self._lock:
+            for k in [k for k in self._entries if k.startswith(prefix)]:
+                del self._entries[k]
 
     def clear(self) -> None:
-        self._cache.clear()
-        self._timestamps.clear()
+        with self._lock:
+            self._entries.clear()
+
+    def stats(self) -> dict:
+        with self._lock:
+            return {'entries_count': len(self._entries), 'default_ttl_seconds': self._default_ttl}
+
 
 # Global memory cache instance
 app_cache = SimpleMemoryCache(default_ttl=45.0)
+
+
+def invalidate_report_caches():
+    """Panggil setelah laporan riwayat ditambah/diubah/dihapus."""
+    for key in ('history_list', 'analytics_data'):
+        app_cache.delete(key)

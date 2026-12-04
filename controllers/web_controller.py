@@ -1,172 +1,108 @@
-import tempfile
 import os
-import re
 import shutil
+import tempfile
+
 from flask import Blueprint, request, render_template, send_file, jsonify, current_app
-from flask_login import login_required
+
+from domain.period import parse_period, report_filename
+from infrastructure.cache import invalidate_report_caches
+from infrastructure.report_storage import save_report, find_previous_report
+from infrastructure.security import validate_file_type, log_security_event, safe_error_response
 from service import ReconciliationService
-from infrastructure.models import HistoryReport
-from infrastructure.database import db
 
 web_bp = Blueprint('web', __name__)
 
+EXCEL_EXTENSIONS = ('.xlsx', '.xls')
+
+
+def _is_valid_excel(file_storage) -> bool:
+    """Cek ekstensi + magic bytes (OOXML 'PK' atau OLE2 .xls)."""
+    name = (file_storage.filename or '').lower()
+    if not name.endswith(EXCEL_EXTENSIONS):
+        return False
+    head = file_storage.stream.read(8)
+    file_storage.stream.seek(0)
+    return validate_file_type(head, 'xlsx') or validate_file_type(head, 'xls')
+
+
 @web_bp.route('/')
 def index():
-    """
-    Rute Halaman Utama (Beranda).
-    Menampilkan antarmuka web modern (Enterprise Design System Telkom Infranexia).
-    """
+    """Halaman utama (SPA dashboard)."""
     return render_template('index.html')
+
 
 @web_bp.route('/favicon.ico')
 def favicon():
     return send_file(os.path.join(current_app.static_folder, 'images', 'favicon.ico'), mimetype='image/x-icon')
 
+
 @web_bp.route('/upload', methods=['POST'])
 def upload_file():
     """
-    API Endpoint: Menangani pengunggahan satu atau banyak file Excel raw tagihan OLO (Multi-File Upload)
-    dan memproses rekonsiliasi secara cepat (tanpa generate Word/PDF Berita Acara) agar responsif.
+    Unggah satu/banyak file Excel mentah tagihan OLO, jalankan rekonsiliasi cepat
+    (tanpa generate BA Word/PDF), lalu simpan hasilnya ke riwayat.
     """
-    uploaded_files = request.files.getlist('files[]') or request.files.getlist('file')
-    if not uploaded_files or (len(uploaded_files) == 1 and uploaded_files[0].filename == ''):
-        if 'file' in request.files and request.files['file'].filename != '':
-            uploaded_files = [request.files['file']]
-        else:
-            return jsonify({'error': 'Tidak ada file yang dipilih.'}), 400
+    uploaded_files = [f for f in request.files.getlist('files[]') if f and f.filename]
+    if not uploaded_files and request.files.get('file') and request.files['file'].filename:
+        uploaded_files = [request.files['file']]
+    if not uploaded_files:
+        return jsonify({'error': 'Tidak ada file yang dipilih.'}), 400
 
     for f in uploaded_files:
-        if not f.filename or not f.filename.endswith(('.xlsx', '.xls')):
-            return jsonify({'error': 'Tipe file tidak valid. Silakan unggah file Excel (.xlsx atau .xls).'}), 400
-        
-    temp_inputs = []
-    temp_output = None
+        if not _is_valid_excel(f):
+            log_security_event('INVALID_FILE', f'Invalid upload: {f.filename}', request)
+            return jsonify({'error': f'File "{f.filename}" bukan Excel yang valid (.xlsx atau .xls).'}), 400
+
+    adj_file = request.files.get('adjustment_file')
+    if adj_file and adj_file.filename and not _is_valid_excel(adj_file):
+        return jsonify({'error': 'File adjustment harus berupa Excel (.xlsx atau .xls).'}), 400
+
+    work_dir = tempfile.mkdtemp(prefix="rekon_")
     try:
-        temp_dir = tempfile.gettempdir()
-        temp_output = os.path.join(temp_dir, next(tempfile._get_candidate_names()) + ".xlsx")
-        
-        orig_name = ""
-        for idx, file in enumerate(uploaded_files):
-            if not orig_name:
-                orig_name = file.filename
-            ext = os.path.splitext(file.filename)[1] or ".xlsx"
-            tp = os.path.join(temp_dir, f"raw_{idx}_{next(tempfile._get_candidate_names())}{ext}")
-            file.save(tp)
-            temp_inputs.append(tp)
-        
-        match = re.search(r'(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4}', orig_name, re.IGNORECASE)
-        
-        out_filename = "Hasil_TIF4_Olah.xlsx"
-        history_path = None
-        period_label = ""
-        
-        if match:
-            period_part = match.group(0)
-            parts = period_part.split()
-            parts[0] = parts[0].capitalize()
-            period_part = "_".join(parts)
-            out_filename = f"Hasil_TIF4_{period_part}.xlsx"
-            
-            months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
-            curr_month_str = parts[0]
-            curr_year = int(parts[1])
-            try:
-                curr_month_idx = months.index(curr_month_str)
-                if curr_month_idx == 0:
-                    prev_month_str = "Desember"
-                    prev_year = curr_year - 1
-                else:
-                    prev_month_str = months[curr_month_idx - 1]
-                    prev_year = curr_year
-                
-                expected_history_file = f"Hasil_TIF4_{prev_month_str}_{prev_year}.xlsx"
-                expected_history_zip = f"Hasil_TIF4_{prev_month_str}_{prev_year}.zip"
-                cand1 = os.path.join(current_app.static_folder, 'history', expected_history_file)
-                cand2 = os.path.join(current_app.static_folder, 'history', expected_history_zip)
-                if os.path.exists(cand1):
-                    history_path = cand1
-                elif os.path.exists(cand2):
-                    history_path = cand2
-                    
-                if curr_month_idx == 11:
-                    bill_month_str = "Januari"
-                    bill_year = curr_year + 1
-                else:
-                    bill_month_str = months[curr_month_idx + 1]
-                    bill_year = curr_year
-                    
-                period_label = f"PERIODE PENAGIHAN {bill_month_str.upper()} {bill_year} USAGE {curr_month_str.upper()} {curr_year}"
-            except ValueError:
-                pass
+        temp_inputs = []
+        for idx, f in enumerate(uploaded_files):
+            ext = os.path.splitext(f.filename)[1].lower() or ".xlsx"
+            path = os.path.join(work_dir, f"raw_{idx}{ext}")
+            f.save(path)
+            temp_inputs.append(path)
 
-        # Cek apakah ada data adjustment manual atau file adjustment Excel
-        adjustment_data_json = request.form.get('adjustment_data')
         temp_adj_file = None
-        if 'adjustment_file' in request.files and request.files['adjustment_file'].filename != '':
-            adj_f = request.files['adjustment_file']
-            if adj_f.filename.endswith(('.xlsx', '.xls')):
-                temp_adj_file = os.path.join(temp_dir, f"adj_{next(tempfile._get_candidate_names())}.xlsx")
-                adj_f.save(temp_adj_file)
+        if adj_file and adj_file.filename:
+            temp_adj_file = os.path.join(work_dir, "adjustment" + os.path.splitext(adj_file.filename)[1].lower())
+            adj_file.save(temp_adj_file)
 
-        # Proses rekonsiliasi Excel cepat tanpa generate BA Word/PDF (generate_ba=False)
+        # Periode diambil dari nama file pertama yang memuat "<Bulan> <Tahun>"
+        period = next((p for p in (parse_period(f.filename) for f in uploaded_files) if p), None)
+        out_filename = report_filename(period)
+        period_label = period.billing_label if period else ""
+        history_path = find_previous_report(period)
+
+        temp_output = os.path.join(work_dir, out_filename)
         summary = ReconciliationService.process_reconciliation(
-            temp_inputs, 
-            temp_output, 
-            history_path=history_path, 
-            period_label=period_label, 
+            temp_inputs,
+            temp_output,
+            history_path=history_path,
+            period_label=period_label,
             generate_ba=False,
-            adjustment_data=adjustment_data_json,
-            adjustment_file=temp_adj_file
+            adjustment_data=request.form.get('adjustment_data'),
+            adjustment_file=temp_adj_file,
         )
-            
-        history_dir = os.path.join(current_app.static_folder, 'history')
-        if not os.path.exists(history_dir):
-            os.makedirs(history_dir)
-        dest_path = os.path.join(history_dir, out_filename)
-        
-        if os.path.exists(temp_output):
-            shutil.copy(temp_output, dest_path)
-        
-        existing = HistoryReport.query.filter_by(filename=out_filename).first()
-        file_size = os.path.getsize(dest_path) if os.path.exists(dest_path) else 0
-        if existing:
-            existing.period_label = period_label
-            existing.size_bytes = file_size
-            existing.summary_data = summary
-        else:
-            report = HistoryReport(
-                filename=out_filename,
-                period_label=period_label,
-                file_type='xlsx',
-                size_bytes=file_size,
-                summary_data=summary
-            )
-            db.session.add(report)
-        db.session.commit()
-        
-        for tp in temp_inputs:
-            if os.path.exists(tp):
-                try: os.remove(tp)
-                except: pass
-        if os.path.exists(temp_output):
-            try: os.remove(temp_output)
-            except: pass
+
+        if not os.path.exists(temp_output):
+            raise RuntimeError("Proses rekonsiliasi tidak menghasilkan file output.")
+        save_report(temp_output, out_filename, period_label=period_label, summary=summary)
+        invalidate_report_caches()
 
         return jsonify({
             'success': True,
             'download_url': f'/api/download/{out_filename}',
             'filename': out_filename,
-            'summary': summary
+            'period_detected': bool(period),
+            'used_previous_month': bool(history_path),
+            'summary': summary,
         })
-        
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        for tp in temp_inputs:
-            if os.path.exists(tp):
-                try: os.remove(tp)
-                except: pass
-        if temp_output and os.path.exists(temp_output):
-            try: os.remove(temp_output)
-            except: pass
-        return jsonify({'error': f"Gagal memproses file: {str(e)}"}), 500
+        msg = safe_error_response(e, 'Gagal memproses file. Pastikan format Excel sesuai template data mentah.')
+        return jsonify({'error': msg}), 500
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)

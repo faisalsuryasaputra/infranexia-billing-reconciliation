@@ -6,9 +6,14 @@ import datetime as dt
 import pandas as pd
 from docxtpl import DocxTemplate
 
-from domain.constants import get_olo_info
+from domain.constants import get_olo_info, DEFAULT_PIHAK1
+from .pdf import convert_docx_to_pdf  # noqa: F401  (re-export untuk kompatibilitas)
 from .excel_reader import load_alamat_lookup
 from .excel_writer import build_detail_row
+
+# Template Word Berita Acara (bukan template Jinja) — terpisah dari folder templates/.
+BA_TEMPLATES_DIR = os.environ.get("BA_TEMPLATES_DIR") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ba_templates")
 
 
 def number_to_words(n):
@@ -95,9 +100,9 @@ def replace_dates_in_doc(doc, period_label):
     def process_paragraphs(paragraphs):
         for p in paragraphs:
             full_text = p.text
+            orig_name = p.runs[0].font.name if p.runs else None
+            orig_size = p.runs[0].font.size if p.runs else None
             if regex_hari.search(full_text):
-                orig_name = p.runs[0].font.name if p.runs else None
-                orig_size = p.runs[0].font.size if p.runs else None
                 p.clear()
 
                 def add_run(text, bold=False, italic=False):
@@ -118,8 +123,6 @@ def replace_dates_in_doc(doc, period_label):
                 add_run(f"({date_formatted}) ", bold=True, italic=False)
                 add_run("telah dilaksanakan penandatanganan Berita Acara Siap Rekonsiliasi antara pihak-pihak :")
             if regex_periode.search(full_text):
-                orig_name = p.runs[0].font.name if p.runs else None
-                orig_size = p.runs[0].font.size if p.runs else None
                 p.clear()
                 r = p.add_run(period_label)
                 r.bold = True
@@ -140,57 +143,9 @@ def replace_dates_in_doc(doc, period_label):
                 process_paragraphs(cell.paragraphs)
 
 
-def convert_docx_to_pdf(docx_path, out_dir):
-    """
-    Mengonversi dokumen Word (.docx) menjadi berkas PDF berkualitas tinggi
-    menggunakan aplikasi LibreOffice secara headless (tanpa GUI via command line).
-    
-    Cara Kerja (Junior Programmer Note):
-    - Menggunakan profil user sementara di /tmp/ agar LibreOffice dapat dijalankan pararel
-      tanpa konflik lock file profil pengguna macOS.
-    
-    Parameter:
-        docx_path (str): Path file Word.
-        out_dir (str): Path folder output PDF.
-    
-    Return:
-        Optional[str]: Path file PDF jika berhasil, atau None jika gagal.
-    """
-    import subprocess
-    import uuid
-    import shutil
-    pdf_path = docx_path.replace(".docx", ".pdf")
-    try:
-        unique_id = str(uuid.uuid4())
-        profile_path = f"/tmp/LibreOffice_Profile_{unique_id}"
-        profile_dir = f"file://{profile_path}"
-        subprocess.run([
-            "/Applications/LibreOffice.app/Contents/MacOS/soffice",
-            f"-env:UserInstallation={profile_dir}",
-            "--headless",
-            "--convert-to", "pdf",
-            docx_path,
-            "--outdir", out_dir
-        ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        try:
-            shutil.rmtree(profile_path, ignore_errors=True)
-        except Exception:
-            pass
-        if os.path.exists(pdf_path):
-            return pdf_path
-    except Exception as e:
-        print(f"PDF conversion failed: {e}")
-    return None
-
-
 def load_pihak1_config():
     """Membaca konfigurasi Pejabat Pihak 1 (Telkom) dari Database SQLite."""
-    defaults = {
-        "nama": "Affandhi Arief",
-        "jabatan": "Manager Sales Support & Commercial Kalimantan",
-        "perusahaan": "PT TELKOM INFRASTRUKTUR INDONESIA",
-        "alamat": "Jl. MT Haryono No.169 Balikpapan"
-    }
+    defaults = dict(DEFAULT_PIHAK1)
     try:
         from infrastructure.models import Pihak1Config
         config = Pihak1Config.query.first()
@@ -243,7 +198,7 @@ def generate_all_olo_docs(df, period_label, output_dir, templates_dir, alamat_lo
             
             if not tpl_record:
                 tpl_record = BaTemplate.query.filter_by(is_master=True).first()
-        except Exception as e_db:
+        except Exception:
             tpl_record = None
 
         doc = None

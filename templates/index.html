@@ -4,11 +4,12 @@
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta name="csrf-token" content="{{ csrf_token() }}"/>
 <title>Infranexia - Executive Revenue Intelligence Dashboard</title>
 
     <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico', v='2') }}" type="image/x-icon">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='134.0') }}">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='137.2') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
 <!-- Material Symbols -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
@@ -16,7 +17,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Outfit:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script id="tailwind-config">
@@ -263,9 +264,47 @@
             margin-left: 68px !important;
             width: calc(100% - 68px) !important;
         }
+        /* ---- Mobile (HP) ---- */
         @media (max-width: 767px) {
-            #infra-sidebar { display: none !important; }
-            #infra-main { margin-left: 0 !important; width: 100% !important; }
+            /* Sidebar jadi laci yang dibuka dari tombol menu */
+            #infra-sidebar, #infra-sidebar.collapsed {
+                width: 248px; transform: translateX(-100%);
+                transition: transform 0.22s ease; box-shadow: none;
+            }
+            body.nav-open #infra-sidebar { transform: none; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25); }
+            body.nav-open::after { content: ""; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); z-index: 45; }
+            #infra-sidebar.collapsed .sidebar-label,
+            #infra-sidebar.collapsed .sidebar-logo { display: revert; }
+            #infra-sidebar.collapsed .sidebar-logo-collapsed { display: none; }
+            #infra-sidebar.collapsed nav ul li a, #infra-sidebar.collapsed .sidebar-logout-link { justify-content: flex-start; padding-left: 0.75rem; padding-right: 0.75rem; }
+            #infra-main, #infra-main.sidebar-collapsed { margin-left: 0 !important; width: 100% !important; }
+
+            /* Topbar ringkas: judul satu baris */
+            header.sticky { padding-left: 16px; padding-right: 12px; gap: 8px; }
+            header.sticky > div:first-child { min-width: 0; gap: 10px; }
+            #topbar-title-wrap { min-width: 0; }
+            #topbar-page-title { font-size: 16px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            header.sticky > div:last-child { gap: 0; flex-shrink: 0; }
+            header.sticky > div:last-child button { padding: 6px; }
+
+            /* Jarak konten & kartu */
+            .p-gutter { padding: 16px !important; }
+            .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 16px !important; }
+            .rounded-\[24px\] { border-radius: 18px !important; }
+            .p-6, .p-8 { padding: 18px !important; }
+            #view-dashboard h1 { font-size: 1.35rem; line-height: 1.3; }
+
+            /* Filter dashboard: label di atas, select selebar layar */
+            #view-dashboard select { width: 100%; min-width: 0 !important; }
+            #view-dashboard .flex-wrap > .flex.items-center.gap-2 { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 6px; }
+
+            /* Tabel lebar tetap bisa digeser ke samping */
+            .table-container, .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+            .h-\[580px\] { height: auto !important; max-height: 640px; }
+
+            /* Modal & dialog muat di layar */
+            .swal2-popup { width: calc(100vw - 24px) !important; max-width: 100% !important; }
+            footer { padding-left: 16px; padding-right: 16px; }
         }
         /* toggle button */
         #sidebar-toggle-btn {
@@ -325,7 +364,7 @@
 <header class="h-16 flex justify-between items-center px-gutter w-full bg-surface z-40 sticky top-0 border-b border-transparent shadow-sm">
 <div class="flex items-center gap-4">
 <!-- Sidebar toggle (visible on md+) -->
-<button id="sidebar-toggle-btn" title="Toggle Sidebar">
+<button id="sidebar-toggle-btn" title="Toggle Sidebar" aria-label="Menu" aria-controls="infra-sidebar">
   <span class="material-symbols-outlined" style="font-size:20px">menu</span>
 </button>
 <div id="topbar-title-wrap">
@@ -384,7 +423,7 @@
     
         <div class="md:col-span-12 bg-[#2563eb] rounded-[24px] p-8 text-white card-shadow flex flex-col justify-between relative overflow-hidden">
             <!-- Background effect logo right aligned -->
-            <img src="{{ url_for('static', filename='images/logotif4.svg') }}" class="absolute right-0 top-1/2 -translate-y-1/2 h-16 md:h-32 opacity-75 pointer-events-none z-0 pr-8" alt="">
+            <img src="{{ url_for('static', filename='images/logotif4.svg') }}" class="hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-16 md:h-32 opacity-75 pointer-events-none z-0 pr-8" alt="">
             
             <div class="relative z-10">
                 <h1 class="font-display-lg text-2xl md:text-3xl font-bold mb-2 text-white tracking-tight">Platform Analitik Rekonsiliasi & Transisi LCO Terpadu</h1>
@@ -571,14 +610,14 @@
         </div>
 
         <div class="lg:col-span-8 bg-surface-container-lowest rounded-[24px] p-6 card-shadow flex flex-col h-[580px]">
-            <div class="flex justify-between items-center mb-4 flex-shrink-0">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 flex-shrink-0">
                 <div>
                     <h3 class="font-title-md text-base text-on-surface font-semibold">Leaderboard Pendapatan OLO</h3>
                     <p class="text-xs text-on-surface-variant">Rincian pendapatan masing-masing area per OLO</p>
                 </div>
-                <div class="relative flex items-center">
+                <div class="relative flex items-center w-full sm:w-auto">
                     <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">search</span>
-                    <input type="text" id="search-leaderboard" placeholder="Cari Nama OLO..." class="bg-surface-container-lowest border border-surface-container rounded-lg text-xs focus:outline-none focus:border-[#2563eb] transition-colors py-1.5 pl-8 pr-3">
+                    <input type="text" id="search-leaderboard" placeholder="Cari Nama OLO..." class="w-full sm:w-auto bg-surface-container-lowest border border-surface-container rounded-lg text-xs focus:outline-none focus:border-[#2563eb] transition-colors py-1.5 pl-8 pr-3">
                 </div>
             </div>
             <div class="table-container overflow-x-auto overflow-y-auto custom-scroll-container w-full flex-1 rounded-xl border border-surface-container/60">
@@ -620,7 +659,7 @@
                         <div id="dz-default" class="py-3">
                             <span class="material-symbols-outlined text-[#2563eb] mb-2 text-4xl">cloud_upload</span>
                             <div class="text-sm text-on-surface font-semibold">Pilih atau Tarik File Excel ke Sini</div>
-                            <p class="text-xs text-on-surface-variant mt-1">Mendukung format .xlsx dan .xls (Maks. 16MB)</p>
+                            <p class="text-xs text-on-surface-variant mt-1">Mendukung format .xlsx dan .xls (Maks. 64MB)</p>
                             <span class="inline-block mt-3 px-3 py-1 bg-surface-container-lowest border border-surface-container rounded-lg text-xs font-medium text-on-surface shadow-sm">Browse File</span>
                             <input type="file" id="file-input" class="hidden" accept=".xlsx, .xls" multiple>
                         </div>
@@ -1778,6 +1817,6 @@
 </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="{{ url_for('static', filename='js/main.js', v='134.0') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js', v='137.2') }}"></script>
 </body>
 </html>

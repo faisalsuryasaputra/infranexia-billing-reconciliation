@@ -9,21 +9,44 @@
 # ==============================================================================
 
 import logging
-import requests
-import urllib3
+import os
+import time
+import threading
 
-# Nonaktifkan peringatan SSL insecure jika menggunakan self-signed cert
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+import requests
 
 logger = logging.getLogger(__name__)
 
-SCMAPS_API_KEY = "admin_sc_tif_2026"
-BASE_URL = "https://scmaps.myinfranexia.id/api/v1/orders"
+# Konfigurasi dari environment (jangan simpan API key di source code)
+BASE_URL = os.environ.get("SCMAPS_BASE_URL", "https://scmaps.myinfranexia.id/api/v1/orders").rstrip("/")
+SCMAPS_ENABLED = os.environ.get("SCMAPS_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
+SCMAPS_VERIFY_SSL = os.environ.get("SCMAPS_VERIFY_SSL", "1").strip().lower() not in ("0", "false", "no", "off")
+SCMAPS_TIMEOUT = float(os.environ.get("SCMAPS_TIMEOUT", "10"))
+SCMAPS_CACHE_TTL = float(os.environ.get("SCMAPS_CACHE_TTL", "300"))
+
+if not SCMAPS_VERIFY_SSL:
+    import urllib3
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+_cache_lock = threading.Lock()
+_cache = {}  # endpoint -> (fetched_at, items)
+
+
+def _api_key():
+    return os.environ.get("SCMAPS_API_KEY", "").strip()
+
 
 class SCMapsAPIService:
     """
     Service client untuk mengonsumsi API Retail Orders dari SC MAPS Infranexia.
+    Hasil tiap endpoint di-cache SCMAPS_CACHE_TTL detik (default 5 menit) sehingga satu proses
+    rekonsiliasi hanya memanggil API sekali per endpoint, dan kegagalan juga di-cache singkat
+    agar upload tidak tertahan berulang kali oleh timeout.
     """
+
+    @staticmethod
+    def is_configured() -> bool:
+        return SCMAPS_ENABLED and bool(_api_key())
 
     @staticmethod
     def _parse_api_response(resp) -> list:
@@ -37,55 +60,50 @@ class SCMapsAPIService:
         return []
 
     @staticmethod
-    def fetch_activations(api_key=SCMAPS_API_KEY) -> list:
-        """
-        Mengambil daftar order aktivasi (Pasang Baru) dari API SC MAPS.
-        """
-        url = f"{BASE_URL}/activations?api_key={api_key}"
-        headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
+    def _fetch(endpoint: str) -> list:
+        if not SCMapsAPIService.is_configured():
+            return []
+        now = time.monotonic()
+        with _cache_lock:
+            hit = _cache.get(endpoint)
+            if hit and now - hit[0] < SCMAPS_CACHE_TTL:
+                return hit[1]
+        items = []
         try:
-            resp = requests.get(url, headers=headers, timeout=15, verify=False)
+            resp = requests.get(
+                f"{BASE_URL}/{endpoint}",
+                params={"api_key": _api_key()},
+                timeout=SCMAPS_TIMEOUT,
+                verify=SCMAPS_VERIFY_SSL,
+            )
             items = SCMapsAPIService._parse_api_response(resp)
-            if items:
-                return items
-            logger.warning(f"[SCMAPS API] Activations empty or status code: {resp.status_code}")
-        except Exception as e:
-            logger.error(f"[SCMAPS API] Gagal mengambil data Activations: {e}")
-        return []
+            if not items:
+                logger.warning("[SCMAPS API] %s kosong atau status %s", endpoint, resp.status_code)
+        except (requests.RequestException, ValueError) as e:
+            logger.error("[SCMAPS API] Gagal mengambil %s: %s", endpoint, e)
+        with _cache_lock:
+            _cache[endpoint] = (time.monotonic(), items)
+        return items
 
     @staticmethod
-    def fetch_modifications(api_key=SCMAPS_API_KEY) -> list:
-        """
-        Mengambil daftar order modifikasi (Upgrade/Downgrade) dari API SC MAPS.
-        """
-        url = f"{BASE_URL}/modifications?api_key={api_key}"
-        headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
-        try:
-            resp = requests.get(url, headers=headers, timeout=15, verify=False)
-            items = SCMapsAPIService._parse_api_response(resp)
-            if items:
-                return items
-            logger.warning(f"[SCMAPS API] Modifications empty or status code: {resp.status_code}")
-        except Exception as e:
-            logger.error(f"[SCMAPS API] Gagal mengambil data Modifications: {e}")
-        return []
+    def clear_cache():
+        with _cache_lock:
+            _cache.clear()
 
     @staticmethod
-    def fetch_deactivations(api_key=SCMAPS_API_KEY) -> list:
-        """
-        Mengambil daftar order deaktivasi (Cabut/Churn) dari API SC MAPS.
-        """
-        url = f"{BASE_URL}/deactivations?api_key={api_key}"
-        headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
-        try:
-            resp = requests.get(url, headers=headers, timeout=15, verify=False)
-            items = SCMapsAPIService._parse_api_response(resp)
-            if items:
-                return items
-            logger.warning(f"[SCMAPS API] Deactivations empty or status code: {resp.status_code}")
-        except Exception as e:
-            logger.error(f"[SCMAPS API] Gagal mengambil data Deactivations: {e}")
-        return []
+    def fetch_activations() -> list:
+        """Daftar order aktivasi (Pasang Baru)."""
+        return SCMapsAPIService._fetch("activations")
+
+    @staticmethod
+    def fetch_modifications() -> list:
+        """Daftar order modifikasi (Upgrade/Downgrade)."""
+        return SCMapsAPIService._fetch("modifications")
+
+    @staticmethod
+    def fetch_deactivations() -> list:
+        """Daftar order deaktivasi (Cabut/Churn)."""
+        return SCMapsAPIService._fetch("deactivations")
 
 
     @staticmethod
@@ -134,6 +152,7 @@ class SCMapsAPIService:
                 deactivations_map[inet_id] = rec
 
         is_connected = bool(activations_raw or modifications_raw or deactivations_raw)
+        configured = SCMapsAPIService.is_configured()
 
         return {
             "activations": activations_map,
@@ -143,7 +162,8 @@ class SCMapsAPIService:
                 "total_activations": len(activations_map),
                 "total_modifications": len(modifications_map),
                 "total_deactivations": len(deactivations_map),
-                "is_connected": is_connected
+                "is_connected": is_connected,
+                "is_configured": configured
             }
         }
 

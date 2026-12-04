@@ -99,51 +99,51 @@ Berikut adalah tanggung jawab teknis dari setiap berkas di dalam repositori:
 
 ### 3.1 Entry Point & Konfigurasi Aplikasi
 
-* [**`app.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/app.py):
+* [**`app.py`**](../app.py):
   * Titik masuk utama aplikasi (*Application Factory*).
   * Inisialisasi Flask, konfigurasi sesi, integrasi `CSRFProtect`, `Limiter`, dan `LoginManager`.
   * Koneksi ke PostgreSQL Supabase Cloud dengan *auto-sync sequence ID*.
   * Pendaftaran seluruh Blueprint (`web_bp`, `api_bp`, `auth_bp`).
-* [**`.env.example`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/.env.example):
+* [**`.env.example`**](../.env.example):
   * Template variabel lingkungan (koneksi database `DATABASE_URL`, `SECRET_KEY`, port server, dan mode debug).
 
 ---
 
 ### 3.2 Layer 1: Presentation & Controllers (`controllers/`)
 
-* [**`controllers/web_controller.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/controllers/web_controller.py):
+* [**`controllers/web_controller.py`**](../controllers/web_controller.py):
   * Menangani rute antarmuka pengguna: halaman utama dashboard (`/`), halaman pengolahan sheet, template BA, kelola OLO, dan history laporan.
   * Menangani form upload berkas Excel mentah, form data adjustment, dan pemrosesan rekonsiliasi.
-* [**`controllers/api_controller.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/controllers/api_controller.py):
+* [**`controllers/api_controller.py`**](../controllers/api_controller.py):
   * Menyediakan endpoint RESTful JSON: `/api/v1/analytics/summary`, `/api/v1/olos`, `/api/adjustment/template`, `/api/health`.
   * Menyediakan dokumentasi interaktif **Swagger UI** (`/api/docs`) dan spesifikasi **OpenAPI 3.0** (`/api/openapi.json`).
-* [**`controllers/auth_controller.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/controllers/auth_controller.py):
+* [**`controllers/auth_controller.py`**](../controllers/auth_controller.py):
   * Menangani alur login, logout, proteksi brute-force, dan manajemen sesi pengguna.
 
 ---
 
 ### 3.3 Layer 2: Business Logic & Use Cases (`service/`)
 
-* [**`service/reconciliation.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/service/reconciliation.py):
+* [**`service/reconciliation.py`**](../service/reconciliation.py):
   * **Jantung Pemrosesan Utama**: Melakukan normalisasi kolom, pembersihan duplikasi log, penentuan area nasional, dan pembagian ke dalam 4 tabel:
     * **Tabel A**: Layanan Existing (OTC Rp 0, MRC flat 1 bulan).
     * **Tabel B**: Pasang Baru AO (OTC full, MRC prorata tanggal pasang).
     * **Tabel C**: Rapel & Penyesuaian Tarif Amandemen PKS.
     * **Sheet Churn**: Pelanggan Cabut/Deaktivasi resmi.
     * **Sheet Summary**: Rekapitulasi matematis total tagihan seluruh OLO.
-* [**`service/analytics_service.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/service/analytics_service.py):
+* [**`service/analytics_service.py`**](../service/analytics_service.py):
   * Menghitung metrik kartu KPI (Total Pendapatan, Pertumbuhan MoM, Total SID, Efisiensi Deduplikasi).
   * Menghasilkan data grafik Tren Bulanan, Komparasi 6 Wilayah Nasional, dan Leaderboard OLO.
-* [**`service/history_service.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/service/history_service.py):
+* [**`service/history_service.py`**](../service/history_service.py):
   * Mengelola penyimpanan dan pembacaan arsip biner (*Cloud BLOB*) file `.xlsx` dan paket Word `.zip` di database PostgreSQL.
-* [**`service/scmaps_api_service.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/service/scmaps_api_service.py):
+* [**`service/scmaps_api_service.py`**](../service/scmaps_api_service.py):
   * Klien integrasi API ke sistem hulu SC MAPS Telkom Infra untuk memverifikasi status provisioning fisik SID.
 
 ---
 
 ### 3.4 Layer 3: Core Domain & Constants (`domain/`)
 
-* [**`domain/constants.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/domain/constants.py):
+* [**`domain/constants.py`**](../domain/constants.py):
   * **Parser Kode Area Nasional (`parse_national_area`)**: Mesin pendeteksi 2-digit dari kode JMS (`TIFYYYYMM[11..17]...`) dan awalan No Internet:
     * `11` $\rightarrow$ Area 1 Sumatra
     * `12` & `13` $\rightarrow$ Area 2 Jakarta Jabar Banten
@@ -152,61 +152,61 @@ Berikut adalah tanggung jawab teknis dari setiap berkas di dalam repositori:
     * `16` $\rightarrow$ Area 4 Kalimantan
     * `17` $\rightarrow$ Area 4 KTI
   * Format styling Excel: Warna header, font korporat, border tipis, format mata uang rupiah.
-* [**`domain/master_schema.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/domain/master_schema.py):
+* [**`domain/master_schema.py`**](../domain/master_schema.py):
   * Skema pemetaan kolom mentah bervariasi (*fuzzy column aliases*) menjadi format kolom baku internal.
-* [**`domain/models.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/domain/models.py):
+* [**`domain/models.py`**](../domain/models.py):
   * Objek dataclass entitas domain: `OLOInfo`, `OLOSummary`, `MutationType`.
 
 ---
 
 ### 3.5 Layer 4: Infrastructure, Database & IO (`infrastructure/`)
 
-* [**`infrastructure/database.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/infrastructure/database.py):
+* [**`infrastructure/database.py`**](../infrastructure/database.py):
   * Konfigurasi koneksi SQLAlchemy ke PostgreSQL Supabase Cloud dengan *pool recycle* dan pencegahan *stale connection*.
-* [**`infrastructure/models.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/infrastructure/models.py):
+* [**`infrastructure/models.py`**](../infrastructure/models.py):
   * Definisi ORM tabel basis data: `User`, `MasterOlo`, dan `HistoryReport`.
-* [**`infrastructure/cache.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/infrastructure/cache.py):
+* [**`infrastructure/cache.py`**](../infrastructure/cache.py):
   * In-Memory Fast Cache Engine dengan dukungan TTL (*Time-To-Live*) dan *prefix invalidation* untuk respon sub-detik (< 450 ms).
-* [**`infrastructure/excel_reader.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/infrastructure/excel_reader.py):
+* [**`infrastructure/excel_reader.py`**](../infrastructure/excel_reader.py):
   * Mesin pembaca file Excel mentah berbasis **Calamine Engine** untuk performa ekstraksi super cepat.
-* [**`infrastructure/rolling_writer.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/infrastructure/rolling_writer.py):
+* [**`infrastructure/rolling_writer.py`**](../infrastructure/rolling_writer.py):
   * Pembangun struktur sheet per-OLO yang menyusun Tabel A, Tabel B, Tabel C, Sheet Churn, dan Sheet Summary secara otomatis.
-* [**`infrastructure/doc_generator.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/infrastructure/doc_generator.py):
+* [**`infrastructure/doc_generator.py`**](../infrastructure/doc_generator.py):
   * Generator dokumen Word Berita Acara (`.docx`) menggunakan template Jinja2 `docxtpl`.
 
 ---
 
 ### 3.6 Master Data & Konfigurasi (`data/`)
 
-* [**`data/olo_master.json`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/data/olo_master.json):
+* [**`data/olo_master.json`**](../data/olo_master.json):
   * Direktori 150 Mitra OLO seluruh Indonesia dengan status `VERIFIED` dan pemetaan 6 Area Nasional.
-* [**`data/pihak1_config.json`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/data/pihak1_config.json):
+* [**`data/pihak1_config.json`**](../data/pihak1_config.json):
   * Konfigurasi profil resmi pejabat penandatangan internal PT Telkom Infrastruktur Indonesia.
-* [**`data/pihak2_defaults.json`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/data/pihak2_defaults.json):
+* [**`data/pihak2_defaults.json`**](../data/pihak2_defaults.json):
   * Data default penanggung jawab (Direktur/PIC), alamat operasional, dan nomor kontrak PKS masing-masing mitra OLO.
 
 ---
 
 ### 3.7 Template & Antarmuka (`templates/` & `static/`)
 
-* [**`templates/index.html`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/templates/index.html):
+* [**`templates/index.html`**](../templates/index.html):
   * Single Page Application (SPA) dashboard utama dengan Glassmorphism dan responsive Tailwind CSS.
-* [**`templates/login.html`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/templates/login.html):
+* [**`templates/login.html`**](../templates/login.html):
   * Halaman login aman dengan proteksi CSRF token.
-* [**`templates/*.docx`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/templates):
+* [**`ba_templates/*.docx`**](../ba_templates):
   * Master berkas template dokumen Berita Acara resmi PT Telkom Infrastruktur Indonesia.
-* [**`static/js/main.js`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/static/js/main.js):
+* [**`static/js/main.js`**](../static/js/main.js):
   * Logika interaktif frontend (Chart.js rendering, drag-and-drop uploader, dynamic modals, auto-resize charts).
-* [**`static/css/style.css`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/static/css/style.css):
+* [**`static/css/style.css`**](../static/css/style.css):
   * Standar desain korporat Telkom Infra (Crimson Red, Slate Dark, Glassmorphism, Material Design).
 
 ---
 
 ### 3.8 Automated Test Suite (`tests/`)
 
-* [**`tests/test_api.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/tests/test_api.py): 9 Unit test untuk endpoint REST API, Swagger UI, OpenAPI spec, download template adjustment, dan autentikasi.
-* [**`tests/test_security.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/tests/test_security.py): 5 Unit test keamanan (sanitasi XSS, validasi Magic Bytes berkas upload, error handling).
-* [**`tests/test_cache.py`**](file:///Users/faisalsuryasaputra/Desktop/MAGANG-TELKOM-INFRANEXIA/WEB%20GENERATE/tests/test_cache.py): 4 Unit test mesin cache (TTL expiry, miss/hit, cache eviction).
+* [**`tests/test_api.py`**](../tests/test_api.py): 9 Unit test untuk endpoint REST API, Swagger UI, OpenAPI spec, download template adjustment, dan autentikasi.
+* [**`tests/test_security.py`**](../tests/test_security.py): 5 Unit test keamanan (sanitasi XSS, validasi Magic Bytes berkas upload, error handling).
+* [**`tests/test_cache.py`**](../tests/test_cache.py): 4 Unit test mesin cache (TTL expiry, miss/hit, cache eviction).
 
 ---
 

@@ -74,7 +74,8 @@ scratch/
 backups/
 *.sql
 *.dump
-static/history/*.zip
+static/history/*
+!static/history/.gitkeep
 .pytest_cache/
 .coverage
 htmlcov/

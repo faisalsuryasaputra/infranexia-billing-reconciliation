@@ -1,3 +1,49 @@
+// ─── Keamanan: CSRF & escaping ─────────────────────────────────────────────
+// Semua request non-GET ke origin yang sama otomatis membawa header X-CSRFToken.
+(function installCsrfFetch() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    const token = meta ? meta.getAttribute('content') : '';
+    if (!token || !window.fetch) return;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        init = init || {};
+        const method = (init.method || (input && input.method) || 'GET').toUpperCase();
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const sameOrigin = url.startsWith('/') || url.startsWith(window.location.origin);
+        if (sameOrigin && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+            const headers = new Headers(init.headers || (input && input.headers) || {});
+            if (!headers.has('X-CSRFToken')) headers.set('X-CSRFToken', token);
+            init = Object.assign({}, init, { headers });
+        }
+        return nativeFetch(input, init);
+    };
+})();
+
+// Escape teks sebelum disisipkan ke innerHTML (nama OLO, nama file, pesan error, dll.)
+function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Argumen string aman untuk atribut onclick="fn(...)": JSON-literal lalu di-escape HTML.
+// Contoh: onclick="handleEditOlo(${jsArg(item.name)})"  → aman untuk nama seperti D'NET.
+function jsArg(value) {
+    return escapeHtml(JSON.stringify(String(value === null || value === undefined ? '' : value)));
+}
+window.escapeHtml = escapeHtml;
+
+window.jsArg = jsArg;
+
+// Chart.js memakai font & warna aplikasi (tanpa ini legenda jatuh ke font serif bawaan).
+if (window.Chart) {
+    Chart.defaults.font.family = "'Outfit', sans-serif";
+    Chart.defaults.font.size = 12;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-input');
@@ -39,16 +85,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
+
     function toggleSidebar() {
         if (!sidebarEl) return;
+        if (isPhone()) {
+            document.body.classList.toggle('nav-open');
+            return;
+        }
         const isCollapsed = sidebarEl.classList.toggle('collapsed');
         if (mainEl) mainEl.classList.toggle('sidebar-collapsed', isCollapsed);
         resizeCharts();
     }
 
     if (sidebarToggleBtn) {
-        sidebarToggleBtn.addEventListener('click', toggleSidebar);
+        sidebarToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSidebar(); });
     }
+    // HP: tutup laci menu saat area di luar sidebar diketuk
+    document.addEventListener('click', (e) => {
+        if (document.body.classList.contains('nav-open') && sidebarEl && !sidebarEl.contains(e.target)) {
+            document.body.classList.remove('nav-open');
+        }
+    });
 
     // Global helper to release any scroll lock from SweetAlert
     function removeSwalLock() {
@@ -230,9 +288,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
                 // Trigger background refresh of Dashboard analytics & Matrix Table
-                if (typeof fetchAnalyticsData === 'function') fetchAnalyticsData();
-                if (typeof fetchHistoryData === 'function') fetchHistoryData();
-                if (typeof loadHistoryReports === 'function') loadHistoryReports();
+                loadLiveAnalytics();
+                loadHistory();
                 
                 // Show Success
                 if (loadingCard) loadingCard.classList.add('hidden');
@@ -259,8 +316,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 resetFileInput();
                 return;
             }
-            if (file.size > 16 * 1024 * 1024) {
-                showError('Ukuran file terlalu besar. Batas maksimal adalah 16MB.');
+            if (file.size > 64 * 1024 * 1024) {
+                showError('Ukuran file terlalu besar. Batas maksimal 64 MB.');
                 resetFileInput();
                 return;
             }
@@ -437,8 +494,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        if (window.innerWidth <= 992 && sidebar) {
-            sidebar.classList.add('collapsed');
+        document.body.classList.remove('nav-open');
+        const sidebarNode = document.getElementById('infra-sidebar');
+        const mainNode = document.getElementById('infra-main');
+        if (window.innerWidth <= 992 && window.innerWidth > 767 && sidebarNode) {
+            sidebarNode.classList.add('collapsed');
+            if (mainNode) mainNode.classList.add('sidebar-collapsed');
         }
     }
 
@@ -870,7 +931,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         position: 'top',
                         labels: {
                             boxWidth: 12,
-                            font: { family: 'Inter', size: 11 }
+                            font: { family: 'Outfit', size: 11 }
                         }
                     },
                     tooltip: {
@@ -934,7 +995,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         labels: {
                             boxWidth: 8,
                             padding: 8,
-                            font: { size: 9, family: 'Inter' }
+                            font: { size: 9, family: 'Outfit' }
                         }
                     },
                     tooltip: {
@@ -1019,7 +1080,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 plugins: {
                     legend: {
                         position: 'top',
-                        labels: { font: { family: 'Inter', weight: '500', size: 11 } }
+                        labels: { font: { family: 'Outfit', weight: '500', size: 11 } }
                     }
                 },
                 scales: {
@@ -1130,7 +1191,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     },
                     y: {
                         ticks: {
-                            font: { family: 'Inter', weight: '600', size: 11 }
+                            font: { family: 'Outfit', weight: '600', size: 11 }
                         }
                     }
                 }
@@ -1224,10 +1285,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="flex items-center gap-3 min-w-0 flex-1 mr-3">
                     <div class="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 ${rankBadgeClass}">${i + 1}</div>
                     <div class="min-w-0 flex-1">
-                        <div class="font-semibold text-xs text-on-surface truncate">${o.name}</div>
+                        <div class="font-semibold text-xs text-on-surface truncate">${escapeHtml(o.name)}</div>
                         <div class="text-[10px] text-on-surface-variant flex items-center gap-1.5 mt-0.5">
                             <span class="inline-block w-1.5 h-1.5 rounded-full ${areaDotClass}"></span>
-                            <span class="truncate">${o.area}</span>
+                            <span class="truncate">${escapeHtml(o.area)}</span>
                         </div>
                     </div>
                 </div>
@@ -1478,7 +1539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tr.innerHTML = `
                 <td class="py-3 px-2 font-mono-data text-xs text-on-surface-variant font-semibold">${index + 1}</td>
                 <td class="py-3 px-2">
-                    <div class="font-semibold text-on-surface text-sm">${o.olo || '-'}</div>
+                    <div class="font-semibold text-on-surface text-sm">${escapeHtml(o.olo || '-')}</div>
                     <div class="text-[11px] text-on-surface-variant font-mono-data">${totalSid.toLocaleString('id-ID')} SID (${(o.record_existing || 0).toLocaleString('id-ID')} Existing • +${(o.record_ao || 0).toLocaleString('id-ID')} Baru)</div>
                 </td>
                 <td class="py-3 px-2 text-center">${areaBadge}</td>
@@ -1698,7 +1759,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             tr.innerHTML = `
                 <td class="py-3 px-3 font-mono-data text-xs text-on-surface-variant font-medium">${idx + 1}</td>
-                <td class="py-3 px-3 font-semibold text-xs text-on-surface">${o.olo || 'OLO'}</td>
+                <td class="py-3 px-3 font-semibold text-xs text-on-surface">${escapeHtml(o.olo || 'OLO')}</td>
                 <td class="py-3 px-3 text-center">${areaDot}</td>
                 <td class="py-3 px-3 text-center font-mono-data text-xs ${sidEx > 0 ? 'text-on-surface font-semibold' : 'text-slate-400'}">${sidEx > 0 ? sidEx.toLocaleString('id-ID') : '-'}</td>
                 <td class="py-3 px-3 text-center font-mono-data text-xs ${sidAo > 0 ? 'text-[#2563eb] font-bold' : 'text-slate-400'}">${sidAo > 0 ? '+' + sidAo.toLocaleString('id-ID') : '-'}</td>
@@ -1773,7 +1834,7 @@ document.addEventListener('DOMContentLoaded', () => {
             })
             .catch(err => {
                 console.error(err);
-                historyTableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger-color); padding: 2rem;">Error: ${err.message}</td></tr>`;
+                historyTableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger-color); padding: 2rem;">Error: ${escapeHtml(err.message)}</td></tr>`;
             });
     }
 
@@ -1841,18 +1902,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             row.innerHTML = `
                 <td style="font-weight: 600; color: var(--text-muted);">${index + 1}</td>
-                <td style="font-weight: 500; color: var(--text-title);">${file.filename} ${badgeHtml}</td>
+                <td style="font-weight: 500; color: var(--text-title);">${escapeHtml(file.filename)} ${badgeHtml}</td>
                 <td>${dateStr}</td>
                 <td>${formatBytes(file.size)}</td>
                 <td>
                     <div class="history-actions">
-                        ${file.has_summary ? `<button type="button" class="btn-table-view" title="Lihat Ringkasan" data-filename="${file.filename}" onclick="window.viewHistorySummary('${file.filename}')">
+                        ${file.has_summary ? `<button type="button" class="btn-table-view" title="Lihat Ringkasan" data-filename="${escapeHtml(file.filename)}" onclick="window.viewHistorySummary(${jsArg(file.filename)})">
                             <span class="material-symbols-outlined" style="font-size: 17px; pointer-events: none;">visibility</span>
                         </button>` : ''}
-                        <a href="${file.url}" class="btn-table-download" title="Unduh File" download="${file.filename}">
+                        <a href="${escapeHtml(file.url)}" class="btn-table-download" title="Unduh File" download="${escapeHtml(file.filename)}">
                             <span class="material-symbols-outlined" style="font-size: 17px; pointer-events: none;">download</span>
                         </a>
-                        <button type="button" class="btn-table-delete" title="Hapus dari Riwayat" data-filename="${file.filename}" onclick="window.deleteHistoryItem('${file.filename}')">
+                        <button type="button" class="btn-table-delete" title="Hapus dari Riwayat" data-filename="${escapeHtml(file.filename)}" onclick="window.deleteHistoryItem(${jsArg(file.filename)})">
                             <span class="material-symbols-outlined" style="font-size: 17px; pointer-events: none;">delete</span>
                         </button>
                     </div>
@@ -1918,7 +1979,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     
                     <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1.25rem 0;">
-                        Apakah Anda yakin ingin menghapus berkas <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${filename}</code>? Tindakan ini bersifat permanen dan akan menghapus data riwayat serta ringkasan analitik terkait.
+                        Apakah Anda yakin ingin menghapus berkas <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${escapeHtml(filename)}</code>? Tindakan ini bersifat permanen dan akan menghapus data riwayat serta ringkasan analitik terkait.
                     </p>
 
                     <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
@@ -2024,7 +2085,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
                                 </button>
                             </div>
-                            <p style="font-size: 0.82rem; color: #475569; margin: 0 0 1rem 0;">${err.message}</p>
+                            <p style="font-size: 0.82rem; color: #475569; margin: 0 0 1rem 0;">${escapeHtml(err.message)}</p>
                             <div style="display: flex; justify-content: flex-end;">
                                 <button type="button" id="btn-del-err-ok" class="shadcn-btn-secondary" style="height: 32px; padding: 0 0.85rem; font-size: 0.8125rem;">Tutup</button>
                             </div>
@@ -2057,7 +2118,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full"></span>
                 </div>
                 <h3 class="shadcn-dialog-title" style="font-size: 1.1rem; margin-bottom: 0.25rem;">Memuat Ringkasan Laporan...</h3>
-                <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin: 0; font-family: monospace;">${filename}</p>
+                <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin: 0; font-family: monospace;">${escapeHtml(filename)}</p>
             `,
             showConfirmButton: false,
             allowOutsideClick: false,
@@ -2100,7 +2161,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         tableRowsHtml += `
                             <tr>
-                                <td style="font-weight: 600; color: #0f172a; padding: 0.6rem 0.75rem;">${o.olo || '-'}</td>
+                                <td style="font-weight: 600; color: #0f172a; padding: 0.6rem 0.75rem;">${escapeHtml(o.olo || '-')}</td>
                                 <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${ex > 0 ? 'font-weight: 600; color: #334155;' : 'color: #94a3b8;'}">${ex > 0 ? ex.toLocaleString('id-ID') : '—'}</td>
                                 <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${up > 0 ? 'font-weight: 600; color: #059669;' : 'color: #94a3b8;'}">${up > 0 ? '+' + up : '—'}</td>
                                 <td style="text-align: center; font-family: monospace; font-size: 0.8rem; padding: 0.6rem 0.75rem; ${dw > 0 ? 'font-weight: 600; color: #d97706;' : 'color: #94a3b8;'}">${dw > 0 ? '-' + dw : '—'}</td>
@@ -2117,7 +2178,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div style="display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9; margin-bottom: 1rem; text-align: left;">
                             <div style="min-width: 0; flex: 1;">
                                 <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.25;">Ringkasan Hasil Rekonsiliasi</h3>
-                                <p style="font-size: 0.75rem; color: #64748b; font-family: ui-monospace, monospace; margin: 3px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${filename}</p>
+                                <p style="font-size: 0.75rem; color: #64748b; font-family: ui-monospace, monospace; margin: 3px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(filename)}</p>
                             </div>
                             <button type="button" id="btn-x-close-summary" class="shadcn-dialog-close-btn" aria-label="Tutup Dialog" style="position: static; margin-left: 0.5rem;">
                                 <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
@@ -2181,7 +2242,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <button type="button" id="btn-close-summary-modal" class="shadcn-btn-secondary" style="height: 38px; padding: 0 1.25rem; font-size: 0.82rem;">
                                 Tutup
                             </button>
-                            <a href="/api/download/${encodeURIComponent(filename)}" class="shadcn-btn-primary" download="${filename}" style="height: 38px; padding: 0 1.25rem; font-size: 0.82rem; text-decoration: none;">
+                            <a href="/api/download/${encodeURIComponent(filename)}" class="shadcn-btn-primary" download="${escapeHtml(filename)}" style="height: 38px; padding: 0 1.25rem; font-size: 0.82rem; text-decoration: none;">
                                 <span class="material-symbols-outlined" style="font-size: 17px;">download</span>
                                 <span>Unduh File Excel</span>
                             </a>
@@ -2223,7 +2284,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="material-symbols-outlined" style="font-size: 22px;">error</span>
                         </div>
                         <h3 class="shadcn-dialog-title" style="color: #991b1b; font-size: 1.1rem; margin-bottom: 0.25rem;">Ringkasan Tidak Tersedia</h3>
-                        <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin-bottom: 0.75rem;">${err.message}</p>
+                        <p class="shadcn-dialog-desc" style="font-size: 0.78rem; margin-bottom: 0.75rem;">${escapeHtml(err.message)}</p>
                         <div class="shadcn-dialog-actions">
                             <button type="button" id="btn-err-close" class="shadcn-btn-secondary" style="height: 36px; padding: 0 1.25rem;">Tutup</button>
                         </div>
@@ -2355,8 +2416,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const label = document.createElement('label');
             label.className = 'olo-checkbox-item checked cursor-pointer';
             label.innerHTML = `
-                <input type="checkbox" name="selected_olo" value="${oloName}" checked>
-                <span>${oloName}</span>
+                <input type="checkbox" name="selected_olo" value="${escapeHtml(oloName)}" checked>
+                <span>${escapeHtml(oloName)}</span>
             `;
             const chk = label.querySelector('input');
             chk.addEventListener('change', () => {
@@ -2546,12 +2607,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </div>
                                 
                                 <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1rem 0;">
-                                    Paket bundling Berita Acara (Excel Hasil Olah, Word .docx & PDF) telah selesai dibuat dan dikompresi ke dalam berkas <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${result.filename || 'BA_TIF4_Selected.zip'}</code>.
+                                    Paket bundling Berita Acara (Excel Hasil Olah, Word .docx & PDF) telah selesai dibuat dan dikompresi ke dalam berkas <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${escapeHtml(result.filename || 'BA_TIF4_Selected.zip')}</code>.
                                 </p>
 
                                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
                                     <button type="button" id="btn-close-ba-modal" class="shadcn-btn-secondary" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem;">Tutup</button>
-                                    <a href="${result.download_url || '#'}" id="btn-download-ba-modal" class="shadcn-btn-primary" download="${result.filename || 'BA_TIF4_Selected.zip'}" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem; text-decoration: none; display: inline-flex; align-items: center;">Unduh File ZIP</a>
+                                    <a href="${escapeHtml(result.download_url || '#')}" id="btn-download-ba-modal" class="shadcn-btn-primary" download="${escapeHtml(result.filename || 'BA_TIF4_Selected.zip')}" style="height: 34px; padding: 0 0.95rem; font-size: 0.8125rem; font-weight: 500; border-radius: 0.5rem; text-decoration: none; display: inline-flex; align-items: center;">Unduh File ZIP</a>
                                 </div>
                             </div>
                         `,
@@ -2610,7 +2671,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                         <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
                                     </button>
                                 </div>
-                                <p style="font-size: 0.82rem; color: #475569; margin: 0 0 1rem 0;">${err.message}</p>
+                                <p style="font-size: 0.82rem; color: #475569; margin: 0 0 1rem 0;">${escapeHtml(err.message)}</p>
                                 <div style="display: flex; justify-content: flex-end;">
                                     <button type="button" id="btn-err-ba-ok" class="shadcn-btn-secondary" style="height: 32px; padding: 0 0.85rem; font-size: 0.8125rem;">Tutup</button>
                                 </div>
@@ -2751,17 +2812,17 @@ function renderMasterOloTable(olos) {
         
         tr.innerHTML = `
             <td class="py-3 px-4 font-semibold text-slate-900 text-xs">
-                ${item.name || '-'}
+                ${escapeHtml(item.name || '-')}
                 ${isPending ? '<span class="inline-block ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-300/80">Perlu Review</span>' : ''}
             </td>
             <td class="py-3 px-4 text-center">
                 ${areaPill}
             </td>
-            <td class="py-3 px-4 text-xs font-mono text-slate-600">${item.kontrak || '-'}</td>
-            <td class="py-3 px-4 text-xs font-mono text-slate-600">${item.account || '-'}</td>
+            <td class="py-3 px-4 text-xs font-mono text-slate-600">${escapeHtml(item.kontrak || '-')}</td>
+            <td class="py-3 px-4 text-xs font-mono text-slate-600">${escapeHtml(item.account || '-')}</td>
             <td class="py-3 px-4 text-center space-x-1.5">
-                <button type="button" onclick="handleEditOlo('${item.name}')" class="${editBtnClass}">${isPending ? 'Review & Edit' : 'Edit'}</button>
-                <button type="button" onclick="handleDeleteOlo('${item.name}')" class="px-2 py-1 text-xs font-medium text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors">Hapus</button>
+                <button type="button" onclick="handleEditOlo(${jsArg(item.name)})" class="${editBtnClass}">${isPending ? 'Review & Edit' : 'Edit'}</button>
+                <button type="button" onclick="handleDeleteOlo(${jsArg(item.name)})" class="px-2 py-1 text-xs font-medium text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors">Hapus</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -2882,7 +2943,7 @@ window.handleDeleteOlo = async function(oloName) {
                 </div>
                 
                 <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1.25rem 0;">
-                    Apakah Anda yakin ingin menghapus data mitra <span style="font-weight: 600; color: #0f172a;">${oloName}</span> dari master database?
+                    Apakah Anda yakin ingin menghapus data mitra <span style="font-weight: 600; color: #0f172a;">${escapeHtml(oloName)}</span> dari master database?
                 </p>
 
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
@@ -3130,6 +3191,17 @@ async function populateOloDropdownForTemplates() {
     }
 }
 
+function resetOloTemplateForm() {
+    const selectEl = document.getElementById('template-editor-olo-select');
+    if (selectEl) selectEl.value = '';
+    ['kontrak', 'account', 'p2-nama', 'p2-jabatan', 'p2-pt', 'p2-alamat'].forEach(key => {
+        const el = document.getElementById(`template-editor-${key}`);
+        if (el) el.value = '';
+    });
+    const areaEl = document.getElementById('template-editor-area');
+    if (areaEl) areaEl.value = 'KALIMANTAN';
+}
+
 window.onTemplateEditorOloChange = function() {
     const selectEl = document.getElementById('template-editor-olo-select');
     if (!selectEl) return;
@@ -3163,7 +3235,7 @@ window.showMinimalModal = function({ title = 'Informasi', message = '', htmlCont
     else if (type === 'success') titleColor = '#0f172a';
 
     const modalId = 'min-modal-' + Math.random().toString(36).substring(2, 9);
-    const content = htmlContent || (message ? `<p style="margin: 0;">${message}</p>` : '');
+    const content = htmlContent || (message ? `<p style="margin: 0;">${escapeHtml(message)}</p>` : '');
 
     Swal.fire({
         html: `
@@ -3214,7 +3286,7 @@ window.showMinimalModal = function({ title = 'Informasi', message = '', htmlCont
 
 window.resetAllBaTemplateForms = function() {
     resetOloTemplateForm();
-    loadPihak1();
+    loadPihak1Config();
 };
 
 window.handleSaveAllBaConfig = async function(event) {
@@ -3377,7 +3449,7 @@ function renderBaTemplateTable(templates) {
                     <span class="block text-[10px] text-slate-400 font-mono">Auto-inject dari profil OLO</span>
                 </td>
                 <td class="py-3 px-4 text-xs text-slate-600">
-                    <span class="font-medium text-slate-800">${item.pihak1_nama || 'Telkom'}</span>
+                    <span class="font-medium text-slate-800">${escapeHtml(item.pihak1_nama || 'Telkom')}</span>
                     <span class="block text-[10px] text-slate-400">Pihak I (Telkom) ➔ Pihak II (OLO)</span>
                 </td>
                 <td class="py-3 px-4 text-center">
@@ -3412,35 +3484,35 @@ function renderBaTemplateTable(templates) {
             tr.innerHTML = `
                 <td class="py-3 px-4">
                     <div class="flex items-center gap-2">
-                        <span class="font-semibold text-slate-900 text-xs">${item.olo}</span>
+                        <span class="font-semibold text-slate-900 text-xs">${escapeHtml(item.olo)}</span>
                         ${areaBadge}
                     </div>
-                    <span class="block text-[11px] text-slate-500 truncate max-w-[220px] mt-0.5">${item.pihak2_perusahaan || '-'}</span>
+                    <span class="block text-[11px] text-slate-500 truncate max-w-[220px] mt-0.5">${escapeHtml(item.pihak2_perusahaan || '-')}</span>
                 </td>
                 <td class="py-3 px-4 text-xs text-slate-700">
-                    <span class="font-mono text-[11px] text-slate-900 block truncate max-w-[200px]" title="${item.kontrak}">${item.kontrak || '-'}</span>
-                    <span class="text-[10px] text-slate-400 font-mono">Acc: ${item.account || '-'}</span>
+                    <span class="font-mono text-[11px] text-slate-900 block truncate max-w-[200px]" title="${escapeHtml(item.kontrak)}">${escapeHtml(item.kontrak || '-')}</span>
+                    <span class="text-[10px] text-slate-400 font-mono">Acc: ${escapeHtml(item.account || '-')}</span>
                 </td>
                 <td class="py-3 px-4 text-xs text-slate-700">
-                    <span class="font-medium text-slate-900">${item.pihak2_nama || 'Direktur'}</span>
-                    <span class="block text-[10px] text-slate-400">${item.pihak2_jabatan || 'Direktur'}</span>
+                    <span class="font-medium text-slate-900">${escapeHtml(item.pihak2_nama || 'Direktur')}</span>
+                    <span class="block text-[10px] text-slate-400">${escapeHtml(item.pihak2_jabatan || 'Direktur')}</span>
                 </td>
                 <td class="py-3 px-4 text-center">
                     ${engineBadge}
                 </td>
                 <td class="py-3 px-4 text-center">
                     <div class="inline-flex items-center gap-1.5 justify-center">
-                        <button type="button" onclick="editOloTemplate('${item.olo}')" class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Edit Konfigurasi Template OLO">
+                        <button type="button" onclick="editOloTemplate(${jsArg(item.olo)})" class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Edit Konfigurasi Template OLO">
                             <span class="material-symbols-outlined text-[15px] block">edit</span>
                         </button>
-                        <button type="button" onclick="previewBaTemplate('${item.olo}')" class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Preview Format Berita Acara">
+                        <button type="button" onclick="previewBaTemplate(${jsArg(item.olo)})" class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Preview Format Berita Acara">
                             <span class="material-symbols-outlined text-[15px] block">visibility</span>
                         </button>
                         ${item.has_custom_file ? `
                             <a href="/api/templates/download/${encodeURIComponent(item.filename)}" download class="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Unduh File DOCX Khusus">
                                 <span class="material-symbols-outlined text-[15px] block">download</span>
                             </a>
-                            <button type="button" onclick="handleDeleteBaTemplate('${item.filename}')" class="p-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors" title="Hapus Berkas DOCX Khusus">
+                            <button type="button" onclick="handleDeleteBaTemplate(${jsArg(item.filename)})" class="p-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors" title="Hapus Berkas DOCX Khusus">
                                 <span class="material-symbols-outlined text-[15px] block">delete</span>
                             </button>
                         ` : ''}
@@ -3479,14 +3551,14 @@ window.previewBaTemplate = function(oloName) {
     if (!item) return;
 
     Swal.fire({
-        title: `Pratinjau Format BA: ${item.olo}`,
+        title: `Pratinjau Format BA: ${escapeHtml(item.olo)}`,
         width: '650px',
         html: `
             <div style="text-align: left; font-size: 0.8rem; color: #1e293b; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.25rem; max-height: 480px; overflow-y: auto;">
                 <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 0.75rem; margin-bottom: 1rem;">
                     <p style="margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: #64748b;">BERITA ACARA REKONSILIASI</p>
                     <p style="margin: 3px 0 0 0; font-size: 0.85rem; font-weight: 800; color: #0f172a;">LAYANAN WHOLESALE INFRASTRUKTUR TIF-4</p>
-                    <p style="margin: 3px 0 0 0; font-size: 0.72rem; color: #2563eb; font-family: monospace;">Nomor Kontrak: ${item.kontrak || 'K.Tel.000/HK810/2026'}</p>
+                    <p style="margin: 3px 0 0 0; font-size: 0.72rem; color: #2563eb; font-family: monospace;">Nomor Kontrak: ${escapeHtml(item.kontrak || 'K.Tel.000/HK810/2026')}</p>
                 </div>
 
                 <div style="margin-bottom: 1rem; line-height: 1.5;">
@@ -3494,18 +3566,18 @@ window.previewBaTemplate = function(oloName) {
                     
                     <div style="background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.75rem; margin-bottom: 0.6rem;">
                         <p style="margin: 0; font-weight: 700; color: #0f172a;">1. PIHAK I (TELKOM INDONESIA):</p>
-                        <p style="margin: 2px 0 0 0; color: #475569;">• Nama: <strong>${item.pihak1_nama}</strong></p>
-                        <p style="margin: 2px 0 0 0; color: #475569;">• Jabatan: ${item.pihak1_jabatan}</p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Nama: <strong>${escapeHtml(item.pihak1_nama)}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Jabatan: ${escapeHtml(item.pihak1_jabatan)}</p>
                         <p style="margin: 2px 0 0 0; color: #475569;">• Instansi: PT TELKOM INFRASTRUKTUR INDONESIA</p>
                     </div>
 
                     <div style="background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.75rem;">
                         <p style="margin: 0; font-weight: 700; color: #0f172a;">2. PIHAK II (MITRA OLO / ISP):</p>
-                        <p style="margin: 2px 0 0 0; color: #475569;">• Nama: <strong>${item.pihak2_nama}</strong></p>
-                        <p style="margin: 2px 0 0 0; color: #475569;">• Jabatan: ${item.pihak2_jabatan}</p>
-                        <p style="margin: 2px 0 0 0; color: #475569;">• Badan Usaha: <strong>${item.pihak2_perusahaan}</strong></p>
-                        <p style="margin: 2px 0 0 0; color: #475569;">• Customer Account: <strong>${item.account}</strong></p>
-                        <p style="margin: 2px 0 0 0; color: #475569;">• Alamat: ${item.pihak2_alamat}</p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Nama: <strong>${escapeHtml(item.pihak2_nama)}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Jabatan: ${escapeHtml(item.pihak2_jabatan)}</p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Badan Usaha: <strong>${escapeHtml(item.pihak2_perusahaan)}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Customer Account: <strong>${escapeHtml(item.account)}</strong></p>
+                        <p style="margin: 2px 0 0 0; color: #475569;">• Alamat: ${escapeHtml(item.pihak2_alamat)}</p>
                     </div>
                 </div>
 
@@ -3607,7 +3679,7 @@ window.handleDeleteBaTemplate = async function(filename) {
                 </div>
                 
                 <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 1.25rem 0;">
-                    Apakah Anda yakin ingin menghapus file template <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${filename}</code>? Dokumen akan kembali menggunakan Universal Master Template secara otomatis.
+                    Apakah Anda yakin ingin menghapus file template <code style="font-family: ui-monospace, monospace; font-size: 0.8rem; background: #f1f5f9; color: #0f172a; padding: 0.15rem 0.4rem; border-radius: 0.25rem; border: 1px solid #e2e8f0; font-weight: 500;">${escapeHtml(filename)}</code>? Dokumen akan kembali menggunakan Universal Master Template secara otomatis.
                 </p>
 
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.875rem;">
@@ -3844,7 +3916,7 @@ window.addNewAdjustmentRow = function() {
     const defaultPkg = ADJ_PACKAGES[4]; // Bitstream Std 50M default
 
     const oloOptions = ADJ_OLOS.map(o => `<option value="${o}">${o}</option>`).join('');
-    const pkgOptions = ADJ_PACKAGES.map((p, idx) => `<option value="${idx}" ${idx === 4 ? 'selected' : ''}>${p.name}</option>`).join('');
+    const pkgOptions = ADJ_PACKAGES.map((p, idx) => `<option value="${idx}" ${idx === 4 ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
 
     const tr = document.createElement('tr');
     tr.id = `adj-row-${rowId}`;
