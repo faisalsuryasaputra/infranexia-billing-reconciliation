@@ -20,8 +20,8 @@ Sistem ini didesain khusus untuk mendukung operasional divisi **Sales Support & 
 
 Halaman aplikasi dilindungi oleh sistem autentikasi session-based dengan proteksi CSRF:
 
-* **Username**: `admin`
-* **Password**: `admin123`
+* **Username**: `admin` (bisa diganti lewat `ADMIN_USERNAME`)
+* **Password**: diambil dari `ADMIN_PASSWORD` di `.env` saat `flask init-db` pertama kali. Jika kosong, password acak dibuat dan dicetak sekali di log (`docker logs infranexia_web`). Ganti/reset kapan saja dengan `flask create-user admin`.
 * **Port Standar**: `5052` (Local) / `5050` (Docker)
 
 ---
@@ -157,14 +157,18 @@ graph TD
 ## 📁 Struktur Direktori Repositori
 
 ```text
-website-generate-tif/
+infranexia-billing-reconciliation/
 ├── app.py                            # Inisialisasi Aplikasi Flask, Middleware, & Konfigurasi
 ├── .env                              # Konfigurasi Environment & Supabase Connection String
 ├── .env.example                      # Template Konfigurasi Environment
-├── requirements.txt                  # Dependensi Pustaka Python
-├── Dockerfile                        # Konfigurasi Docker Image (Python 3.10+ & Headless LibreOffice)
-├── docker-compose.yml                # Layanan Multi-Container Docker
-├── migrate_to_supabase.py            # Skrip Migrasi Lengkap Data & File BLOB ke Supabase Cloud
+├── requirements.txt                  # Dependensi runtime (image Docker)
+├── requirements-dev.txt              # Dependensi test (pytest)
+├── Dockerfile                        # Image Python 3.11 + LibreOffice headless, user non-root, healthcheck
+├── docker-compose.yml                # MySQL + backup harian + web (healthcheck & migrasi otomatis)
+├── gunicorn.conf.py                  # Konfigurasi Gunicorn (1 worker x 8 thread)
+├── docker/entrypoint.sh              # Tunggu DB → flask init-db → gunicorn
+├── scripts/                          # Skrip operasional (backup, migrasi disk→DB, migrasi ke Supabase)
+├── migrations/                       # Migrasi Alembic (flask db ...)
 ├── README.md                         # Dokumentasi Resmi Proyek
 │
 ├── controllers/                      # Layer 4: HTTP Routes & Request Dispatchers
@@ -174,12 +178,15 @@ website-generate-tif/
 │
 ├── service/                          # Layer 2: Business Logic & Application Use Cases
 │   ├── reconciliation.py             # Engine Rekonsiliasi Multi-Sheet, Deduplikasi & Tabel C
-│   ├── analytics.py                  # Kalkulasi Metrik KPI, Mutasi, & Data Visualisasi
+│   ├── analytics_service.py          # Kalkulasi Metrik KPI, Mutasi, & Data Visualisasi
 │   └── scmaps_api_service.py         # Adapter Integrasi SC MAPS Retail Orders API
 │
 ├── infrastructure/                   # Layer 3: Database, Security, Caching & File Engine
-│   ├── database.py                   # SQLAlchemy DB Instance & Migrate Setup
-│   ├── models.py                     # Definisi Tabel (User, MasterOlo, BaTemplate, HistoryReport)
+│   ├── database.py                   # Instans ekstensi Flask (db, migrate, csrf, limiter, login)
+│   ├── models.py                     # Definisi Tabel (User, MasterOlo, BaTemplate, HistoryReport, ReportFile)
+│   ├── report_storage.py             # Simpan/pulihkan/hapus laporan (disk + BLOB DB tetap sinkron)
+│   ├── cli.py                        # Perintah flask init-db / seed / create-user
+│   ├── pdf.py                        # Konversi DOCX → PDF via LibreOffice (Linux & macOS)
 │   ├── security.py                   # Sanitasi Anti-XSS, Validasi Magic Bytes, Audit Log
 │   ├── cache.py                      # Sistem In-Memory Caching untuk Respon Cepat
 │   ├── doc_generator.py              # Generator Dokumen Word (BLOB Reader) & PDF Converter
@@ -188,16 +195,20 @@ website-generate-tif/
 │   └── word_helper.py                # Formatting Tabel Lampiran Word
 │
 ├── domain/                           # Layer 1: Domain Entities & Constants
-│   └── constants.py                  # Master Alias OLO, Formatter Kolom, & Aturan Bisnis PKS
+│   ├── constants.py                  # Master Alias OLO, Formatter Kolom, & Aturan Bisnis PKS
+│   └── period.py                     # Logika periode (bulan usage → penagihan, bulan N-1)
 │
 ├── data/                             # Data Lokal, SQLite Cache, & Audit Log
 │   ├── infranexia.db                 # Database SQLite Lokal (Backup)
 │   └── security_audit.log            # Catatan Audit Keamanan (Login, CSRF, File Uploads)
 │
-├── templates/                        # Template HTML & Berkas Master Word
-│   ├── index.html                    # Single Page Application Dashboard & Modul Rekon
-│   ├── login.html                    # Halaman Login Autentikasi Telkom Enterprise
-│   └── MASTER_BA_TEMPLATE.docx       # Berkas Master Template Word Universal
+├── templates/                        # Template HTML (Jinja)
+│   ├── index.html                    # Aplikasi utama (dashboard & modul rekon)
+│   └── login.html                    # Halaman masuk
+│
+├── ba_templates/                     # Template Word Berita Acara (docxtpl)
+│   ├── MASTER_BA_TEMPLATE.docx       # Template umum, dipakai bila OLO tak punya template khusus
+│   └── TIF4_BA-REKON_<OLO>_TEMPLATE.docx
 │
 ├── static/                           # Aset Frontend Web
 │   ├── css/style.css                 # Telkom Infranexia Enterprise Design System
@@ -220,8 +231,8 @@ website-generate-tif/
 
 1. **Clone Repositori**:
    ```bash
-   git clone https://github.com/faisalsuryasaputra/website-generate-tif.git
-   cd website-generate-tif
+   git clone https://github.com/faisalsuryasaputra/infranexia-billing-reconciliation.git
+   cd infranexia-billing-reconciliation
    ```
 
 2. **Buat & Aktifkan Virtual Environment**:
@@ -233,7 +244,7 @@ website-generate-tif/
 
 3. **Instal Dependensi**:
    ```bash
-   pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    ```
 
 4. **Konfigurasi Environment Database**:
@@ -250,12 +261,18 @@ website-generate-tif/
    * **Windows**: Unduh installer resmi dari [libreoffice.org](https://www.libreoffice.org/download/download/)
    * **Linux / Ubuntu**: `sudo apt install -y libreoffice`
 
-6. **Menjalankan Test Suite (Opsional)**:
+6. **Siapkan Database & User Admin**:
    ```bash
-   pytest
+   flask init-db          # migrasi + seed (aman dijalankan berulang)
+   flask create-user admin  # opsional: set/reset password
    ```
 
-7. **Jalankan Aplikasi Web**:
+7. **Menjalankan Test Suite (Opsional)**:
+   ```bash
+   pytest   # selalu memakai SQLite sementara, tidak menyentuh DATABASE_URL di .env
+   ```
+
+8. **Jalankan Aplikasi Web**:
    ```bash
    python app.py
    ```
@@ -267,13 +284,22 @@ website-generate-tif/
 
 Docker container sudah otomatis terintegrasi dengan Python runtime, LibreOffice headless, dan Gunicorn production server:
 
-1. **Build & Jalankan Container**:
+1. **Siapkan `.env`** (minimal `SECRET_KEY` dan `ADMIN_PASSWORD`):
    ```bash
-   docker-compose up -d --build
+   cp .env.example .env
    ```
 
-2. **Akses Aplikasi**:
-   Aplikasi siap diakses pada port `5050` (e.g. `http://IP_SERVER:5050`).
+2. **Build & Jalankan Container**:
+   ```bash
+   docker compose up -d --build
+   ```
+   Container `web` menunggu MySQL sehat, menjalankan `flask init-db` (migrasi + seed), lalu Gunicorn.
+
+3. **Akses Aplikasi**:
+   Aplikasi siap diakses pada port `5050` (e.g. `http://IP_SERVER:5050`). Status: `GET /api/health`.
+
+> Cache dan rate-limiter berada di memori proses, sehingga Gunicorn sengaja dijalankan 1 worker × 8 thread.
+> Jika `GUNICORN_WORKERS` dinaikkan, arahkan `RATELIMIT_STORAGE_URI` ke Redis.
 
 ---
 
@@ -281,10 +307,10 @@ Docker container sudah otomatis terintegrasi dengan Python runtime, LibreOffice 
 
 * **Core Framework**: Python 3.10+ / 3.14, Flask, Werkzeug, Jinja2
 * **Database & Cloud**: Supabase PostgreSQL Cloud, SQLite3, SQLAlchemy ORM, psycopg2-binary, Flask-Migrate
-* **Security & Auth**: Flask-Login, Flask-WTF (CSRF Protection), Flask-Limiter (Rate Limiting), Bleach (Sanitization)
+* **Security & Auth**: Flask-Login, Flask-WTF (CSRF Protection), Flask-Limiter (Rate Limiting)
 * **High-Performance Parser**: Python-Calamine (Rust-based Excel reader), Pandas, OpenPyXL
 * **Document Processing**: docxtpl, python-docx, LibreOffice CLI (`soffice --headless`)
-* **Production Server**: Gunicorn WSGI Server (Multi-Worker)
+* **Production Server**: Gunicorn WSGI Server (gthread)
 * **Frontend Design**: HTML5, Vanilla CSS3 (*Telkom Infranexia Enterprise Design System*), JavaScript ES6+
 * **Chart & Visualizations**: Chart.js 4.x
 * **UI Components & Icons**: SweetAlert2, Material Symbols Outlined, Google Fonts (Plus Jakarta Sans, Outfit, JetBrains Mono)

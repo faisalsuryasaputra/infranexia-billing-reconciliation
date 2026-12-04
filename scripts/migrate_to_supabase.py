@@ -1,8 +1,13 @@
 import os
+import sys
 import sqlite3
 import json
 from datetime import datetime
 from dotenv import load_dotenv
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 from infrastructure.database import db
 from infrastructure.models import User, MasterOlo, HistoryReport, Pihak1Config, BaTemplate, ReportFile
 from app import app
@@ -22,7 +27,7 @@ def migrate():
         print("[+] Tabel di Supabase terverifikasi.")
 
         # Buka database SQLite lokal
-        sqlite_path = os.path.join(os.path.dirname(__file__), 'data', 'infranexia.db')
+        sqlite_path = os.path.join(PROJECT_ROOT, 'data', 'infranexia.db')
         if not os.path.exists(sqlite_path):
             print("[-] File SQLite data/infranexia.db tidak ditemukan.")
             return

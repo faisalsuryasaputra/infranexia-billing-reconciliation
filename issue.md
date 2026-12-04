@@ -68,9 +68,9 @@ flowchart TD
 ## 4. OLO Auto-Discovery & Dynamic Master Workflow
 
 Sistem sekarang memiliki mekanisme **Dynamic OLO Master Management**:
-  1. `domain/constants.py` membaca master OLO secara langsung dari database SQLite/MySQL (`master_olo` table).
+  1. `domain/constants.py` membaca master OLO secara langsung dari database (`master_olo` table).
   2. Saat file Excel diolah atau di-inspect, sistem mendeteksi nama-nama sheet/kolom OLO.
-  3. Jika ada mitra OLO yang belum terdaftar di tabel `master_olo`, sistem **secara otomatis mendaftarkannya** ke database dengan status `PENDING_REVIEW` dan Area `-`.
+  3. Jika ada mitra OLO yang belum terdaftar di tabel `master_olo`, sistem **secara otomatis mendaftarkannya** (nama dinormalisasi; karakter selain huruf/angka/tanda baca nama perusahaan dibuang) ke database dengan status `PENDING_REVIEW` dan Area `-`.
   4. Pengguna/Admin dapat mengklik tombol **Kelola OLO** di navbar web UI.
   5. Banner notifikasi kuning `⚠️ Terdapat N Mitra OLO baru terdeteksi dari Excel yang memerlukan penentuan Area & Kontrak` muncul di web modal **Kelola OLO**.
   6. Ketika Admin menyimpan Area (**KALIMANTAN** / **KTI**), `status` OLO otomatis diubah menjadi `"VERIFIED"`.
@@ -80,7 +80,7 @@ Sistem sekarang memiliki mekanisme **Dynamic OLO Master Management**:
 ### 2.4 Logic Universal Master BA Template System (`infrastructure/doc_generator.py`)
 * **Fallback Template Otomatis**:
   - Saat menerbitkan Berita Acara (BA), `doc_generator.py` memeriksa apakah file `TIF4_BA-REKON_<ALIAS>_TEMPLATE.docx` ada untuk OLO tersebut (digunakan oleh 10 OLO Kalimantan existing).
-  - Jika file template khusus **tidak ditemukan** (untuk OLO baru ke-11, ke-12, dst.), sistem secara otomatis beralih menggunakan **`templates/MASTER_BA_TEMPLATE.docx`**.
+  - Jika file template khusus **tidak ditemukan** (untuk OLO baru ke-11, ke-12, dst.), sistem secara otomatis beralih menggunakan **`ba_templates/MASTER_BA_TEMPLATE.docx`**.
 * **Dynamic Variable Injection (`docxtpl`)**:
   - Menyuntikkan variabel terpusat:
     - `PIHAK1_*`: Nama, Jabatan, Perusahaan, Alamat Pejabat Telkom (diambil dari `data/pihak1_config.json`).
@@ -91,11 +91,12 @@ Sistem sekarang memiliki mekanisme **Dynamic OLO Master Management**:
 
 ---
 
-### 2.5 Logic Self-Healing History Cleanup (`service/analytics_service.py`)
-* **Pembersihan Berpasangan & Real-Time Sync**:
-  - Ketika pengguna menghapus satu laporan di menu History, pemicu `delete_history(name)` di `app.py` membaca `base_prefix` file tersebut.
-  - Sistem secara otomatis menghapus seluruh file berpasangan (`.xlsx`, `.zip`, `.json`, `.docx`, `.pdf`) dari disk.
-  - Fungsi `cleanup_orphaned_history_json()` secara otomatis menghapus sisa file `.json` yang file utamanya telah terhapus sebelumnya.
+### 2.5 Logic Penyimpanan & Penghapusan Riwayat (`infrastructure/report_storage.py`)
+* **Satu sumber kebenaran**:
+  - Setiap hasil rekonsiliasi (.xlsx) dan paket BA (.zip) disimpan ke database (`report_files` BLOB + `history_reports` metadata) sekaligus ke `static/history/` sebagai cache lokal.
+  - Bila berkas hilang dari disk (mis. container baru), `materialize()` memulihkannya dari database; acuan bulan $N-1$ dicari dengan cara yang sama.
+* **Penghapusan berpasangan**:
+  - `DELETE /api/history/delete/<nama>` memvalidasi nama file, lalu menghapus semua berkas dengan *basename* yang persis sama (`.xlsx`, `.zip`, `.json`, ...) dari disk dan database (termasuk BLOB).
   - Frontend memanggil `loadLiveAnalytics()`, sehingga Dashboard langsung ter-update tanpa perlu *refresh* browser.
 
 ---

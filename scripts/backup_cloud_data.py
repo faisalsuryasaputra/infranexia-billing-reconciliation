@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-scripts_and_tests/backup_cloud_data.py
+scripts/backup_cloud_data.py
 Enterprise Disaster Recovery & Cloud Data Backup Utility for Infranexia.
 Exports all PostgreSQL Supabase Cloud records, metadata, Word templates (BLOB),
 and Report files (BLOB) into a timestamped portable .zip archive.

@@ -1,4 +1,4 @@
-# scripts_and_tests/migrate_disk_to_db.py
+# scripts/migrate_disk_to_db.py
 import os
 import sys
 import re

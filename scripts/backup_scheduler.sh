@@ -2,10 +2,10 @@
 # Backup scheduler script for TIF-4
 
 BACKUP_DIR="/backups"
-DB_HOST="db"
-DB_USER="infranexia_user"
-# Password is automatically passed via MYSQL_PWD environment variable from docker-compose
-DB_NAME="infranexia"
+DB_HOST="${DB_HOST:-db}"
+DB_USER="${MYSQL_USER:-infranexia_user}"
+# Password diteruskan lewat env MYSQL_PWD dari docker-compose
+DB_NAME="${MYSQL_DATABASE:-infranexia}"
 RETENTION_DAYS=30
 
 echo "Starting TIF-4 Auto-Backup Service..."
@@ -20,7 +20,7 @@ while true; do
     echo "[$TIMESTAMP] Initiating backup of database '$DB_NAME'..."
     
     # Run mysqldump
-    if mysqldump -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" > "$BACKUP_FILE"; then
+    if mysqldump --single-transaction --no-tablespaces -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" > "$BACKUP_FILE"; then
         echo "[$TIMESTAMP] Backup successfully saved to $BACKUP_FILE"
     else
         echo "[$TIMESTAMP] ERROR: Backup failed!"
